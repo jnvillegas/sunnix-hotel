@@ -18,13 +18,13 @@ El sistema opera como un **servicio puente desacoplado en red local**, consultan
 
 ### 💼 2. Desglose de Mano de Obra y Servicios Profesionales
 
-| Ítem | Servicio / Entregable | Alcance Técnico | Importe Sugerido |
+| Ítem | Servicio / Entregable | Alcance Técnico | Importe (USD) |
 | :---: | :--- | :--- | :---: |
-| **01** | **Ingeniería de Enlace & Middleware** | Desarrollo del servicio puente en red local. Conexión de solo lectura a la base de datos para consulta de estados (`LIBRE` / `OCUPADA`), procesamiento de telemetría y reglas antifraude. | **$1.000 – $1.200 USD** |
-| **02** | **Módulo de Alertas en Recepción** | Interfaz de notificación inmediata en la terminal de recepción: aviso emergente en pantalla y alarma sonora instantánea ante aperturas no autorizadas o eventos de mucama. | **$250 – $350 USD** |
-| **03** | **Instalación, Despliegue y Calibración** | Emparejamiento de red Zigbee 3.0, fijación física no invasiva de sensores en aberturas, testeo de cobertura de señal en pasillos y calibración de tolerancia. | **$350 – $450 USD** |
-| **04** | **Puesta en Marcha y Capacitación** | Pruebas de campo de aperturas reales con el personal de recepción y entrega formal operativa. | **$150 USD** |
-| **TOTAL** | **MANO DE OBRA Y DESARROLLO** | **Servicio profesional completo llave en mano.** | **$1.750 – $2.150 USD** |
+| **01** | **Ingeniería de Enlace & Middleware** | Desarrollo del servicio puente en red local. Conexión de solo lectura a la base de datos para consulta de estados (`LIBRE` / `OCUPADA`), procesamiento de telemetría y reglas antifraude. | **$1.200 USD** |
+| **02** | **Módulo de Alertas en Recepción** | Interfaz de notificación inmediata en la terminal de recepción: aviso emergente en pantalla y alarma sonora instantánea ante aperturas no autorizadas o eventos de mucama. | **$400 USD** |
+| **03** | **Instalación, Despliegue y Calibración** | Emparejamiento de red Zigbee 3.0, fijación física no invasiva de sensores en aberturas, testeo de cobertura de señal en pasillos y calibración de tolerancia. | **$500 USD** |
+| **04** | **Puesta en Marcha y Capacitación** | Pruebas de campo de aperturas reales con el personal de recepción y entrega formal operativa. | **$200 USD** |
+| **TOTAL** | **MANO DE OBRA Y DESARROLLO** | **Servicio profesional completo llave en mano.** | **$2.300 USD** |
 
 * **Abono Mensual de Mantenimiento y Auditoría (Opcional):** **$100 USD/mes** (guardias técnicas, re-calibración ante sustitución de baterías y resguardo de logs históricos).
 
