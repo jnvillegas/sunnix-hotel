@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Building2, Clock, DollarSign, ShieldCheck, Cpu } from 'lucide-react';
+import { Building2, Clock, DollarSign, ShieldCheck, Cpu, ShoppingBag } from 'lucide-react';
 
-export type TabKey = 'general' | 'operacion' | 'tarifas' | 'seguridad' | 'domotica';
+export type TabKey = 'general' | 'operacion' | 'tarifas' | 'kiosco' | 'seguridad' | 'domotica';
 
 interface ConfiguracionTabsProps {
   activeTab: TabKey;
@@ -15,6 +15,7 @@ export function ConfiguracionTabs({ activeTab, onTabChange }: ConfiguracionTabsP
     { id: 'general' as TabKey, label: 'General & Hotel', icon: Building2 },
     { id: 'operacion' as TabKey, label: 'Operación & Tiempos', icon: Clock },
     { id: 'tarifas' as TabKey, label: 'Motor de Tarifas', icon: DollarSign },
+    { id: 'kiosco' as TabKey, label: 'Kiosco / Consumos', icon: ShoppingBag },
     { id: 'seguridad' as TabKey, label: 'Caja & Seguridad', icon: ShieldCheck },
     { id: 'domotica' as TabKey, label: 'Domótica & Relés IoT', icon: Cpu },
   ];

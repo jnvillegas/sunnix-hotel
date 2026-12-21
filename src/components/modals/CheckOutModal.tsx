@@ -5,9 +5,9 @@ import type { HabitacionCardData, MetodoPago, TarifaConfig, ConsumoDetallado } f
 import { checkOutAction, type CheckOutPaymentItem } from '@/actions/estadias';
 import { getConsumosEstadiaAction } from '@/actions/bar';
 import { calculateStay } from '@/lib/tariffs/calculateStay';
+import { formatDuracionMinutos } from '@/lib/tariffs/hotelMatrix';
 import {
-  CreditCard,
-  DollarSign,
+  CheckCircle2,
   Plus,
   Receipt,
   ShieldAlert,
@@ -15,6 +15,7 @@ import {
   Sparkles,
   Trash2,
   X,
+  XCircle,
 } from 'lucide-react';
 
 interface CheckOutModalProps {
@@ -24,31 +25,16 @@ interface CheckOutModalProps {
   onSuccess?: () => void;
 }
 
-const mockTarifaStandard: TarifaConfig = {
-  id: 'tar-std',
-  categoria_id: 'c-std',
-  dia_semana: 1,
-  hora_desde: '00:00:00',
-  hora_hasta: '23:59:59',
-  duracion_turno_minutos: 120,
-  precio_turno_base: 15000,
-  precio_hora_extra: 5000,
-  precio_pernocte: 35000,
-  hora_inicio_pernocte: '22:00:00',
-  hora_fin_pernocte: '12:00:00',
-  tolerancia_minutos: 15,
-  created_at: new Date().toISOString(),
-};
-
 export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [consumos, setConsumos] = useState<ConsumoDetallado[]>([]);
+  const [comprobanteEmitido, setComprobanteEmitido] = useState<boolean>(false);
   const [isPending, startTransition] = useTransition();
 
-  // Cargar consumos reales imputados a la estadía
   useEffect(() => {
     if (!isOpen) return;
 
+    setComprobanteEmitido(false);
     if (room.estadia_activa?.id) {
       getConsumosEstadiaAction(room.estadia_activa.id).then((items) => {
         setConsumos(items);
@@ -59,33 +45,66 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
   }, [isOpen, room]);
 
   const montoConsumosBar = useMemo(() => {
-    return consumos.reduce((sum, c) => sum + c.subtotal, 0);
-  }, [consumos]);
+    const sumConsumos = consumos.reduce((sum, c) => sum + c.subtotal, 0);
+    if (sumConsumos > 0) return sumConsumos;
+    return room.estadia_activa?.monto_consumos || 0;
+  }, [consumos, room.estadia_activa?.monto_consumos]);
 
-  // Cálculo en vivo de la liquidación de tiempo
+  // Tarifa congelada al Check-In (monto_tiempo + duracion_minutos)
   const calculo = useMemo(() => {
     const fechaIngreso = room.estadia_activa?.fecha_ingreso
       ? new Date(room.estadia_activa.fecha_ingreso)
-      : new Date(Date.now() - 130 * 60 * 1000);
+      : new Date(Date.now() - 90 * 60 * 1000);
     const fechaSalida = new Date();
+
+    const duracionDerivada =
+      room.estadia_activa?.fecha_ingreso && room.estadia_activa?.fecha_vencimiento_estimada
+        ? Math.max(
+            30,
+            Math.round(
+              (new Date(room.estadia_activa.fecha_vencimiento_estimada).getTime() -
+                fechaIngreso.getTime()) /
+                60000
+            )
+          )
+        : 90;
+    const duracionBase = room.estadia_activa?.duracion_minutos || duracionDerivada;
+    const precioBaseGuardado =
+      room.estadia_activa?.monto_tiempo && room.estadia_activa.monto_tiempo > 0
+        ? room.estadia_activa.monto_tiempo
+        : 11000;
+
+    const tarifaActiva: TarifaConfig = {
+      id: 'tar-estadia',
+      categoria_id: room.categoria.id,
+      dia_semana: fechaIngreso.getDay(),
+      hora_desde: '00:00:00',
+      hora_hasta: '23:59:59',
+      duracion_turno_minutos: duracionBase,
+      precio_turno_base: precioBaseGuardado,
+      precio_hora_extra: 5000,
+      precio_pernocte: precioBaseGuardado,
+      hora_inicio_pernocte: '22:00:00',
+      hora_fin_pernocte: '12:00:00',
+      tolerancia_minutos: 15,
+      created_at: fechaIngreso.toISOString(),
+    };
 
     return calculateStay({
       fechaIngreso,
       fechaSalida,
-      tarifaConfig: mockTarifaStandard,
+      tarifaConfig: tarifaActiva,
       esPernocte: !!room.estadia_activa?.es_pernocte,
       personasAdicionales: 0,
     });
-  }, [room]);
+  }, [room, isOpen]);
 
   const totalLiquidacion = calculo.subtotalTiempo + montoConsumosBar;
 
-  // Estado de medios de pago asignados (por defecto: pago total en Efectivo)
   const [pagos, setPagos] = useState<CheckOutPaymentItem[]>([
     { metodo: 'EFECTIVO', monto: totalLiquidacion },
   ]);
 
-  // Sincronizar monto si cambia el total de liquidación
   useEffect(() => {
     setPagos([{ metodo: 'EFECTIVO', monto: totalLiquidacion }]);
   }, [totalLiquidacion]);
@@ -140,6 +159,7 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
         pagos,
         montoFinalTiempo: calculo.subtotalTiempo,
         montoConsumos: montoConsumosBar,
+        comprobanteEmitido,
       });
 
       if (res.error) {
@@ -151,9 +171,15 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
     });
   };
 
+  const tramoEtiqueta = room.estadia_activa?.duracion_minutos
+    ? formatDuracionMinutos(room.estadia_activa.duracion_minutos)
+    : room.estadia_activa?.es_pernocte
+    ? 'Pernocte'
+    : 'Turno Base';
+
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#121217] border border-[#27272a] rounded-xl shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in-50 zoom-in-95">
+      <div className="bg-[#121217] border border-[#27272a] rounded-xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto animate-in fade-in-50 zoom-in-95">
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#27272a] flex items-center justify-between bg-zinc-950/50">
           <div className="flex items-center gap-3">
@@ -170,6 +196,7 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
@@ -193,8 +220,8 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
             </div>
 
             <div className="flex justify-between items-center text-zinc-400">
-              <span>Tarifa Base ({room.estadia_activa?.es_pernocte ? 'Pernocte' : 'Turno Base'}):</span>
-              <span className="text-white">${calculo.montoBase.toLocaleString()}</span>
+              <span>Tarifa Base ({tramoEtiqueta}):</span>
+              <span className="text-white">${calculo.montoBase.toLocaleString('es-AR')}</span>
             </div>
 
             {calculo.bloquesExtras > 0 && (
@@ -202,39 +229,74 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
                 <span>
                   Horas Extras ({calculo.bloquesExtras} bloque(s) x $5.000):
                 </span>
-                <span className="font-bold">+${calculo.montoExtras.toLocaleString()}</span>
+                <span className="font-bold">+${calculo.montoExtras.toLocaleString('es-AR')}</span>
               </div>
             )}
 
-            {consumos.length > 0 && (
+            {montoConsumosBar > 0 && (
               <div className="pt-1.5 pb-1 border-t border-zinc-800/60 space-y-1">
                 <div className="flex justify-between items-center text-amber-300 font-semibold">
                   <span className="flex items-center gap-1">
                     <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>Consumos de Bar / Frigobar ({consumos.length}):</span>
+                    <span>Consumos de Kiosco / Bar ({consumos.length}):</span>
                   </span>
-                  <span>+${montoConsumosBar.toLocaleString()}</span>
+                  <span>+${montoConsumosBar.toLocaleString('es-AR')}</span>
                 </div>
-                <div className="space-y-0.5 pl-4 text-[11px] text-zinc-400">
-                  {consumos.map((c) => (
-                    <div key={c.id} className="flex justify-between">
-                      <span>
-                        {c.cantidad}x {c.nombre_producto}
-                      </span>
-                      <span className="text-zinc-300 font-mono">
-                        ${c.subtotal.toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                {consumos.length > 0 && (
+                  <div className="space-y-0.5 pl-4 text-[11px] text-zinc-400">
+                    {consumos.map((c) => (
+                      <div key={c.id} className="flex justify-between">
+                        <span>
+                          {c.cantidad}x {c.nombre_producto}
+                        </span>
+                        <span className="text-zinc-300 font-mono">
+                          ${c.subtotal.toLocaleString('es-AR')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
             <div className="pt-2 border-t border-zinc-800 flex justify-between items-center">
               <span className="text-sm font-bold text-white uppercase">Total a Liquidar:</span>
               <span className="text-lg font-bold text-emerald-400">
-                ${totalLiquidacion.toLocaleString()}
+                ${totalLiquidacion.toLocaleString('es-AR')}
               </span>
+            </div>
+          </div>
+
+          {/* Comprobante emitido en caja registradora externa */}
+          <div className="p-3.5 rounded-lg bg-zinc-950/70 border border-[#27272a] space-y-2">
+            <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300">
+              Comprobante emitido en caja registradora
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setComprobanteEmitido(true)}
+                className={`py-2 px-3 rounded-lg border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  comprobanteEmitido
+                    ? 'bg-emerald-950/60 border-emerald-500 text-emerald-300'
+                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Sí, emitido</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setComprobanteEmitido(false)}
+                className={`py-2 px-3 rounded-lg border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  !comprobanteEmitido
+                    ? 'bg-zinc-800 border-zinc-500 text-white'
+                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                }`}
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                <span>No emitido</span>
+              </button>
             </div>
           </div>
 
@@ -321,7 +383,7 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
           <div className="p-3 rounded-lg bg-zinc-950/80 border border-[#27272a] flex items-center justify-between text-xs font-mono">
             <div>
               <span className="text-zinc-500 text-[10px] block uppercase">Total Declarado</span>
-              <span className="font-bold text-white">${totalAsignado.toLocaleString()}</span>
+              <span className="font-bold text-white">${totalAsignado.toLocaleString('es-AR')}</span>
             </div>
 
             {saldoPendiente > 0 ? (
@@ -330,7 +392,7 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
                   Saldo Restante
                 </span>
                 <span className="font-bold text-red-400">
-                  -${saldoPendiente.toLocaleString()}
+                  -${saldoPendiente.toLocaleString('es-AR')}
                 </span>
               </div>
             ) : (
@@ -339,7 +401,7 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
                   {vuelto > 0 ? 'Vuelto a Entregar' : '100% Cubierto'}
                 </span>
                 <span className="font-bold text-emerald-400">
-                  {vuelto > 0 ? `$${vuelto.toLocaleString()}` : 'Listo para Checkout'}
+                  {vuelto > 0 ? `$${vuelto.toLocaleString('es-AR')}` : 'Listo para Checkout'}
                 </span>
               </div>
             )}
@@ -368,14 +430,14 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
               ) : (
                 <>
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Cobrar & Enviar a Limpieza</span>
+                  <span>Cobrar y Pasar a Limpieza / Ventilación</span>
                 </>
               )}
             </button>
           </div>
 
           <p className="text-[10px] text-zinc-500 text-center font-mono pt-1">
-            * Protocolo antifraude: Al cobrar, la habitación pasa obligatoriamente a LIMPIEZA.
+            * Protocolo antifraude: Al cobrar, la habitación pasa obligatoriamente a Limpieza / Ventilación.
           </p>
         </form>
       </div>

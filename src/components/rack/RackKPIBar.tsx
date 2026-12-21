@@ -101,7 +101,7 @@ export function RackKPIBar({ kpis, activeFilter = 'TODOS', onFilterChange }: Rac
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Limpieza:</span>
+          <span>Limpieza / Ventilación:</span>
           <span className="font-bold">{kpis.limpieza}</span>
         </button>
 

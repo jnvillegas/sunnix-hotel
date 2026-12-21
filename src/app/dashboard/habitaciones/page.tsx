@@ -1,5 +1,6 @@
 import { getEstadoSesionOperativa } from '@/actions/caja';
 import { getHabitacionesRack } from '@/actions/rack';
+import { getConfiguracionAction } from '@/actions/configuracion';
 import { RackView } from '@/components/rack/RackView';
 import { redirect } from 'next/navigation';
 import { Radio } from 'lucide-react';
@@ -11,7 +12,10 @@ export default async function HabitacionesPage() {
     redirect('/login');
   }
 
-  const initialRooms = await getHabitacionesRack();
+  const [initialRooms, configuracion] = await Promise.all([
+    getHabitacionesRack(),
+    getConfiguracionAction(),
+  ]);
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto">
@@ -40,7 +44,7 @@ export default async function HabitacionesPage() {
       </div>
 
       {/* Main Rack View */}
-      <RackView initialRooms={initialRooms} />
+      <RackView initialRooms={initialRooms} configuracion={configuracion} />
     </div>
   );
 }

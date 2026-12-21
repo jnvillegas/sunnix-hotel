@@ -188,6 +188,24 @@ export interface Database {
           }
         ];
       };
+      configuracion_hotel: {
+        Row: {
+          clave: string;
+          valor: Json;
+          updated_at: string;
+        };
+        Insert: {
+          clave: string;
+          valor: Json;
+          updated_at?: string;
+        };
+        Update: {
+          clave?: string;
+          valor?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       cajas_sesion: {
         Row: {
           id: string;
@@ -200,6 +218,7 @@ export interface Database {
           fecha_apertura: string;
           fecha_cierre: string | null;
           observaciones: string | null;
+          pase_posta?: Json | null;
           created_at: string;
           updated_at: string;
         };
@@ -214,6 +233,7 @@ export interface Database {
           fecha_apertura?: string;
           fecha_cierre?: string | null;
           observaciones?: string | null;
+          pase_posta?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -228,6 +248,7 @@ export interface Database {
           fecha_apertura?: string;
           fecha_cierre?: string | null;
           observaciones?: string | null;
+          pase_posta?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -256,6 +277,9 @@ export interface Database {
           monto_tiempo: number;
           monto_consumos: number;
           monto_total: number;
+          duracion_minutos?: number | null;
+          esquema_tarifa?: string | null;
+          comprobante_emitido?: boolean | null;
           observaciones: string | null;
           created_at: string;
           updated_at: string;
@@ -274,6 +298,9 @@ export interface Database {
           monto_tiempo?: number;
           monto_consumos?: number;
           monto_total?: number;
+          duracion_minutos?: number | null;
+          esquema_tarifa?: string | null;
+          comprobante_emitido?: boolean | null;
           observaciones?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -292,6 +319,9 @@ export interface Database {
           monto_tiempo?: number;
           monto_consumos?: number;
           monto_total?: number;
+          duracion_minutos?: number | null;
+          esquema_tarifa?: string | null;
+          comprobante_emitido?: boolean | null;
           observaciones?: string | null;
           created_at?: string;
           updated_at?: string;

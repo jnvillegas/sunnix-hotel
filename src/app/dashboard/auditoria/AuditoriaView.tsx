@@ -209,6 +209,7 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
                   <th className="py-3 px-4 text-right">Efectivo Sistema</th>
                   <th className="py-3 px-4 text-right">Efectivo Declarado</th>
                   <th className="py-3 px-4 text-right">Diferencia</th>
+                  <th className="py-3 px-4 text-center">Pase de Posta</th>
                   <th className="py-3 px-4 text-center">Estado</th>
                   <th className="py-3 px-4">Observaciones</th>
                 </tr>
@@ -295,6 +296,21 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
                             <TrendingUp className="w-3 h-3" />
                             +${dif.toLocaleString('es-AR')} (Sobrante)
                           </span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        {caja.pase_posta && caja.pase_posta.length > 0 ? (
+                          <span
+                            title={caja.pase_posta
+                              .map((p) => `Hab. ${p.habitacion_numero} ($${p.saldo_pendiente.toLocaleString('es-AR')})`)
+                              .join(', ')}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-950/60 text-blue-300 border border-blue-500/40"
+                          >
+                            {caja.pase_posta.length} hab.
+                          </span>
+                        ) : (
+                          <span className="text-zinc-600 text-[10px]">Sin traspaso</span>
                         )}
                       </td>
 

@@ -45,7 +45,7 @@ export function HabitacionesKPICards({
     },
     {
       id: 'LIMPIEZA',
-      label: 'En limpieza',
+      label: 'Limpieza / Ventilación',
       count: kpis.limpieza,
       icon: Sparkles,
       iconColor: 'text-amber-400',

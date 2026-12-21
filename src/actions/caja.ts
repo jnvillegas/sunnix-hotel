@@ -3,6 +3,7 @@
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { getHabitacionesRack } from './rack';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type {
@@ -13,6 +14,7 @@ import type {
   ResultadoCierreCaja,
   CierreCajaAuditoriaRow,
   LogAuditoria,
+  PasePostaItem,
   Json,
 } from '@/types';
 import { revalidatePath } from 'next/cache';
@@ -20,6 +22,35 @@ import { revalidatePath } from 'next/cache';
 export interface CajaActionResult {
   error?: string;
   success?: boolean;
+}
+
+export interface UltimoPasePostaResumen {
+  cajaSesionId: string;
+  fechaCierre: string | null;
+  cajeroSaliente: string;
+  habitaciones: PasePostaItem[];
+}
+
+function isMissingColumnError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const msg = (error.message || '').toLowerCase();
+  return (
+    error.code === '42703' ||
+    error.code === 'PGRST204' ||
+    msg.includes('column') ||
+    msg.includes('schema cache')
+  );
+}
+
+function parsePasePosta(raw: unknown): PasePostaItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (item): item is PasePostaItem =>
+      Boolean(item) &&
+      typeof item === 'object' &&
+      'habitacion_numero' in item &&
+      'estadia_id' in item
+  );
 }
 
 // Almacén en memoria para demostración y contingencia local
@@ -36,6 +67,7 @@ const memoryCajas: CierreCajaAuditoriaRow[] = [
     fecha_apertura: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
     fecha_cierre: new Date(Date.now() - 40 * 3600 * 1000).toISOString(),
     observaciones: 'Turno Mañana sin novedades. Cuadre exacto.',
+    pase_posta: [],
   },
   {
     id: 'caja-hist-2',
@@ -49,6 +81,7 @@ const memoryCajas: CierreCajaAuditoriaRow[] = [
     fecha_apertura: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
     fecha_cierre: new Date(Date.now() - 16 * 3600 * 1000).toISOString(),
     observaciones: 'Faltante de $2.000 en cambio de billetes. Notificado a supervisor.',
+    pase_posta: [],
   },
   {
     id: 'caja-hist-3',
@@ -62,6 +95,7 @@ const memoryCajas: CierreCajaAuditoriaRow[] = [
     fecha_apertura: new Date(Date.now() - 14 * 3600 * 1000).toISOString(),
     fecha_cierre: new Date(Date.now() - 6 * 3600 * 1000).toISOString(),
     observaciones: 'Sobrante de $1.500 registrado en propina no retirada.',
+    pase_posta: [],
   },
 ];
 
@@ -118,14 +152,128 @@ const memoryLogs: LogAuditoria[] = [
     tabla_afectada: 'consumos_estadia',
     registro_id: 'c-demo-102',
     detalles: {
-      producto: 'Cerveza Corona 330ml',
+      producto: 'Gaseosa Lata',
       cantidad: 1,
       motivo: 'Error de tipeo del operador',
-      subtotal_revertido: 3500,
+      subtotal_revertido: 2000,
     } as unknown as Json,
     created_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
   },
 ];
+
+/**
+ * Construye el snapshot actual de habitaciones ocupadas (Pase de Posta).
+ */
+async function buildPasePostaSnapshot(): Promise<PasePostaItem[]> {
+  const rooms = await getHabitacionesRack();
+  const estadosOcupados = new Set(['OCUPADA', 'POR_VENCER', 'EN_COBRO']);
+
+  return rooms
+    .filter((r) => estadosOcupados.has(r.estado_actual) && r.estadia_activa !== null)
+    .map((r) => {
+      const est = r.estadia_activa!;
+      const montoTiempo = Number(est.monto_tiempo) || 0;
+      const montoConsumos = Number(est.monto_consumos) || 0;
+      return {
+        habitacion_id: r.id,
+        habitacion_numero: r.numero,
+        categoria: r.categoria.nombre,
+        estadia_id: est.id,
+        fecha_ingreso: est.fecha_ingreso,
+        fecha_vencimiento_estimada: est.fecha_vencimiento_estimada,
+        monto_tiempo: montoTiempo,
+        monto_consumos: montoConsumos,
+        saldo_pendiente: montoTiempo + montoConsumos,
+        patente_vehiculo: est.patente_vehiculo,
+      };
+    });
+}
+
+/**
+ * Obtiene las habitaciones actualmente ocupadas para vista previa del Pase de Posta en Cierre de Caja.
+ */
+export async function getHabitacionesOcupadasPasePostaAction(): Promise<PasePostaItem[]> {
+  return buildPasePostaSnapshot();
+}
+
+/**
+ * Obtiene el Pase de Posta del último turno cerrado para mostrarlo al abrir el turno entrante.
+ */
+export async function getUltimoPasePostaAction(): Promise<UltimoPasePostaResumen | null> {
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from('cajas_sesion')
+        .select(`
+          id,
+          fecha_cierre,
+          pase_posta,
+          perfiles (
+            nombre_completo
+          )
+        `)
+        .eq('estado', 'CERRADA')
+        .order('fecha_cierre', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!error && data) {
+        const habitaciones = parsePasePosta(data.pase_posta);
+        const perfilObj = Array.isArray(data.perfiles) ? data.perfiles[0] : data.perfiles;
+        if (habitaciones.length > 0) {
+          return {
+            cajaSesionId: data.id,
+            fechaCierre: data.fecha_cierre,
+            cajeroSaliente: perfilObj?.nombre_completo || 'Turno anterior',
+            habitaciones,
+          };
+        }
+        return null;
+      }
+
+      // Fallback si la columna pase_posta aún no existe: buscar en logs_auditoria
+      if (error && isMissingColumnError(error)) {
+        const { data: logData } = await supabase
+          .from('logs_auditoria')
+          .select('registro_id, created_at, detalles')
+          .eq('accion', 'CIERRE_CAJA_ARQUEO_CIEGO')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (logData && logData.detalles && typeof logData.detalles === 'object') {
+          const det = logData.detalles as Record<string, unknown>;
+          const habitaciones = parsePasePosta(det.pase_posta);
+          if (habitaciones.length > 0) {
+            return {
+              cajaSesionId: logData.registro_id || 'ultimo-cierre',
+              fechaCierre: logData.created_at,
+              cajeroSaliente: String(det.cajero || 'Turno anterior'),
+              habitaciones,
+            };
+          }
+        }
+      }
+    } catch {
+      // Continuar con fallback en memoria
+    }
+  }
+
+  const ultimoCerrado = memoryCajas.find(
+    (c) => c.estado === 'CERRADA' && c.pase_posta && c.pase_posta.length > 0
+  );
+  if (ultimoCerrado && ultimoCerrado.pase_posta) {
+    return {
+      cajaSesionId: ultimoCerrado.id,
+      fechaCierre: ultimoCerrado.fecha_cierre,
+      cajeroSaliente: ultimoCerrado.cajero_nombre,
+      habitaciones: ultimoCerrado.pase_posta,
+    };
+  }
+
+  return null;
+}
 
 const readEstadoSesionOperativa = cache(
   async (): Promise<EstadoSesionOperativa | null> => {
@@ -174,7 +322,6 @@ const readEstadoSesionOperativa = cache(
 
     const perfil = perfilData as Perfil | null;
 
-    // Si no existe perfil en la tabla, construimos un fallback con los datos de auth
     const usuarioPerfil: Perfil = perfil || {
       id: user.id,
       nombre_completo: user.user_metadata?.nombre_completo || user.email || 'Operador',
@@ -186,7 +333,6 @@ const readEstadoSesionOperativa = cache(
 
     const cajaActiva = (cajaData as CajaSesion | null) || null;
 
-    // Los recepcionistas y admins requieren caja abierta obligatoria para operar
     const requiereCaja = usuarioPerfil.rol === 'RECEPCIONISTA' || usuarioPerfil.rol === 'ADMIN';
     const bloqueado_por_caja = requiereCaja && (!cajaActiva || cajaActiva.estado !== 'ABIERTA');
 
@@ -199,8 +345,7 @@ const readEstadoSesionOperativa = cache(
 );
 
 /**
- * Obtiene el estado de sesión operativa del usuario actual:
- * Perfil, caja activa (si existe) y si se encuentra bloqueado por falta de caja.
+ * Obtiene el estado de sesión operativa del usuario actual.
  */
 export async function getEstadoSesionOperativa(): Promise<EstadoSesionOperativa | null> {
   return readEstadoSesionOperativa();
@@ -235,7 +380,6 @@ export async function abrirCajaAction(formData: FormData): Promise<CajaActionRes
   const userId = user?.id || 'demo-operador';
 
   try {
-    // Verificar que no tenga ya una caja abierta
     const { data: cajaExistente } = await supabase
       .from('cajas_sesion')
       .select('id')
@@ -247,7 +391,6 @@ export async function abrirCajaAction(formData: FormData): Promise<CajaActionRes
       redirect('/dashboard');
     }
 
-    // Crear registro de apertura de caja
     await supabase.from('cajas_sesion').insert({
       usuario_id: userId,
       monto_inicial,
@@ -259,7 +402,6 @@ export async function abrirCajaAction(formData: FormData): Promise<CajaActionRes
     console.warn('Apertura de caja en modo offline/fallback:', err);
   }
 
-  // Actualizar sesión demo si corresponde
   demoCajaActiva = {
     id: `caja-${Date.now()}`,
     usuario_id: userId,
@@ -279,17 +421,7 @@ export async function abrirCajaAction(formData: FormData): Promise<CajaActionRes
 }
 
 /**
- * [CAJA-03] / [CAJA-04] / [CAJA-05] Cierre de Caja Ciega y Sellado Inmutable de Turno.
- * 
- * Regla Antifraude:
- * - El frontend envía el conteo físico a ciegas (billetes + vouchers).
- * - El backend suma los billetes declarados.
- * - El backend consulta de forma atómica en base de datos el efectivo teórico:
- *   monto_sistema_efectivo = monto_inicial + sum(pagos_efectivo) - sum(egresos).
- * - Calcula diferencia_efectivo = monto_declarado_efectivo - monto_sistema_efectivo.
- * - Sella la sesión (estado = 'CERRADA', fecha_cierre = NOW()).
- * - Asienta la auditoría inalterable en `logs_auditoria`.
- * - Desloguea al operador y finaliza la sesión.
+ * [CAJA-03] / [CAJA-04] / [CAJA-05] Cierre de Caja Ciega, Pase de Posta y Sellado Inmutable de Turno.
  */
 export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<ResultadoCierreCaja> {
   const { cajaSesionId, billetes, totalVouchersTarjetas, totalVouchersQR = 0, observaciones } = input;
@@ -298,7 +430,6 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
     return { error: 'Identificador de sesión de caja no válido.' };
   }
 
-  // 1. Calcular total declarado en efectivo a partir de la planilla de billetes
   const montoDeclaradoEfectivo = billetes.reduce((acc, item) => {
     const cant = Math.max(0, Math.floor(Number(item.cantidad) || 0));
     const denom = Number(item.denominacion) || 0;
@@ -312,8 +443,10 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
   let montoSistemaEfectivo = 0;
   let montoInicialSesion = 25000;
 
+  // Snapshot del lado servidor de habitaciones ocupadas (Pase de Posta)
+  const pasePosta = await buildPasePostaSnapshot();
+
   try {
-    // 2. Obtener la sesión de caja de la base de datos
     const { data: cajaData } = await supabase
       .from('cajas_sesion')
       .select('*')
@@ -326,7 +459,6 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       montoInicialSesion = demoCajaActiva.monto_inicial;
     }
 
-    // 3. Consultar todos los pagos en EFECTIVO vinculados a esta sesión de caja
     const { data: pagosData } = await supabase
       .from('pagos_estadia')
       .select('monto, metodo_pago')
@@ -338,26 +470,32 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       0
     );
 
-    // Saldo esperado por el sistema
     montoSistemaEfectivo = montoInicialSesion + totalCobrosEfectivo;
-
-    // 4. Calcular diferencia de efectivo
     const diferenciaEfectivo = montoDeclaradoEfectivo - montoSistemaEfectivo;
 
-    // 5. Actualizar caja a estado CERRADA
-    await supabase
+    // 5. Actualizar caja a estado CERRADA (resiliente si pase_posta aún no existe en BD)
+    const baseUpdate = {
+      monto_declarado_efectivo: montoDeclaradoEfectivo,
+      monto_sistema_efectivo: montoSistemaEfectivo,
+      diferencia_efectivo: diferenciaEfectivo,
+      estado: 'CERRADA' as const,
+      fecha_cierre: fechaCierreIso,
+      observaciones: observaciones?.trim() || null,
+    };
+
+    const { error: updateErr } = await supabase
       .from('cajas_sesion')
       .update({
-        monto_declarado_efectivo: montoDeclaradoEfectivo,
-        monto_sistema_efectivo: montoSistemaEfectivo,
-        diferencia_efectivo: diferenciaEfectivo,
-        estado: 'CERRADA',
-        fecha_cierre: fechaCierreIso,
-        observaciones: observaciones?.trim() || null,
+        ...baseUpdate,
+        pase_posta: JSON.parse(JSON.stringify(pasePosta)) as Json,
       })
       .eq('id', cajaSesionId);
 
-    // 6. Asentar log de auditoría inalterable del cierre
+    if (updateErr && isMissingColumnError(updateErr)) {
+      await supabase.from('cajas_sesion').update(baseUpdate).eq('id', cajaSesionId);
+    }
+
+    // 6. Asentar log de auditoría inalterable del cierre incluyendo Pase de Posta
     const auditDetails: Json = {
       caja_sesion_id: cajaSesionId,
       billetes_desglose: billetes as unknown as Json,
@@ -368,6 +506,8 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       total_vouchers_qr: totalVouchersQR,
       observaciones: observaciones || null,
       cajero: sesion?.usuario.nombre_completo || 'Operador',
+      pase_posta_count: pasePosta.length,
+      pase_posta: JSON.parse(JSON.stringify(pasePosta)) as Json,
     };
 
     await supabase.from('logs_auditoria').insert({
@@ -378,7 +518,6 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       detalles: auditDetails,
     });
 
-    // 7. Si hay discrepancia, registrar un evento de alerta para auditoría gerencial
     if (diferenciaEfectivo !== 0) {
       await supabase.from('logs_auditoria').insert({
         usuario_id: sesion?.usuario.id || null,
@@ -395,7 +534,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       });
     }
 
-    // Persistir en memoria local para demo
+    // Persistir en memoria local para demo/contingencia
     const nuevaFilaHistorial: CierreCajaAuditoriaRow = {
       id: cajaSesionId,
       usuario_id: sesion?.usuario.id || 'demo-operador',
@@ -408,6 +547,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       fecha_apertura: demoCajaActiva?.fecha_apertura || new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
       fecha_cierre: fechaCierreIso,
       observaciones: observaciones || null,
+      pase_posta: pasePosta,
     };
     memoryCajas.unshift(nuevaFilaHistorial);
 
@@ -441,7 +581,6 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
 
     demoCajaActiva = null;
 
-    // 8. Desloguear sesión del operador y destruir cookie
     const cookieStore = await cookies();
     cookieStore.delete('sunnix_demo_session');
 
@@ -454,6 +593,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/auditoria');
     revalidatePath('/caja/cierre');
+    revalidatePath('/caja/apertura');
 
     return {
       success: true,
@@ -464,14 +604,29 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
     };
   } catch (err) {
     console.error('Error al cerrar caja ciega:', err);
-    // Modo contingencia / demo
     const diferenciaEfectivo = montoDeclaradoEfectivo - montoSistemaEfectivo;
+
+    memoryCajas.unshift({
+      id: cajaSesionId,
+      usuario_id: sesion?.usuario.id || 'demo-operador',
+      cajero_nombre: sesion?.usuario.nombre_completo || 'Operador',
+      monto_inicial: montoInicialSesion,
+      monto_declarado_efectivo: montoDeclaradoEfectivo,
+      monto_sistema_efectivo: montoSistemaEfectivo,
+      diferencia_efectivo: diferenciaEfectivo,
+      estado: 'CERRADA',
+      fecha_apertura: demoCajaActiva?.fecha_apertura || new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
+      fecha_cierre: fechaCierreIso,
+      observaciones: observaciones || null,
+      pase_posta: pasePosta,
+    });
 
     const cookieStore = await cookies();
     cookieStore.delete('sunnix_demo_session');
     demoCajaActiva = null;
 
     revalidatePath('/dashboard');
+    revalidatePath('/caja/apertura');
     return {
       success: true,
       cajaSesionId,
@@ -493,7 +648,22 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
   const supabase = await createClient();
 
   try {
-    const { data, error } = await supabase
+    let rows: Array<{
+      id: string;
+      usuario_id: string;
+      monto_inicial: number;
+      monto_declarado_efectivo: number | null;
+      monto_sistema_efectivo: number | null;
+      diferencia_efectivo: number | null;
+      estado: 'ABIERTA' | 'CERRADA';
+      fecha_apertura: string;
+      fecha_cierre: string | null;
+      observaciones: string | null;
+      pase_posta?: unknown;
+      perfiles?: { nombre_completo: string } | Array<{ nombre_completo: string }> | null;
+    }> | null = null;
+
+    const fullQuery = await supabase
       .from('cajas_sesion')
       .select(`
         id,
@@ -506,17 +676,42 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
         fecha_apertura,
         fecha_cierre,
         observaciones,
+        pase_posta,
         perfiles (
           nombre_completo
         )
       `)
       .order('fecha_apertura', { ascending: false });
 
-    if (error || !data || data.length === 0) {
+    if (fullQuery.error && isMissingColumnError(fullQuery.error)) {
+      const fallbackQuery = await supabase
+        .from('cajas_sesion')
+        .select(`
+          id,
+          usuario_id,
+          monto_inicial,
+          monto_declarado_efectivo,
+          monto_sistema_efectivo,
+          diferencia_efectivo,
+          estado,
+          fecha_apertura,
+          fecha_cierre,
+          observaciones,
+          perfiles (
+            nombre_completo
+          )
+        `)
+        .order('fecha_apertura', { ascending: false });
+      rows = fallbackQuery.data;
+    } else if (!fullQuery.error) {
+      rows = fullQuery.data;
+    }
+
+    if (!rows || rows.length === 0) {
       return memoryCajas;
     }
 
-    return data.map((item) => {
+    return rows.map((item) => {
       const perfilObj = Array.isArray(item.perfiles) ? item.perfiles[0] : item.perfiles;
       return {
         id: item.id,
@@ -530,6 +725,7 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
         fecha_apertura: item.fecha_apertura,
         fecha_cierre: item.fecha_cierre,
         observaciones: item.observaciones,
+        pase_posta: parsePasePosta(item.pase_posta),
       };
     });
   } catch {

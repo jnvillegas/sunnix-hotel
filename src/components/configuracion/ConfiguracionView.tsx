@@ -1,24 +1,29 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
-import type { HotelConfiguracionData } from '@/types';
+import type { HotelConfiguracionData, Producto } from '@/types';
 import { ConfiguracionHeroHeader } from './ConfiguracionHeroHeader';
 import { ConfiguracionTabs, TabKey } from './ConfiguracionTabs';
 import { GeneralConfigTab } from './GeneralConfigTab';
 import { OperacionConfigTab } from './OperacionConfigTab';
 import { TarifasConfigTab } from './TarifasConfigTab';
+import { KioscoConfigTab } from './KioscoConfigTab';
 import { SeguridadConfigTab } from './SeguridadConfigTab';
 import { DomoticaConfigTab } from './DomoticaConfigTab';
-import { saveConfiguracionAction } from '@/actions/configuracion';
+import { saveConfiguracionAction, toggleFeriadoAction } from '@/actions/configuracion';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface ConfiguracionViewProps {
   initialConfig: HotelConfiguracionData;
+  initialProductos?: Producto[];
 }
 
-export function ConfiguracionView({ initialConfig }: ConfiguracionViewProps) {
+export function ConfiguracionView({
+  initialConfig,
+  initialProductos = [],
+}: ConfiguracionViewProps) {
   const [config, setConfig] = useState<HotelConfiguracionData>(initialConfig);
-  const [activeTab, setActiveTab] = useState<TabKey>('general');
+  const [activeTab, setActiveTab] = useState<TabKey>('tarifas');
   const [hasChanges, setHasChanges] = useState<boolean>(false);
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
@@ -41,12 +46,33 @@ export function ConfiguracionView({ initialConfig }: ConfiguracionViewProps) {
     setHasChanges(true);
   };
 
-  const handleUpdateTarifas = (updated: HotelConfiguracionData['tarifas']) => {
+  const handleUpdateMatrizTarifas = (updated: HotelConfiguracionData['matrizTarifas']) => {
     setConfig((prev) => ({
       ...prev,
-      tarifas: updated,
+      matrizTarifas: updated,
     }));
     setHasChanges(true);
+  };
+
+  const handleToggleFeriado = (nextValue: boolean) => {
+    setFeedbackMsg(null);
+    startTransition(async () => {
+      const res = await toggleFeriadoAction(nextValue);
+      if (res.success) {
+        setConfig((prev) => ({ ...prev, esFeriadoHoy: nextValue }));
+        setFeedbackMsg({
+          type: 'success',
+          text: nextValue
+            ? 'Modo Feriado activado. El Check-In utilizará la tarifa de Viernes, Sábado, Domingo y Feriados.'
+            : 'Modo Feriado desactivado. El Check-In utilizará el esquema según el día de la semana.',
+        });
+      } else {
+        setFeedbackMsg({
+          type: 'error',
+          text: res.error || 'No se pudo cambiar el Modo Feriado.',
+        });
+      }
+    });
   };
 
   const handleUpdateSeguridad = (updated: Partial<HotelConfiguracionData['seguridad']>) => {
@@ -132,8 +158,16 @@ export function ConfiguracionView({ initialConfig }: ConfiguracionViewProps) {
       )}
 
       {activeTab === 'tarifas' && (
-        <TarifasConfigTab tarifas={config.tarifas} onChange={handleUpdateTarifas} />
+        <TarifasConfigTab
+          matrizTarifas={config.matrizTarifas}
+          esFeriadoHoy={config.esFeriadoHoy}
+          onChangeMatriz={handleUpdateMatrizTarifas}
+          onToggleFeriado={handleToggleFeriado}
+          isTogglingFeriado={isPending}
+        />
       )}
+
+      {activeTab === 'kiosco' && <KioscoConfigTab initialProductos={initialProductos} />}
 
       {activeTab === 'seguridad' && (
         <SeguridadConfigTab config={config.seguridad} onChange={handleUpdateSeguridad} />

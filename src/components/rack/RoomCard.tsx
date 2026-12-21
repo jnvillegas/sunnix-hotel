@@ -167,8 +167,8 @@ function getStatusVisualConfig(estado: EstadoHabitacion) {
       };
     case 'LIMPIEZA':
       return {
-        label: 'Limpieza',
-        hint: 'Mucama',
+        label: 'Limpieza / Ventilación',
+        hint: 'En rotación',
         icon: <Sparkles className="w-3 h-3 text-cyan-400" />,
         dotColor: 'bg-cyan-500',
         badgeStyles: 'bg-cyan-950/40 border-cyan-500/30 text-cyan-300',

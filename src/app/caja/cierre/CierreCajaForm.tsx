@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Banknote,
+  BedDouble,
   Calculator,
   CircleAlert,
+  Clock,
   CreditCard,
   ShieldAlert,
   Lock,
@@ -18,13 +20,14 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { cerrarCajaCiegaAction } from '@/actions/caja';
-import type { ConteoDenominacion } from '@/types';
+import type { ConteoDenominacion, PasePostaItem } from '@/types';
 
 interface CierreCajaFormProps {
   cajaSesionId: string;
   cajeroNombre: string;
   rol: string;
   fechaApertura: string;
+  pasePosta?: PasePostaItem[];
 }
 
 const DENOMINACIONES = [20000, 10000, 2000, 1000, 500, 200, 100];
@@ -34,6 +37,7 @@ export function CierreCajaForm({
   cajeroNombre,
   rol,
   fechaApertura,
+  pasePosta = [],
 }: CierreCajaFormProps) {
   const router = useRouter();
 
@@ -183,6 +187,67 @@ export function CierreCajaForm({
           <span>{errorMessage}</span>
         </div>
       )}
+
+      {/* Pase de Posta — Habitaciones ocupadas traspasadas al turno siguiente */}
+      <div className="bg-[#121217] border border-[#27272a] rounded-xl p-5 shadow-xl space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
+          <div className="flex items-center gap-2 text-zinc-200 font-mono text-sm font-semibold">
+            <BedDouble className="w-4 h-4 text-blue-400" />
+            <span>PASE DE POSTA — HABITACIONES OCUPADAS QUE PASAN AL TURNO SIGUIENTE</span>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-blue-950/60 border border-blue-500/40 text-blue-300 self-start sm:self-auto">
+            {pasePosta.length} habitación(es)
+          </span>
+        </div>
+
+        {pasePosta.length === 0 ? (
+          <p className="text-xs font-mono text-zinc-500 py-1">
+            No hay habitaciones ocupadas activas al momento del cierre. El siguiente turno inicia sin traspasos pendientes.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs font-mono">
+              <thead className="bg-zinc-950/80 text-zinc-400 border-b border-zinc-800 text-[11px] uppercase">
+                <tr>
+                  <th className="py-2 px-3">Habitación</th>
+                  <th className="py-2 px-3">Categoría</th>
+                  <th className="py-2 px-3">Ingreso</th>
+                  <th className="py-2 px-3">Vencimiento est.</th>
+                  <th className="py-2 px-3 text-right">Saldo acumulado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+                {pasePosta.map((item) => {
+                  const ingresoStr = new Date(item.fecha_ingreso).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  });
+                  const vencStr = new Date(item.fecha_vencimiento_estimada).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  });
+                  return (
+                    <tr key={item.estadia_id} className="hover:bg-zinc-900/40">
+                      <td className="py-2 px-3 font-bold text-white">Hab. {item.habitacion_numero}</td>
+                      <td className="py-2 px-3 text-zinc-300">{item.categoria}</td>
+                      <td className="py-2 px-3 text-zinc-400">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-blue-400" />
+                          {ingresoStr} hs
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 text-zinc-400">{vencStr} hs</td>
+                      <td className="py-2 px-3 text-right font-semibold text-amber-300">
+                        ${item.saldo_pendiente.toLocaleString('es-AR')}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* Grid: Planilla de Billetes (Izquierda) + Comprobantes y Totales (Derecha) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -411,6 +476,12 @@ export function CierreCajaForm({
                   ${totalConsolidado.toLocaleString('es-AR')}
                 </span>
               </div>
+              {pasePosta.length > 0 && (
+                <div className="border-t border-zinc-800 pt-2 flex justify-between text-blue-300">
+                  <span>Pase de Posta (ocupadas):</span>
+                  <span className="font-bold">{pasePosta.length} habitación(es)</span>
+                </div>
+              )}
             </div>
 
             <div className="p-3.5 rounded-xl bg-red-950/20 border border-red-500/30 text-red-300 text-xs font-mono leading-relaxed">

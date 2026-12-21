@@ -79,7 +79,11 @@ export interface HabitacionCardData {
     fecha_vencimiento_estimada: string;
     es_pernocte: boolean;
     patente_vehiculo: string | null;
+    monto_tiempo?: number;
     monto_consumos?: number;
+    duracion_minutos?: number | null;
+    esquema_tarifa?: EsquemaTarifa | null;
+    comprobante_emitido?: boolean;
   } | null;
 }
 
@@ -149,6 +153,19 @@ export interface ResultadoCierreCaja {
   error?: string;
 }
 
+export interface PasePostaItem {
+  habitacion_id: string;
+  habitacion_numero: string;
+  categoria: string;
+  estadia_id: string;
+  fecha_ingreso: string;
+  fecha_vencimiento_estimada: string;
+  monto_tiempo: number;
+  monto_consumos: number;
+  saldo_pendiente: number;
+  patente_vehiculo?: string | null;
+}
+
 export interface CierreCajaAuditoriaRow {
   id: string;
   usuario_id: string;
@@ -161,6 +178,7 @@ export interface CierreCajaAuditoriaRow {
   fecha_apertura: string;
   fecha_cierre: string | null;
   observaciones: string | null;
+  pase_posta?: PasePostaItem[];
 }
 
 // DTOs de Reportes Gerenciales y BI (Fase 8 - SPEC-007)
@@ -244,6 +262,11 @@ export interface ReportesGerencialesResponse {
   metodosPago: MetodoPagoItem[];
   detalleHabitaciones: DetalleHabitacionItem[];
   resumenComparativo: ResumenPeriodoItem[];
+  comprobantesEmitidos?: {
+    emitidos: number;
+    totalEstadias: number;
+    porcentaje: number;
+  };
 }
 
 // DTOs de Housekeeping y Control de Limpieza (Fase 9 - SPEC-008)
@@ -418,6 +441,11 @@ export interface CajaPorTurnoData {
   movimientos: MovimientoCajaItem[];
   resumenMediosPago: MedioPagoResumenItem[];
   resumenConceptos: ConceptoResumenItem[];
+  comprobantesResumen?: {
+    emitidos: number;
+    totalEstadias: number;
+    porcentaje: number;
+  };
 }
 
 export interface RegistrarMovimientoManualInput {
@@ -527,6 +555,15 @@ export interface OperacionTiemposConfig {
   recargoPersonaAdicional: number;
 }
 
+export type EsquemaTarifa = 'L_J' | 'V_D_F';
+
+export interface MatrizTarifaCategoria {
+  id: string;
+  categoria: string;
+  preciosLJ: Record<number, number>;
+  preciosVDF: Record<number, number>;
+}
+
 export interface TarifaCategoriaConfig {
   id: string;
   categoria: string;
@@ -558,6 +595,8 @@ export interface HotelConfiguracionData {
   general: HotelGeneralConfig;
   operacion: OperacionTiemposConfig;
   tarifas: TarifaCategoriaConfig[];
+  esFeriadoHoy: boolean;
+  matrizTarifas: MatrizTarifaCategoria[];
   seguridad: SeguridadCajaConfig;
   domotica: DomoticaConfig;
 }

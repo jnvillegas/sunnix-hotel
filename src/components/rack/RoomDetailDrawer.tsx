@@ -94,7 +94,7 @@ export function RoomDetailDrawer({
     OCUPADA: { label: 'Ocupada', bg: 'bg-blue-500/10 border-blue-500/30', text: 'text-blue-400' },
     POR_VENCER: { label: 'Por Vencer', bg: 'bg-amber-500/10 border-amber-500/30', text: 'text-amber-400' },
     EN_COBRO: { label: 'En Cobro', bg: 'bg-purple-500/10 border-purple-500/30', text: 'text-purple-400' },
-    LIMPIEZA: { label: 'En limpieza', bg: 'bg-amber-500/10 border-amber-500/30', text: 'text-amber-400' },
+    LIMPIEZA: { label: 'Limpieza / Ventilación', bg: 'bg-amber-500/10 border-amber-500/30', text: 'text-amber-400' },
     MANTENIMIENTO: { label: 'Mantenimiento', bg: 'bg-pink-500/10 border-pink-500/30', text: 'text-pink-400' },
   };
 

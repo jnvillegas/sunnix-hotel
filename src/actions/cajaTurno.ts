@@ -10,18 +10,41 @@ import type {
 import { revalidatePath } from 'next/cache';
 
 export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTurnoData> {
-  let dbSesion: any = null;
+  let dbSesion: { id: string } | null = null;
+  let comprobantesResumen = {
+    emitidos: 6,
+    totalEstadias: 7,
+    porcentaje: 86,
+  };
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
       const { data } = await supabase
         .from('cajas_sesion')
-        .select('*')
+        .select('id')
         .eq('estado', 'ABIERTA')
         .limit(1)
         .maybeSingle();
       dbSesion = data;
+
+      if (dbSesion?.id) {
+        const { data: estadiasTurno, error: estErr } = await supabase
+          .from('estadias')
+          .select('comprobante_emitido')
+          .eq('caja_sesion_id', dbSesion.id)
+          .eq('estado', 'FINALIZADA');
+
+        if (!estErr && estadiasTurno && estadiasTurno.length > 0) {
+          const total = estadiasTurno.length;
+          const emitidos = estadiasTurno.filter((e) => e.comprobante_emitido === true).length;
+          comprobantesResumen = {
+            emitidos,
+            totalEstadias: total,
+            porcentaje: Math.round((emitidos / total) * 100),
+          };
+        }
+      }
     } catch {
       // Ignore
     }
@@ -154,6 +177,7 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
       { concepto: 'Consumos', porcentaje: 18, monto: 34500, color: '#7c3aed' },
       { concepto: 'Otros ingresos', porcentaje: 10, monto: 18500, color: '#3b82f6' },
     ],
+    comprobantesResumen,
   };
 }
 

@@ -7,29 +7,49 @@ import type { ReporteFiltroInput, ReportesGerencialesResponse } from '@/types';
 export async function getReportesGerencialesAction(
   filtro?: ReporteFiltroInput
 ): Promise<ReportesGerencialesResponse> {
-  let estadiasData: any = null;
+  let estadiasData: Array<{
+    monto_tiempo?: number | null;
+    monto_consumos?: number | null;
+    monto_total?: number | null;
+    created_at?: string;
+    estado?: string;
+    comprobante_emitido?: boolean | null;
+  }> | null = null;
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      const { data } = await supabase
+      const fullQuery = await supabase
         .from('estadias')
-        .select('monto_tiempo, monto_consumos, monto_total, created_at, estado')
+        .select('monto_tiempo, monto_consumos, monto_total, created_at, estado, comprobante_emitido')
         .eq('estado', 'FINALIZADA');
-      estadiasData = data;
+
+      if (fullQuery.error) {
+        const fallbackQuery = await supabase
+          .from('estadias')
+          .select('monto_tiempo, monto_consumos, monto_total, created_at, estado')
+          .eq('estado', 'FINALIZADA');
+        estadiasData = fallbackQuery.data;
+      } else {
+        estadiasData = fullQuery.data;
+      }
     } catch {
       // Ignore and use default metrics
     }
   }
 
-    // Construcción de métricas con agregación analítica
-    // Fallback completo a datos calibrados para la maqueta oficial de Sunnix Hotel
     const totalEstadiasDb = estadiasData?.length || 0;
     const totalFacturadoDb =
-      estadiasData?.reduce((acc: number, e: { monto_total?: number | null }) => acc + (Number(e.monto_total) || 0), 0) || 0;
+      estadiasData?.reduce((acc, e) => acc + (Number(e.monto_total) || 0), 0) || 0;
+    const comprobantesEmitidosDb =
+      estadiasData?.filter((e) => e.comprobante_emitido === true).length || 0;
 
     const baseIngresos = totalFacturadoDb > 0 ? totalFacturadoDb : 8450000;
     const baseEstadias = totalEstadiasDb > 0 ? totalEstadiasDb : 216;
+    const comprobantesEmitidosCount =
+      totalEstadiasDb > 0 ? comprobantesEmitidosDb : 178;
+    const comprobantesPorcentaje =
+      baseEstadias > 0 ? Math.round((comprobantesEmitidosCount / baseEstadias) * 100) : 0;
 
     return {
       kpis: {
@@ -215,6 +235,18 @@ export async function getReportesGerencialesAction(
           variacionStr: '↑ 3%',
           esAumento: true,
         },
+        {
+          indicador: 'Comprobantes emitidos (caja registradora)',
+          actualStr: `${comprobantesEmitidosCount} / ${baseEstadias} (${comprobantesPorcentaje}%)`,
+          mesAnteriorStr: '80%',
+          variacionStr: `${comprobantesPorcentaje}%`,
+          esAumento: comprobantesPorcentaje >= 80,
+        },
       ],
+      comprobantesEmitidos: {
+        emitidos: comprobantesEmitidosCount,
+        totalEstadias: baseEstadias,
+        porcentaje: comprobantesPorcentaje,
+      },
     };
 }

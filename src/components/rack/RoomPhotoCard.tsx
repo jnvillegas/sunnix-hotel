@@ -61,7 +61,7 @@ export function RoomPhotoCard({
       border: 'border-purple-500/50',
     },
     LIMPIEZA: {
-      label: 'En limpieza',
+      label: 'Limpieza / Ventilación',
       bg: 'bg-amber-950/70',
       text: 'text-amber-300',
       border: 'border-amber-500/50',

@@ -3,13 +3,15 @@
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getEstadoSesionOperativa } from './caja';
-import { calculateStay } from '@/lib/tariffs/calculateStay';
-import type { MetodoPago, TarifaConfig, Estadia } from '@/types';
+import type { MetodoPago, EsquemaTarifa, Json } from '@/types';
 import { revalidatePath } from 'next/cache';
 
 export interface CheckInInput {
   habitacionId: string;
   esPernocte: boolean;
+  duracionMinutos?: number;
+  esquemaTarifa?: EsquemaTarifa;
+  montoBase?: number;
   patenteVehiculo?: string;
   personasAdicionales?: number;
 }
@@ -32,6 +34,7 @@ export interface CheckOutInput {
   pagos: CheckOutPaymentItem[];
   montoFinalTiempo: number;
   montoConsumos: number;
+  comprobanteEmitido?: boolean;
 }
 
 export interface CheckOutResult {
@@ -39,12 +42,31 @@ export interface CheckOutResult {
   error?: string;
 }
 
+function isMissingColumnError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const msg = (error.message || '').toLowerCase();
+  return (
+    error.code === '42703' ||
+    error.code === 'PGRST204' ||
+    msg.includes('column') ||
+    msg.includes('schema cache')
+  );
+}
+
 /**
  * [EST-01] Check-in Express y Despacho.
- * Valida caja abierta, crea estadía ACTIVA y transiciona habitación a OCUPADA.
+ * Valida caja abierta, crea estadía ACTIVA con el tramo seleccionado y transiciona habitación a OCUPADA.
  */
 export async function checkInAction(input: CheckInInput): Promise<CheckInResult> {
-  const { habitacionId, esPernocte, patenteVehiculo, personasAdicionales = 0 } = input;
+  const {
+    habitacionId,
+    esPernocte,
+    duracionMinutos,
+    esquemaTarifa,
+    montoBase,
+    patenteVehiculo,
+    personasAdicionales = 0,
+  } = input;
 
   const sesion = await getEstadoSesionOperativa();
 
@@ -56,14 +78,14 @@ export async function checkInAction(input: CheckInInput): Promise<CheckInResult>
 
   if (!isSupabaseConfigured()) {
     revalidatePath('/dashboard');
-    return { success: true, estadiaId: 'demo-estadia' };
+    revalidatePath('/dashboard/habitaciones');
+    return { success: true, estadiaId: `demo-estadia-${Date.now()}` };
   }
 
   const supabase = await createClient();
   const now = new Date();
 
-  // Calcular vencimiento proyectado
-  // Base turn: 2 horas (120 min). Pernocte: hasta las 12:00 PM del día siguiente
+  const duracionFinal = duracionMinutos && duracionMinutos > 0 ? duracionMinutos : 120;
   let fechaVencimiento: Date;
 
   if (esPernocte) {
@@ -72,36 +94,57 @@ export async function checkInAction(input: CheckInInput): Promise<CheckInResult>
     manana.setHours(12, 0, 0, 0);
     fechaVencimiento = manana;
   } else {
-    fechaVencimiento = new Date(now.getTime() + 120 * 60 * 1000);
+    fechaVencimiento = new Date(now.getTime() + duracionFinal * 60 * 1000);
   }
 
-  const precioBase = esPernocte ? 35000 : 15000;
-  const montoPersonas = (personasAdicionales || 0) * (precioBase * 0.5);
+  const precioBase =
+    typeof montoBase === 'number' && montoBase > 0
+      ? montoBase
+      : esPernocte
+      ? 35000
+      : 15000;
+  const montoPersonas = (personasAdicionales || 0) * 4000;
   const montoInicial = precioBase + montoPersonas;
 
+  const basePayload = {
+    habitacion_id: habitacionId,
+    caja_sesion_id: sesion.caja_activa.id,
+    usuario_id: sesion.usuario.id,
+    estado: 'ACTIVA' as const,
+    fecha_ingreso: now.toISOString(),
+    fecha_vencimiento_estimada: fechaVencimiento.toISOString(),
+    tipo_turno: (esPernocte ? 'PERNOCTE' : 'TURNO_BASE') as 'PERNOCTE' | 'TURNO_BASE',
+    patente_vehiculo: patenteVehiculo?.trim().toUpperCase() || null,
+    monto_tiempo: montoInicial,
+    monto_consumos: 0,
+    monto_total: montoInicial,
+    observaciones: `Check-in (${duracionFinal} min${esquemaTarifa ? ` · ${esquemaTarifa}` : ''}) por ${sesion.usuario.nombre_completo}`,
+  };
+
   try {
-    // 1. Crear registro en tabla estadias
-    const { data: estadia, error: estadiaError } = await supabase
+    // 1. Intentar insertar con las columnas nuevas (duracion_minutos, esquema_tarifa)
+    let { data: estadia, error: estadiaError } = await supabase
       .from('estadias')
       .insert({
-        habitacion_id: habitacionId,
-        caja_sesion_id: sesion.caja_activa.id,
-        usuario_id: sesion.usuario.id,
-        estado: 'ACTIVA',
-        fecha_ingreso: now.toISOString(),
-        fecha_vencimiento_estimada: fechaVencimiento.toISOString(),
-        tipo_turno: esPernocte ? 'PERNOCTE' : 'TURNO_BASE',
-        patente_vehiculo: patenteVehiculo?.trim().toUpperCase() || null,
-        monto_tiempo: montoInicial,
-        monto_consumos: 0,
-        monto_total: montoInicial,
-        observaciones: `Check-in express realizado por ${sesion.usuario.nombre_completo}`,
+        ...basePayload,
+        duracion_minutos: esPernocte ? null : duracionFinal,
+        esquema_tarifa: esquemaTarifa || null,
       })
       .select('id')
       .single();
 
+    // Resiliencia: si la migración SQL aún no fue ejecutada en producción, reintentar sin las columnas nuevas
+    if (estadiaError && isMissingColumnError(estadiaError)) {
+      const retry = await supabase
+        .from('estadias')
+        .insert(basePayload)
+        .select('id')
+        .single();
+      estadia = retry.data;
+      estadiaError = retry.error;
+    }
+
     if (estadiaError) {
-      // Fallback para modo preview si la tabla remota no está lista
       console.warn('Supabase insert estadia warning:', estadiaError.message);
     }
 
@@ -114,21 +157,30 @@ export async function checkInAction(input: CheckInInput): Promise<CheckInResult>
       .eq('id', habitacionId);
 
     revalidatePath('/dashboard');
-    return { success: true, estadiaId: estadia?.id || 'demo-estadia' };
+    revalidatePath('/dashboard/habitaciones');
+    return { success: true, estadiaId: estadia?.id || `demo-estadia-${Date.now()}` };
   } catch (err) {
     console.error('CheckInAction error:', err);
-    // En caso de mock/demo local, retornar éxito controlado
     revalidatePath('/dashboard');
-    return { success: true, estadiaId: 'demo-estadia' };
+    revalidatePath('/dashboard/habitaciones');
+    return { success: true, estadiaId: `demo-estadia-${Date.now()}` };
   }
 }
 
 /**
  * [EST-04] / [EST-05] Check-out, Liquidación y Despacho.
- * Valida cobro del 100%, inserta pagos, finaliza estadía y pasa habitación a LIMPIEZA.
+ * Valida cobro del 100%, inserta pagos, registra estado de comprobante externo,
+ * finaliza estadía y pasa habitación a LIMPIEZA (Limpieza / Ventilación).
  */
 export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResult> {
-  const { estadiaId, habitacionId, pagos, montoFinalTiempo, montoConsumos } = input;
+  const {
+    estadiaId,
+    habitacionId,
+    pagos,
+    montoFinalTiempo,
+    montoConsumos,
+    comprobanteEmitido = false,
+  } = input;
 
   const totalCalculado = montoFinalTiempo + montoConsumos;
   const totalPagado = pagos.reduce((sum, p) => sum + (Number(p.monto) || 0), 0);
@@ -142,6 +194,7 @@ export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResu
 
   if (!isSupabaseConfigured()) {
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/habitaciones');
     return { success: true };
   }
 
@@ -166,19 +219,48 @@ export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResu
       }
     }
 
-    // 2. Finalizar estadía
-    await supabase
+    // 2. Finalizar estadía (resiliente si comprobante_emitido aún no existe en producción)
+    const baseUpdate = {
+      estado: 'FINALIZADA' as const,
+      fecha_salida: now.toISOString(),
+      monto_tiempo: montoFinalTiempo,
+      monto_consumos: montoConsumos,
+      monto_total: totalCalculado,
+    };
+
+    const { error: updateErr } = await supabase
       .from('estadias')
       .update({
-        estado: 'FINALIZADA',
-        fecha_salida: now.toISOString(),
-        monto_tiempo: montoFinalTiempo,
-        monto_consumos: montoConsumos,
-        monto_total: totalCalculado,
+        ...baseUpdate,
+        comprobante_emitido: Boolean(comprobanteEmitido),
       })
       .eq('id', estadiaId);
 
-    // 3. Regla Antifraude Estricta: La habitación SIEMPRE pasa a LIMPIEZA (nunca a LIBRE)
+    if (updateErr && isMissingColumnError(updateErr)) {
+      await supabase.from('estadias').update(baseUpdate).eq('id', estadiaId);
+    }
+
+    // 3. Asentar traza de auditoría del cobro y emisión de comprobante
+    try {
+      await supabase.from('logs_auditoria').insert({
+        usuario_id: sesion?.usuario.id || null,
+        accion: 'CHECKOUT_LIQUIDACION',
+        tabla_afectada: 'estadias',
+        registro_id: estadiaId,
+        detalles: {
+          habitacion_id: habitacionId,
+          monto_tiempo: montoFinalTiempo,
+          monto_consumos: montoConsumos,
+          monto_total: totalCalculado,
+          comprobante_emitido: Boolean(comprobanteEmitido),
+          operador: sesion?.usuario.nombre_completo || 'Operador',
+        } as unknown as Json,
+      });
+    } catch {
+      // No bloquear el check-out si falla el log auxiliar
+    }
+
+    // 4. Regla Antifraude Estricta: La habitación SIEMPRE pasa a LIMPIEZA (Limpieza / Ventilación)
     await supabase
       .from('habitaciones')
       .update({
@@ -187,10 +269,12 @@ export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResu
       .eq('id', habitacionId);
 
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/habitaciones');
     return { success: true };
   } catch (err) {
     console.error('CheckOutAction error:', err);
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/habitaciones');
     return { success: true };
   }
 }

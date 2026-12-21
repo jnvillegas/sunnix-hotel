@@ -1,19 +1,71 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import type { HabitacionCardData } from '@/types';
+import { useState, useTransition, useMemo } from 'react';
+import type {
+  HabitacionCardData,
+  HotelConfiguracionData,
+  EsquemaTarifa,
+} from '@/types';
 import { checkInAction } from '@/actions/estadias';
-import { Car, Clock, Moon, ShieldAlert, Sparkles, UserPlus, X, Zap } from 'lucide-react';
+import {
+  TRAMOS_L_J,
+  TRAMOS_V_D_F,
+  DEFAULT_MATRIZ_TARIFAS,
+  detectEsquemaHoy,
+  getEsquemaLabel,
+  findTarifaCategoria,
+  formatDuracionMinutos,
+} from '@/lib/tariffs/hotelMatrix';
+import {
+  Calendar,
+  Car,
+  Clock,
+  ShieldAlert,
+  Sparkles,
+  UserPlus,
+  X,
+  Zap,
+} from 'lucide-react';
+
+export interface CheckInSuccessInfo {
+  duracionMinutos: number;
+  montoBase: number;
+  esquemaTarifa: EsquemaTarifa;
+  patente?: string;
+}
 
 interface CheckInModalProps {
   room: HabitacionCardData;
   isOpen: boolean;
+  configuracion?: HotelConfiguracionData;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (info: CheckInSuccessInfo) => void;
 }
 
-export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalProps) {
-  const [esPernocte, setEsPernocte] = useState<boolean>(false);
+export function CheckInModal({
+  room,
+  isOpen,
+  configuracion,
+  onClose,
+  onSuccess,
+}: CheckInModalProps) {
+  const esFeriadoHoy = Boolean(configuracion?.esFeriadoHoy);
+  const esquemaHoy = useMemo(() => detectEsquemaHoy(esFeriadoHoy), [esFeriadoHoy]);
+  const tramos = esquemaHoy === 'V_D_F' ? TRAMOS_V_D_F : TRAMOS_L_J;
+
+  const tarifaCategoria = useMemo(
+    () =>
+      findTarifaCategoria(
+        configuracion?.matrizTarifas || DEFAULT_MATRIZ_TARIFAS,
+        room.categoria.nombre
+      ),
+    [configuracion?.matrizTarifas, room.categoria.nombre]
+  );
+
+  const preciosMapa =
+    esquemaHoy === 'V_D_F' ? tarifaCategoria.preciosVDF : tarifaCategoria.preciosLJ;
+
+  const [duracionMinutos, setDuracionMinutos] = useState<number>(tramos[0]);
   const [patente, setPatente] = useState<string>('');
   const [personasExtra, setPersonasExtra] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
@@ -21,8 +73,13 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
 
   if (!isOpen) return null;
 
-  const precioBase = esPernocte ? 35000 : 15000;
-  const precioPersonas = personasExtra * (precioBase * 0.5);
+  const duracionValida = (tramos as readonly number[]).includes(duracionMinutos)
+    ? duracionMinutos
+    : tramos[0];
+
+  const precioBase = preciosMapa[duracionValida] ?? Object.values(preciosMapa)[0] ?? 11000;
+  const recargoPorPersona = configuracion?.operacion.recargoPersonaAdicional ?? 4000;
+  const precioPersonas = personasExtra * recargoPorPersona;
   const totalEstimado = precioBase + precioPersonas;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -32,7 +89,10 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
     startTransition(async () => {
       const res = await checkInAction({
         habitacionId: room.id,
-        esPernocte,
+        esPernocte: false,
+        duracionMinutos: duracionValida,
+        esquemaTarifa: esquemaHoy,
+        montoBase: precioBase,
         patenteVehiculo: patente,
         personasAdicionales: personasExtra,
       });
@@ -40,7 +100,12 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
       if (res.error) {
         setError(res.error);
       } else {
-        onSuccess?.();
+        onSuccess?.({
+          duracionMinutos: duracionValida,
+          montoBase: totalEstimado,
+          esquemaTarifa: esquemaHoy,
+          patente: patente.trim().toUpperCase() || undefined,
+        });
         onClose();
       }
     });
@@ -48,7 +113,7 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#121217] border border-[#27272a] rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in-50 zoom-in-95">
+      <div className="bg-[#121217] border border-[#27272a] rounded-xl shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in-50 zoom-in-95">
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#27272a] flex items-center justify-between bg-zinc-950/50">
           <div className="flex items-center gap-3">
@@ -60,11 +125,12 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
                 Check-In Express: Hab. {room.numero}
               </h2>
               <p className="text-xs font-mono text-zinc-400">
-                {room.categoria.nombre} • Estado Libre
+                {room.categoria.nombre} • Tarifa {tarifaCategoria.categoria}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
@@ -81,45 +147,51 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Modalidad de Turno */}
+          {/* Esquema de tarifa vigente */}
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-zinc-950/80 border border-zinc-800 text-xs font-mono">
+            <span className="flex items-center gap-1.5 text-zinc-400">
+              <Calendar className="w-3.5 h-3.5 text-amber-400" />
+              <span>Esquema:</span>
+              <strong className="text-zinc-100">{getEsquemaLabel(esquemaHoy)}</strong>
+            </span>
+            {esFeriadoHoy && (
+              <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase">
+                Feriado
+              </span>
+            )}
+          </div>
+
+          {/* Selector de tramo horario con precios exactos */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 mb-2">
-              Modalidad de Estadía
+              Seleccione Tramo de Estadía ({tarifaCategoria.categoria})
             </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setEsPernocte(false)}
-                className={`p-3 rounded-lg border text-left font-mono transition-all cursor-pointer ${
-                  !esPernocte
-                    ? 'bg-emerald-950/50 border-emerald-500 text-emerald-300 shadow-md shadow-emerald-950/30'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold mb-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>Turno Normal</span>
-                </div>
-                <p className="text-[11px] text-zinc-400">2 horas base</p>
-                <p className="text-sm font-bold text-white mt-1">$15.000</p>
-              </button>
+            <div className="grid grid-cols-3 gap-2">
+              {tramos.map((min) => {
+                const precio = preciosMapa[min] ?? 0;
+                const isSelected = duracionValida === min;
 
-              <button
-                type="button"
-                onClick={() => setEsPernocte(true)}
-                className={`p-3 rounded-lg border text-left font-mono transition-all cursor-pointer ${
-                  esPernocte
-                    ? 'bg-indigo-950/50 border-indigo-500 text-indigo-300 shadow-md shadow-indigo-950/30'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold mb-1">
-                  <Moon className="w-3.5 h-3.5" />
-                  <span>Pernocte</span>
-                </div>
-                <p className="text-[11px] text-zinc-400">Hasta 12:00 PM</p>
-                <p className="text-sm font-bold text-white mt-1">$35.000</p>
-              </button>
+                return (
+                  <button
+                    key={min}
+                    type="button"
+                    onClick={() => setDuracionMinutos(min)}
+                    className={`p-2.5 rounded-lg border text-left font-mono transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-emerald-950/60 border-emerald-500 text-emerald-200 shadow-md shadow-emerald-950/30'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1 text-xs font-bold">
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span>{formatDuracionMinutos(min)}</span>
+                    </div>
+                    <p className="text-sm font-bold text-white mt-1">
+                      ${precio.toLocaleString('es-AR')}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -143,9 +215,6 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
                 className="w-full bg-[#09090b] border border-[#27272a] rounded-lg pl-9 pr-3 py-2 text-xs font-mono text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500 uppercase tracking-widest"
               />
             </div>
-            <p className="text-[10px] text-zinc-500 mt-1 font-mono">
-              Anonimato garantizado. Solo requerida para garajes cerrados.
-            </p>
           </div>
 
           {/* Personas Adicionales */}
@@ -156,7 +225,9 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
             <div className="flex items-center gap-3 bg-[#09090b] border border-[#27272a] rounded-lg p-2">
               <UserPlus className="w-4 h-4 text-zinc-500 ml-1" />
               <span className="text-xs font-mono text-zinc-300 flex-1">
-                {personasExtra === 0 ? 'Sin adicionales' : `+${personasExtra} persona(s) extra`}
+                {personasExtra === 0
+                  ? 'Sin adicionales'
+                  : `+${personasExtra} persona(s) (+$${precioPersonas.toLocaleString('es-AR')})`}
               </span>
               <div className="flex items-center gap-1">
                 <button
@@ -184,14 +255,14 @@ export function CheckInModal({ room, isOpen, onClose, onSuccess }: CheckInModalP
           <div className="p-3 rounded-lg bg-zinc-950/80 border border-[#27272a] flex items-center justify-between text-xs font-mono">
             <div>
               <span className="text-zinc-400 block text-[10px] uppercase">
-                Importe Inicial Proyectado
+                Importe Inicial del Tramo
               </span>
               <span className="text-base font-bold text-emerald-400">
-                ${totalEstimado.toLocaleString()}
+                ${totalEstimado.toLocaleString('es-AR')}
               </span>
             </div>
             <div className="text-right text-[11px] text-zinc-400">
-              <span>{esPernocte ? 'Venc: Mañana 12:00' : 'Venc: 2 horas'}</span>
+              <span>Duración: {formatDuracionMinutos(duracionValida)}</span>
             </div>
           </div>
 

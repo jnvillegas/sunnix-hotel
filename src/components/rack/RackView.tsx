@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { HabitacionCardData } from '@/types';
+import type { HabitacionCardData, HotelConfiguracionData } from '@/types';
 import { useRackRealtime } from '@/hooks/useRackRealtime';
 import { HabitacionesKPICards } from './HabitacionesKPICards';
 import { RoomPhotoCard } from './RoomPhotoCard';
@@ -33,9 +33,10 @@ import {
 
 interface RackViewProps {
   initialRooms: HabitacionCardData[];
+  configuracion?: HotelConfiguracionData;
 }
 
-export function RackView({ initialRooms }: RackViewProps) {
+export function RackView({ initialRooms, configuracion }: RackViewProps) {
   const { rooms, kpis, lastEventTime, handleRoomWarning } = useRackRealtime(initialRooms);
 
   // Filtros
@@ -75,7 +76,12 @@ export function RackView({ initialRooms }: RackViewProps) {
 
     // Filtro por Categoría
     if (filterCategoria !== 'TODAS') {
-      if (room.categoria.nombre.toUpperCase() !== filterCategoria.toUpperCase()) return false;
+      const normalize = (s: string) =>
+        s
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toUpperCase();
+      if (normalize(room.categoria.nombre) !== normalize(filterCategoria)) return false;
     }
 
     // Búsqueda por texto (número, categoría, patente)
@@ -149,7 +155,7 @@ export function RackView({ initialRooms }: RackViewProps) {
               <option value="TODOS">Todos</option>
               <option value="LIBRE">Disponible</option>
               <option value="OCUPADA">Ocupada</option>
-              <option value="LIMPIEZA">En limpieza</option>
+              <option value="LIMPIEZA">Limpieza / Ventilación</option>
               <option value="MANTENIMIENTO">Mantenimiento</option>
             </select>
           </div>
@@ -162,9 +168,11 @@ export function RackView({ initialRooms }: RackViewProps) {
               className="bg-[#1e293b] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
             >
               <option value="TODAS">Todas</option>
-              <option value="ESTANDAR">Estándar</option>
-              <option value="SUITE">Suite</option>
-              <option value="PREMIUM">Premium</option>
+              <option value="Estándar">Estándar</option>
+              <option value="Temática">Temática</option>
+              <option value="Superior">Superior</option>
+              <option value="Zen">Zen</option>
+              <option value="Premium">Premium</option>
             </select>
           </div>
 
@@ -284,15 +292,21 @@ export function RackView({ initialRooms }: RackViewProps) {
         <CheckInModal
           room={checkInRoom}
           isOpen={!!checkInRoom}
+          configuracion={configuracion}
           onClose={() => setCheckInRoom(null)}
-          onSuccess={() => {
+          onSuccess={(info) => {
+            const durMin = info?.duracionMinutos || 90;
             checkInRoom.estado_actual = 'OCUPADA';
             checkInRoom.estadia_activa = {
               id: 'temp-estadia',
               fecha_ingreso: new Date().toISOString(),
-              fecha_vencimiento_estimada: new Date(Date.now() + 120 * 60 * 1000).toISOString(),
+              fecha_vencimiento_estimada: new Date(Date.now() + durMin * 60 * 1000).toISOString(),
               es_pernocte: false,
-              patente_vehiculo: null,
+              patente_vehiculo: info?.patente || null,
+              monto_tiempo: info?.montoBase || 11000,
+              monto_consumos: 0,
+              duracion_minutos: durMin,
+              esquema_tarifa: info?.esquemaTarifa || 'L_J',
             };
             setDrawerRoom({ ...checkInRoom });
           }}

@@ -5,9 +5,11 @@ import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getEstadoSesionOperativa } from './caja';
 import type {
   Producto,
+  CategoriaProducto,
   ConsumoDetallado,
   CargarComandaInput,
   AnularConsumoInput,
+  Json,
 } from '@/types';
 import { revalidatePath } from 'next/cache';
 
@@ -17,148 +19,244 @@ export interface BarActionResult {
   totalCargado?: number;
 }
 
-// Catálogo predeterminado en caso de entorno local sin sembrado
+export interface UpsertProductoInput {
+  id?: string;
+  nombre: string;
+  categoria: CategoriaProducto;
+  precio: number;
+  stock_actual: number;
+  activo?: boolean;
+}
+
+export interface ProductoAdminResult {
+  success?: boolean;
+  error?: string;
+  producto?: Producto;
+}
+
+const nowIso = () => new Date().toISOString();
+
+// Catálogo real oficial del Kiosco del hotel (14 productos)
 const demoCatalog: Producto[] = [
-  {
-    id: 'prod-1',
-    nombre: 'Fernet Branca 750ml + Coca 1.5L',
-    categoria: 'BEBIDA',
-    precio: 9500,
-    stock_actual: 18,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-2',
-    nombre: 'Champagne Chandon Extra Brut 750ml',
-    categoria: 'BEBIDA',
-    precio: 14000,
-    stock_actual: 12,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-3',
-    nombre: 'Cerveza Corona 330ml',
-    categoria: 'BEBIDA',
-    precio: 3500,
-    stock_actual: 36,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-4',
-    nombre: 'Agua Mineral s/ Gas 500ml',
-    categoria: 'BEBIDA',
-    precio: 1800,
-    stock_actual: 50,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-5',
-    nombre: 'Preservativos Prime Texturado x3',
-    categoria: 'SEX_SHOP',
-    precio: 4200,
-    stock_actual: 24,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-6',
-    nombre: 'Gel Íntimo Lubricante Base Agua',
-    categoria: 'SEX_SHOP',
-    precio: 5800,
-    stock_actual: 15,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-7',
-    nombre: 'Kit Espuma & Sales de Baño Jacuzzi',
-    categoria: 'AMENITY',
-    precio: 6500,
-    stock_actual: 20,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-8',
-    nombre: 'Papas Fritas Lays Clásicas 85g',
-    categoria: 'KIOSCO',
-    precio: 2500,
-    stock_actual: 30,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-9',
-    nombre: 'Chocolates Ferrero Rocher x3',
-    categoria: 'KIOSCO',
-    precio: 3800,
-    stock_actual: 16,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-10',
-    nombre: 'Tostado de Jamón y Queso Especial',
-    categoria: 'COCINA',
-    precio: 6000,
-    stock_actual: 40,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'prod-11',
-    nombre: 'Pizzeta Muzzarella Casera',
-    categoria: 'COCINA',
-    precio: 7500,
-    stock_actual: 25,
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
+  { id: 'kio-1', nombre: 'Gaseosa Lata', categoria: 'BEBIDA', precio: 2000, stock_actual: 40, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-2', nombre: 'Gaseosa Botella', categoria: 'BEBIDA', precio: 3000, stock_actual: 30, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-3', nombre: 'Agua Mineral', categoria: 'BEBIDA', precio: 1000, stock_actual: 50, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-4', nombre: 'Agua Saborizada', categoria: 'BEBIDA', precio: 1500, stock_actual: 36, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-5', nombre: 'Rockstar', categoria: 'BEBIDA', precio: 2000, stock_actual: 24, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-6', nombre: 'Monster', categoria: 'BEBIDA', precio: 3500, stock_actual: 24, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-7', nombre: 'Soda', categoria: 'BEBIDA', precio: 1000, stock_actual: 30, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-8', nombre: 'Speed', categoria: 'BEBIDA', precio: 3500, stock_actual: 24, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-9', nombre: 'Mentoplus', categoria: 'KIOSCO', precio: 1500, stock_actual: 40, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-10', nombre: 'Beldent', categoria: 'KIOSCO', precio: 1500, stock_actual: 40, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-11', nombre: 'Encendedor', categoria: 'KIOSCO', precio: 1000, stock_actual: 25, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-12', nombre: 'Sándwich', categoria: 'COCINA', precio: 3500, stock_actual: 20, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-13', nombre: 'Promo Sándwich + Gaseosa', categoria: 'COCINA', precio: 5000, stock_actual: 20, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-14', nombre: 'Preservativos', categoria: 'SEX_SHOP', precio: 3000, stock_actual: 35, activo: true, created_at: nowIso(), updated_at: nowIso() },
 ];
 
-// Almacén en memoria para consumos de demostración
+// Almacén en memoria para contingencia / entorno local
+let memoryCatalog: Producto[] = structuredClone(demoCatalog);
 const memoryConsumos: Map<string, ConsumoDetallado[]> = new Map();
 
+function normalizeProductoRow(row: Record<string, unknown>): Producto {
+  return {
+    id: String(row.id),
+    nombre: String(row.nombre || 'Producto'),
+    categoria: (row.categoria as CategoriaProducto) || 'KIOSCO',
+    precio: Number(row.precio) || 0,
+    stock_actual: Number(row.stock_actual ?? row.stock ?? 0),
+    activo: row.activo !== false,
+    created_at: String(row.created_at || nowIso()),
+    updated_at: String(row.updated_at || nowIso()),
+  };
+}
+
 /**
- * Obtiene el catálogo de productos disponibles en el bar y frigobar.
+ * Obtiene el catálogo de productos disponibles en el kiosco / bar.
  */
-export async function getProductosAction(): Promise<Producto[]> {
+export async function getProductosAction(includeInactive = false): Promise<Producto[]> {
   if (!isSupabaseConfigured()) {
-    return demoCatalog;
+    return includeInactive ? memoryCatalog : memoryCatalog.filter((p) => p.activo);
   }
 
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from('productos')
       .select('*')
-      .eq('activo', true)
       .order('categoria', { ascending: true })
       .order('nombre', { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      return demoCatalog;
+    if (!includeInactive) {
+      query = query.eq('activo', true);
     }
 
-    return data as Producto[];
+    const { data, error } = await query;
+
+    if (error || !data || data.length === 0) {
+      return includeInactive ? memoryCatalog : memoryCatalog.filter((p) => p.activo);
+    }
+
+    return data.map((row) => normalizeProductoRow(row as unknown as Record<string, unknown>));
   } catch {
-    return demoCatalog;
+    return includeInactive ? memoryCatalog : memoryCatalog.filter((p) => p.activo);
   }
+}
+
+/**
+ * [ADMIN] Crea o actualiza un producto del catálogo de Kiosco.
+ */
+export async function upsertProductoAction(
+  input: UpsertProductoInput
+): Promise<ProductoAdminResult> {
+  const sesion = await getEstadoSesionOperativa();
+  if (!sesion || sesion.usuario.rol !== 'ADMIN') {
+    return {
+      error: 'Acceso denegado: solo el rol ADMIN puede gestionar el catálogo de Kiosco.',
+    };
+  }
+
+  const nombre = input.nombre.trim();
+  if (!nombre) {
+    return { error: 'El nombre del producto es obligatorio.' };
+  }
+
+  const precio = Math.max(0, Number(input.precio) || 0);
+  const stock_actual = Math.max(0, Math.floor(Number(input.stock_actual) || 0));
+  const activo = input.activo !== false;
+  const timestamp = nowIso();
+
+  const productoLocal: Producto = {
+    id: input.id || `kio-${Date.now()}`,
+    nombre,
+    categoria: input.categoria,
+    precio,
+    stock_actual,
+    activo,
+    created_at: timestamp,
+    updated_at: timestamp,
+  };
+
+  // Actualizar almacén en memoria
+  const existingIdx = memoryCatalog.findIndex((p) => p.id === productoLocal.id);
+  if (existingIdx >= 0) {
+    memoryCatalog[existingIdx] = {
+      ...memoryCatalog[existingIdx],
+      ...productoLocal,
+      created_at: memoryCatalog[existingIdx].created_at,
+    };
+  } else {
+    memoryCatalog.push(productoLocal);
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+
+      if (input.id && !input.id.startsWith('kio-')) {
+        const { error } = await supabase
+          .from('productos')
+          .update({
+            nombre,
+            categoria: input.categoria,
+            precio,
+            stock_actual,
+            activo,
+            updated_at: timestamp,
+          })
+          .eq('id', input.id);
+
+        if (error) {
+          console.warn('Update producto warning:', error.message);
+        }
+      } else {
+        const { data, error } = await supabase
+          .from('productos')
+          .insert({
+            nombre,
+            categoria: input.categoria,
+            precio,
+            stock_actual,
+            activo,
+          })
+          .select('*')
+          .maybeSingle();
+
+        if (!error && data) {
+          productoLocal.id = data.id;
+        } else if (error) {
+          console.warn('Insert producto warning:', error.message);
+        }
+      }
+
+      await supabase.from('logs_auditoria').insert({
+        usuario_id: sesion.usuario.id,
+        accion: input.id ? 'ACTUALIZACION_PRODUCTO_KIOSCO' : 'ALTA_PRODUCTO_KIOSCO',
+        tabla_afectada: 'productos',
+        registro_id: productoLocal.id,
+        detalles: {
+          nombre,
+          categoria: input.categoria,
+          precio,
+          stock_actual,
+          activo,
+          operador: sesion.usuario.nombre_completo,
+        } as unknown as Json,
+      });
+    } catch (err) {
+      console.warn('Error no bloqueante al persistir producto:', err);
+    }
+  }
+
+  revalidatePath('/dashboard/configuracion');
+  revalidatePath('/dashboard/habitaciones');
+  return { success: true, producto: productoLocal };
+}
+
+/**
+ * [ADMIN] Activa o pausa un producto del catálogo de Kiosco.
+ */
+export async function toggleProductoActivoAction(
+  productoId: string,
+  activo: boolean
+): Promise<ProductoAdminResult> {
+  const sesion = await getEstadoSesionOperativa();
+  if (!sesion || sesion.usuario.rol !== 'ADMIN') {
+    return {
+      error: 'Acceso denegado: solo el rol ADMIN puede activar o pausar productos.',
+    };
+  }
+
+  memoryCatalog = memoryCatalog.map((p) =>
+    p.id === productoId ? { ...p, activo, updated_at: nowIso() } : p
+  );
+
+  if (isSupabaseConfigured() && !productoId.startsWith('kio-')) {
+    try {
+      const supabase = await createClient();
+      await supabase
+        .from('productos')
+        .update({ activo, updated_at: nowIso() })
+        .eq('id', productoId);
+
+      await supabase.from('logs_auditoria').insert({
+        usuario_id: sesion.usuario.id,
+        accion: activo ? 'ACTIVACION_PRODUCTO_KIOSCO' : 'PAUSA_PRODUCTO_KIOSCO',
+        tabla_afectada: 'productos',
+        registro_id: productoId,
+        detalles: {
+          activo,
+          operador: sesion.usuario.nombre_completo,
+        } as unknown as Json,
+      });
+    } catch (err) {
+      console.warn('Error no bloqueante al cambiar estado de producto:', err);
+    }
+  }
+
+  revalidatePath('/dashboard/configuracion');
+  revalidatePath('/dashboard/habitaciones');
+  return { success: true };
 }
 
 /**
@@ -229,7 +327,6 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
   const catalogo = await getProductosAction();
   const catalogoMap = new Map(catalogo.map((p) => [p.id, p]));
 
-  // 1. Validar stock disponible
   let totalComanda = 0;
   for (const item of items) {
     const prod = catalogoMap.get(item.productoId);
@@ -247,7 +344,6 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
   try {
     const supabase = await createClient();
 
-    // Validar estado de la habitación
     const { data: habData } = await supabase
       .from('habitaciones')
       .select('estado')
@@ -260,7 +356,6 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
       };
     }
 
-    // 2. Registrar cada consumo y decrementar stock
     const nuevosConsumos: ConsumoDetallado[] = [];
 
     for (const item of items) {
@@ -280,7 +375,6 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
         .select('id')
         .maybeSingle();
 
-      // Decrementar stock
       await supabase
         .from('productos')
         .update({
@@ -301,7 +395,6 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
       });
     }
 
-    // 3. Incrementar monto_consumos en estadias
     const { data: estadiaData } = await supabase
       .from('estadias')
       .select('monto_consumos, monto_total')
@@ -321,15 +414,14 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
         .eq('id', estadiaId);
     }
 
-    // Guardar en almacén local
     const anteriores = memoryConsumos.get(estadiaId) || [];
     memoryConsumos.set(estadiaId, [...anteriores, ...nuevosConsumos]);
 
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/habitaciones');
     return { success: true, totalCargado: totalComanda };
   } catch (err) {
     console.error('Error al cargar comanda:', err);
-    // Modo fallback en memoria
     const anteriores = memoryConsumos.get(estadiaId) || [];
     const itemsMemoria: ConsumoDetallado[] = items.map((it) => {
       const prod = catalogoMap.get(it.productoId)!;
@@ -348,6 +440,7 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
     memoryConsumos.set(estadiaId, [...anteriores, ...itemsMemoria]);
 
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/habitaciones');
     return { success: true, totalCargado: totalComanda };
   }
 }
@@ -366,10 +459,8 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
   const supabase = await createClient();
 
   try {
-    // 1. Eliminar consumo de la estadía
     await supabase.from('consumos_estadia').delete().eq('id', consumoId);
 
-    // 2. Restituir stock del producto
     const { data: prodData } = await supabase
       .from('productos')
       .select('stock_actual')
@@ -385,7 +476,6 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
         .eq('id', productoId);
     }
 
-    // 3. Descontar del subtotal de la estadía
     const { data: estadiaData } = await supabase
       .from('estadias')
       .select('monto_consumos, monto_total')
@@ -402,7 +492,6 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
         .eq('id', estadiaId);
     }
 
-    // 4. Registro inalterable en logs_auditoria
     await supabase.from('logs_auditoria').insert({
       usuario_id: sesion?.usuario.id || null,
       accion: 'ANULACION_CONSUMO_BAR',
@@ -419,7 +508,6 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
       },
     });
 
-    // Actualizar memoria
     const actuales = memoryConsumos.get(estadiaId) || [];
     memoryConsumos.set(
       estadiaId,
@@ -427,6 +515,7 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
     );
 
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/habitaciones');
     return { success: true };
   } catch (err) {
     console.error('Error al anular consumo:', err);
@@ -436,6 +525,7 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
       actuales.filter((c) => c.id !== consumoId)
     );
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/habitaciones');
     return { success: true };
   }
 }

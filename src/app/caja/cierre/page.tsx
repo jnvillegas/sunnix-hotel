@@ -1,4 +1,7 @@
-import { getEstadoSesionOperativa } from '@/actions/caja';
+import {
+  getEstadoSesionOperativa,
+  getHabitacionesOcupadasPasePostaAction,
+} from '@/actions/caja';
 import { redirect } from 'next/navigation';
 import { CierreCajaForm } from './CierreCajaForm';
 
@@ -15,6 +18,8 @@ export default async function CierreCajaPage() {
     redirect('/caja/apertura');
   }
 
+  const pasePosta = await getHabitacionesOcupadasPasePostaAction();
+
   return (
     <div className="min-h-screen bg-[#09090b] text-[#f4f4f5] p-4 sm:p-6 lg:p-8">
       {/* Background Grid Pattern */}
@@ -26,6 +31,7 @@ export default async function CierreCajaPage() {
           cajeroNombre={session.usuario.nombre_completo}
           rol={session.usuario.rol}
           fechaApertura={session.caja_activa.fecha_apertura}
+          pasePosta={pasePosta}
         />
       </div>
     </div>
