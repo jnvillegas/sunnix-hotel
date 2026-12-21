@@ -9,7 +9,6 @@ import {
   CreditCard,
   DollarSign,
   Plus,
-  QrCode,
   Receipt,
   ShieldAlert,
   ShoppingBag,
@@ -104,7 +103,7 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
   const handleAddPaymentRow = () => {
     setPagos((prev) => [
       ...prev,
-      { metodo: 'MERCADO_PAGO_QR', monto: saldoPendiente > 0 ? saldoPendiente : 0 },
+      { metodo: 'TARJETA_DEBITO', monto: saldoPendiente > 0 ? saldoPendiente : 0 },
     ]);
   };
 
@@ -255,10 +254,10 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleSetSinglePayment('MERCADO_PAGO_QR')}
+                  onClick={() => handleSetSinglePayment('TARJETA_DEBITO')}
                   className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-zinc-300 cursor-pointer"
                 >
-                  Todo QR
+                  Todo Tarjeta
                 </button>
               </div>
             </div>
@@ -275,10 +274,7 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
                     className="bg-[#09090b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-zinc-500 w-44"
                   >
                     <option value="EFECTIVO">Efectivo</option>
-                    <option value="MERCADO_PAGO_QR">Mercado Pago QR</option>
-                    <option value="TARJETA_DEBITO">Tarjeta Débito</option>
-                    <option value="TARJETA_CREDITO">Tarjeta Crédito</option>
-                    <option value="TRANSFERENCIA">Transferencia</option>
+                    <option value="TARJETA_DEBITO">Tarjeta</option>
                   </select>
 
                   <div className="relative flex-1">

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { UserCheck, Users, UserX, Clock, Coffee } from 'lucide-react';
+import { Users, ShieldCheck, Headset, Sparkles } from 'lucide-react';
 import type { PersonalKPIData } from '@/types';
 
 interface PersonalKPICardsProps {
@@ -19,41 +19,33 @@ export function PersonalKPICards({ kpis }: PersonalKPICardsProps) {
       valueColor: 'text-white',
     },
     {
-      title: 'Presentes',
-      value: kpis.presentes,
-      icon: UserCheck,
+      title: 'Encargada',
+      value: kpis.encargadas,
+      icon: ShieldCheck,
+      cardBg: 'bg-[#101c38] border-[#1d3161]',
+      iconBg: 'bg-blue-500/15 border-blue-500/30 text-blue-400',
+      valueColor: 'text-white',
+    },
+    {
+      title: 'Recepcionistas',
+      value: kpis.recepcionistas,
+      icon: Headset,
       cardBg: 'bg-[#0e2124] border-[#163a3d]',
       iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
       valueColor: 'text-white',
     },
     {
-      title: 'Ausente',
-      value: kpis.ausentes,
-      icon: UserX,
+      title: 'Mucamas',
+      value: kpis.mucamas,
+      icon: Sparkles,
       cardBg: 'bg-[#26151f] border-[#491f34]',
       iconBg: 'bg-pink-500/15 border-pink-500/30 text-pink-400',
-      valueColor: 'text-white',
-    },
-    {
-      title: 'Llegada tarde',
-      value: kpis.llegadaTarde,
-      icon: Clock,
-      cardBg: 'bg-[#231b15] border-[#442f1f]',
-      iconBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
-      valueColor: 'text-white',
-    },
-    {
-      title: 'En descanso',
-      value: kpis.enDescanso,
-      icon: Coffee,
-      cardBg: 'bg-[#1b1328] border-[#3b1d5c]',
-      iconBg: 'bg-purple-500/15 border-purple-500/30 text-purple-400',
       valueColor: 'text-white',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
       {cards.map((c, i) => {
         const Icon = c.icon;
         return (

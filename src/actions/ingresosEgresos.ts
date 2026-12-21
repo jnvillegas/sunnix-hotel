@@ -46,7 +46,7 @@ export async function getIngresosEgresosAction(): Promise<IngresosEgresosPageDat
       categoriaNombre: 'Estadías',
       concepto: 'Cobro de estadía 3 horas Premium Jacuzzi',
       habitacionNumero: '106',
-      medioPago: 'Transferencia',
+      medioPago: 'Tarjeta',
       comprobanteNumero: 'TKT-9911',
       monto: 20000,
       usuarioNombre: 'Lucía Díaz',
@@ -102,7 +102,7 @@ export async function getIngresosEgresosAction(): Promise<IngresosEgresosPageDat
       categoriaNombre: 'Mantenimiento & Obras',
       concepto: 'Reparación de condensador y recarga de gas A/A',
       habitacionNumero: '105',
-      medioPago: 'Transferencia',
+      medioPago: 'Tarjeta',
       comprobanteNumero: 'FACT-B-331',
       monto: 45000,
       usuarioNombre: 'Javier Nicolas',
@@ -116,7 +116,7 @@ export async function getIngresosEgresosAction(): Promise<IngresosEgresosPageDat
       categoriaNombre: 'Compras Proveedores',
       concepto: 'Reposición mayorista de bebidas y snacks',
       habitacionNumero: undefined,
-      medioPago: 'Transferencia',
+      medioPago: 'Tarjeta',
       comprobanteNumero: 'FACT-A-8821',
       monto: 85000,
       usuarioNombre: 'Javier Nicolas',
@@ -153,7 +153,7 @@ export async function registrarMovimientoExtraordinarioAction(input: {
   categoria: string;
   concepto: string;
   monto: number;
-  medioPago: 'Efectivo' | 'Tarjeta' | 'Transferencia' | 'Otros';
+  medioPago: 'Efectivo' | 'Tarjeta';
   comprobanteNumero?: string;
   habitacionNumero?: string;
 }) {

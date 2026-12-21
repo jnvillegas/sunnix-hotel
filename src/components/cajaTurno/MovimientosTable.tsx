@@ -12,7 +12,6 @@ import {
   FileText,
   CreditCard,
   Banknote,
-  Send,
 } from 'lucide-react';
 import type { MovimientoCajaItem } from '@/types';
 
@@ -159,9 +158,6 @@ export function MovimientosTable({
                       )}
                       {mov.medioPago === 'Tarjeta' && (
                         <CreditCard className="w-3.5 h-3.5 text-blue-400" />
-                      )}
-                      {mov.medioPago === 'Transferencia' && (
-                        <Send className="w-3.5 h-3.5 text-purple-400" />
                       )}
                       <span>{mov.medioPago}</span>
                     </div>

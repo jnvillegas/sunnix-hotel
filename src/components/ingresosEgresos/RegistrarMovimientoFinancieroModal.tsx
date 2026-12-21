@@ -21,7 +21,7 @@ export function RegistrarMovimientoFinancieroModal({
   const [categoria, setCategoria] = useState<string>('INSUMOS');
   const [concepto, setConcepto] = useState<string>('');
   const [monto, setMonto] = useState<string>('');
-  const [medioPago, setMedioPago] = useState<'Efectivo' | 'Tarjeta' | 'Transferencia' | 'Otros'>('Efectivo');
+  const [medioPago, setMedioPago] = useState<'Efectivo' | 'Tarjeta'>('Efectivo');
   const [comprobanteNumero, setComprobanteNumero] = useState<string>('');
   const [habitacionNumero, setHabitacionNumero] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -194,13 +194,11 @@ export function RegistrarMovimientoFinancieroModal({
               </label>
               <select
                 value={medioPago}
-                onChange={(e) => setMedioPago(e.target.value as any)}
+                onChange={(e) => setMedioPago(e.target.value as 'Efectivo' | 'Tarjeta')}
                 className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
               >
                 <option value="Efectivo">Efectivo</option>
-                <option value="Tarjeta">Tarjeta de Débito/Crédito</option>
-                <option value="Transferencia">Transferencia Bancaria</option>
-                <option value="Otros">Otros</option>
+                <option value="Tarjeta">Tarjeta</option>
               </select>
             </div>
           </div>

@@ -170,8 +170,6 @@ export function RegistrarMovimientoModal({
               >
                 <option value="Efectivo">Efectivo</option>
                 <option value="Tarjeta">Tarjeta</option>
-                <option value="Transferencia">Transferencia</option>
-                <option value="Otros">Otros</option>
               </select>
             </div>
 

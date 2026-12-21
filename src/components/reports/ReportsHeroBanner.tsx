@@ -62,9 +62,9 @@ export function ReportsHeroBanner({
               className="bg-transparent text-xs text-white focus:outline-none cursor-pointer"
             >
               <option value="TODOS" className="bg-[#0f172a]">Todos los turnos</option>
-              <option value="TURNO_1" className="bg-[#0f172a]">Turno 1 (06:00 - 14:00)</option>
-              <option value="TURNO_2" className="bg-[#0f172a]">Turno 2 (14:00 - 22:00)</option>
-              <option value="TURNO_3" className="bg-[#0f172a]">Turno 3 (22:00 - 06:00)</option>
+              <option value="MANANA" className="bg-[#0f172a]">Mañana (06:00 - 14:00)</option>
+              <option value="TARDE" className="bg-[#0f172a]">Tarde (14:00 - 22:00)</option>
+              <option value="NOCHE" className="bg-[#0f172a]">Noche (22:00 - 06:00)</option>
             </select>
           </div>
 

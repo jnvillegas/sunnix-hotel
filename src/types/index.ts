@@ -136,7 +136,7 @@ export interface CierreCajaInput {
   cajaSesionId: string;
   billetes: ConteoDenominacion[];
   totalVouchersTarjetas: number;
-  totalVouchersQR: number;
+  totalVouchersQR?: number;
   observaciones?: string;
 }
 
@@ -167,7 +167,7 @@ export interface CierreCajaAuditoriaRow {
 export interface ReporteFiltroInput {
   fechaDesde: string;
   fechaHasta: string;
-  turno?: 'TODOS' | 'TURNO_1' | 'TURNO_2' | 'TURNO_3';
+  turno?: 'TODOS' | 'MANANA' | 'TARDE' | 'NOCHE';
 }
 
 export interface MetricaVariacion {
@@ -240,11 +240,6 @@ export interface ReportesGerencialesResponse {
     promedioMinutos: number;
     variacionPorcentaje: number;
     porCategoria: TiempoLimpiezaCategoria[];
-  };
-  asistenciaPersonal: {
-    total: number;
-    presentes: number;
-    desglose: { puesto: string; presentes: number; total: number }[];
   };
   metodosPago: MetodoPagoItem[];
   detalleHabitaciones: DetalleHabitacionItem[];
@@ -326,44 +321,28 @@ export interface ReasignarLimpiezaInput {
   motivo?: string;
 }
 
-// DTOs de Personal y Control de Asistencia (Fase 10 - SPEC-009)
-export type RolColaborador =
-  | 'Encargada'
-  | 'Recepción / Caja'
-  | 'Mucama'
-  | 'Limpieza'
-  | 'Mantenimiento'
-  | 'Otros';
+// DTOs de Información del Personal (Fase 10 - SPEC-009)
+export type RolColaborador = 'Encargada' | 'Recepcionista' | 'Mucama';
 
-export type EstadoAsistencia = 'PRESENTE' | 'TARDE' | 'AUSENTE' | 'DESCANSO';
+export type TurnoLaboral = 'Mañana' | 'Tarde' | 'Noche';
 
 export interface PersonalKPIData {
   total: number;
-  presentes: number;
-  ausentes: number;
-  llegadaTarde: number;
-  enDescanso: number;
+  encargadas: number;
+  recepcionistas: number;
+  mucamas: number;
 }
 
-export interface RegistroHistoricoItem {
-  fecha: string;
-  ingreso: string;
-  salida: string;
-  estado: EstadoAsistencia;
-}
-
-export interface EmpleadoAsistenciaItem {
+export interface PersonalInfoItem {
   id: string;
   nombreCompleto: string;
   avatarUrl: string;
   dni: string;
+  telefono: string;
   cargo: RolColaborador;
-  turno: 'Turno 1' | 'Turno 2' | 'Turno 3';
+  turno: TurnoLaboral;
   horarioProgramado: string;
-  ingreso?: string;
-  salida?: string;
-  estado: EstadoAsistencia;
-  historialSemanal: RegistroHistoricoItem[];
+  activo: boolean;
 }
 
 export interface PersonalPorCargoItem {
@@ -373,38 +352,23 @@ export interface PersonalPorCargoItem {
   color: string;
 }
 
-export interface PresentesPorTurnoItem {
-  turnoNombre: string;
-  presentes: number;
-  total: number;
+export interface PersonalPorTurnoItem {
+  turnoNombre: TurnoLaboral;
+  horario: string;
+  cantidad: number;
   color: string;
 }
 
-export interface NovedadDiaItem {
-  id: string;
-  hora: string;
-  empleado: string;
-  evento: string;
-  tipo: 'TARDE' | 'SALIDA_TEMPORAL' | 'LIMPIEZA' | 'AUSENTE' | 'INFO';
-}
-
-export interface AsistenciaPersonalData {
+export interface PersonalInfoData {
   kpis: PersonalKPIData;
-  empleados: EmpleadoAsistenciaItem[];
+  empleados: PersonalInfoItem[];
   personalPorCargo: PersonalPorCargoItem[];
-  presentesPorTurno: PresentesPorTurnoItem[];
-  novedades: NovedadDiaItem[];
-}
-
-export interface RegistrarMarcacionInput {
-  empleadoId: string;
-  tipo: 'INGRESO' | 'SALIDA' | 'DESCANSO_INICIO' | 'DESCANSO_FIN';
-  observaciones?: string;
+  personalPorTurno: PersonalPorTurnoItem[];
 }
 
 // DTOs de Caja por Turno y Movimientos (Fase 11 - SPEC-010)
 export interface TurnoInfo {
-  id: 'TURNO_1' | 'TURNO_2' | 'TURNO_3';
+  id: 'MANANA' | 'TARDE' | 'NOCHE';
   nombre: string;
   horario: string;
   estado: 'CERRADO' | 'ABIERTO' | 'PENDIENTE';
@@ -417,7 +381,7 @@ export interface MovimientoCajaItem {
   tipo: 'INGRESO' | 'EGRESO';
   concepto: string;
   habitacionNumero?: string;
-  medioPago: 'Efectivo' | 'Tarjeta' | 'Transferencia' | 'Otros';
+  medioPago: 'Efectivo' | 'Tarjeta';
   importe: number;
   usuarioNombre: string;
 }
@@ -460,7 +424,7 @@ export interface RegistrarMovimientoManualInput {
   tipo: 'INGRESO' | 'EGRESO';
   concepto: string;
   habitacionNumero?: string;
-  medioPago: 'Efectivo' | 'Tarjeta' | 'Transferencia' | 'Otros';
+  medioPago: 'Efectivo' | 'Tarjeta';
   importe: number;
   observaciones?: string;
 }
@@ -521,7 +485,7 @@ export interface MovimientoFinancieroItem {
   categoriaNombre: string;
   concepto: string;
   habitacionNumero?: string;
-  medioPago: 'Efectivo' | 'Tarjeta' | 'Transferencia' | 'Otros';
+  medioPago: 'Efectivo' | 'Tarjeta';
   comprobanteNumero?: string;
   monto: number;
   usuarioNombre: string;

@@ -6,7 +6,6 @@ import {
   Clock,
   Receipt,
   Sparkles,
-  Users,
   CreditCard,
   FileSpreadsheet,
   TrendingDown,
@@ -24,7 +23,6 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
     ingresosPorTurno,
     ingresosPorConcepto,
     tiempoPromedioLimpieza,
-    asistenciaPersonal,
     metodosPago,
     detalleHabitaciones,
     resumenComparativo,
@@ -242,59 +240,8 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
         </div>
       </div>
 
-      {/* Widget 5: Asistencia del personal */}
-      <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] flex flex-col justify-between">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-purple-400" />
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-              Asistencia del personal
-            </h3>
-          </div>
-          <div className="flex items-center gap-1 text-[11px] text-zinc-400 px-2 py-1 rounded-lg bg-[#1e293b] border border-slate-700">
-            <span>Por puesto</span>
-            <ChevronDown className="w-3 h-3 text-zinc-500" />
-          </div>
-        </div>
-
-        <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-6">
-          {/* Donut Presentes */}
-          <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
-            <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#1e293b" strokeWidth="12" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" strokeWidth="12" strokeDasharray="212 238" strokeDashoffset="0" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#ec4899" strokeWidth="12" strokeDasharray="26 238" strokeDashoffset="-212" />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-sm font-bold font-mono text-white">
-                {asistenciaPersonal.presentes}/{asistenciaPersonal.total}
-              </span>
-              <span className="text-[10px] text-zinc-400">Presentes</span>
-            </div>
-          </div>
-
-          {/* Breakdown por puesto */}
-          <div className="space-y-1.5 flex-1 w-full text-xs">
-            {asistenciaPersonal.desglose.map((p, i) => {
-              const colors = ['#2563eb', '#10b981', '#ec4899', '#f59e0b', '#8b5cf6', '#64748b'];
-              return (
-                <div key={p.puesto} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colors[i % colors.length] }} />
-                    <span className="text-zinc-300 text-xs">{p.puesto}</span>
-                  </div>
-                  <span className="font-mono text-zinc-400 text-xs font-semibold">
-                    {p.presentes}/{p.total}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Widget 6: Métodos de pago (Barras de progreso horizontal) */}
-      <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] flex flex-col justify-between">
+      {/* Widget 5: Métodos de pago (Barras de progreso horizontal) */}
+      <div className="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] flex flex-col justify-between lg:col-span-2">
         <div className="flex items-center justify-between pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-blue-400" />
@@ -304,11 +251,11 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
           </div>
         </div>
 
-        <div className="pt-4 space-y-3">
+        <div className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           {metodosPago.map((m, idx) => {
-            const barColors = ['bg-[#2563eb]', 'bg-[#10b981]', 'bg-[#8b5cf6]', 'bg-[#f59e0b]'];
+            const barColors = ['bg-[#10b981]', 'bg-[#2563eb]'];
             return (
-              <div key={m.metodo} className="space-y-1 text-xs font-sans">
+              <div key={m.metodo} className="space-y-1.5 text-xs font-sans">
                 <div className="flex items-center justify-between">
                   <span className="text-zinc-300 text-xs">{m.metodo}</span>
                   <div className="flex items-center gap-3 font-mono text-xs">

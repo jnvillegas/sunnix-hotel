@@ -176,9 +176,9 @@ export function RackView({ initialRooms }: RackViewProps) {
               className="bg-[#1e293b] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
             >
               <option value="TODOS">Todos</option>
-              <option value="TURNO_1">Turno 1 (06:00 - 14:00)</option>
-              <option value="TURNO_2">Turno 2 (14:00 - 22:00)</option>
-              <option value="TURNO_3">Turno 3 (22:00 - 06:00)</option>
+              <option value="MANANA">Mañana (06:00 - 14:00)</option>
+              <option value="TARDE">Tarde (14:00 - 22:00)</option>
+              <option value="NOCHE">Noche (22:00 - 06:00)</option>
             </select>
           </div>
         </div>

@@ -19,7 +19,7 @@ export default async function DashboardLayout({
   }
 
   const rolLabel =
-    session.usuario.rol === 'ADMIN' ? 'Administradora' : 'Recepcionista';
+    session.usuario.rol === 'ADMIN' ? 'Encargada' : 'Recepcionista';
 
   return (
     <div className="min-h-screen bg-[#0a0f1d] text-[#f4f4f5] flex font-sans">

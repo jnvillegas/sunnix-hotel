@@ -7,7 +7,6 @@ import {
   Calculator,
   CircleAlert,
   CreditCard,
-  QrCode,
   ShieldAlert,
   Lock,
   ArrowLeft,
@@ -51,7 +50,6 @@ export function CierreCajaForm({
 
   // Comprobantes digitales y no efectivos
   const [vouchersTarjetas, setVouchersTarjetas] = useState<number>(0);
-  const [vouchersQR, setVouchersQR] = useState<number>(0);
   const [observaciones, setObservaciones] = useState<string>('');
 
   // Estados de confirmación y feedback
@@ -82,7 +80,7 @@ export function CierreCajaForm({
     0
   );
 
-  const totalConsolidado = totalBilletesDeclarado + vouchersTarjetas + vouchersQR;
+  const totalConsolidado = totalBilletesDeclarado + vouchersTarjetas;
 
   const fechaFormateada = new Date(fechaApertura).toLocaleTimeString([], {
     hour: '2-digit',
@@ -104,7 +102,6 @@ export function CierreCajaForm({
         cajaSesionId,
         billetes: billetesArray,
         totalVouchersTarjetas: vouchersTarjetas,
-        totalVouchersQR: vouchersQR,
         observaciones: observaciones.trim() || undefined,
       });
 
@@ -300,7 +297,7 @@ export function CierreCajaForm({
             <div>
               <label className="flex items-center gap-2 text-xs font-mono text-zinc-300 mb-1.5">
                 <CreditCard className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Total Lote Tarjetas (Débito / Crédito):</span>
+                <span>Total Vouchers / Tarjeta:</span>
               </label>
               <div className="relative">
                 <span className="absolute left-3 top-2.5 font-mono text-sm text-zinc-500">$</span>
@@ -316,29 +313,6 @@ export function CierreCajaForm({
               </div>
               <p className="text-[11px] font-mono text-zinc-500 mt-1">
                 Suma total de cupones de posnet físico impresos en el turno.
-              </p>
-            </div>
-
-            {/* Vouchers QR / Transferencias */}
-            <div>
-              <label className="flex items-center gap-2 text-xs font-mono text-zinc-300 mb-1.5">
-                <QrCode className="w-3.5 h-3.5 text-purple-400" />
-                <span>Total QR / Transferencias Confirmadas:</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-2.5 font-mono text-sm text-zinc-500">$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
-                  value={vouchersQR === 0 ? '' : vouchersQR}
-                  placeholder="0"
-                  onChange={(e) => setVouchersQR(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full pl-8 pr-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg font-mono text-white text-sm focus:outline-none focus:border-purple-500 transition-colors"
-                />
-              </div>
-              <p className="text-[11px] font-mono text-zinc-500 mt-1">
-                Suma de comprobantes bancarios y pagos MercadoPago QR validados.
               </p>
             </div>
 
@@ -372,15 +346,9 @@ export function CierreCajaForm({
                 </span>
               </div>
               <div className="flex justify-between text-zinc-300">
-                <span>Vouchers Tarjetas:</span>
+                <span>Vouchers / Tarjeta:</span>
                 <span className="font-semibold text-cyan-400">
                   ${vouchersTarjetas.toLocaleString('es-AR')}
-                </span>
-              </div>
-              <div className="flex justify-between text-zinc-300">
-                <span>Comprobantes QR:</span>
-                <span className="font-semibold text-purple-400">
-                  ${vouchersQR.toLocaleString('es-AR')}
                 </span>
               </div>
             </div>
@@ -432,15 +400,9 @@ export function CierreCajaForm({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-zinc-400">Tarjetas declaradas:</span>
+                <span className="text-zinc-400">Tarjeta declarada:</span>
                 <span className="text-cyan-400 font-bold">
                   ${vouchersTarjetas.toLocaleString('es-AR')}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-zinc-400">QR / Transferencias:</span>
-                <span className="text-purple-400 font-bold">
-                  ${vouchersQR.toLocaleString('es-AR')}
                 </span>
               </div>
               <div className="border-t border-zinc-800 pt-2 flex justify-between font-bold text-sm">

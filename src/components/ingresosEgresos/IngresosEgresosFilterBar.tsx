@@ -96,7 +96,6 @@ export function IngresosEgresosFilterBar({
               <option value="ALL">Todos los medios</option>
               <option value="Efectivo">Efectivo</option>
               <option value="Tarjeta">Tarjeta</option>
-              <option value="Transferencia">Transferencia</option>
             </select>
             <Filter className="w-3 h-3 text-zinc-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>

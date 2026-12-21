@@ -1,30 +1,29 @@
 'use client';
 
 import React from 'react';
-import { Clock, Pause, CheckCircle2, XCircle, Info } from 'lucide-react';
 import type {
   PersonalPorCargoItem,
-  PresentesPorTurnoItem,
-  NovedadDiaItem,
+  PersonalPorTurnoItem,
 } from '@/types';
 
 interface PersonalAnalyticsWidgetsProps {
   personalPorCargo: PersonalPorCargoItem[];
-  presentesPorTurno: PresentesPorTurnoItem[];
-  novedades: NovedadDiaItem[];
+  personalPorTurno: PersonalPorTurnoItem[];
 }
 
 export function PersonalAnalyticsWidgets({
   personalPorCargo,
-  presentesPorTurno,
-  novedades,
+  personalPorTurno,
 }: PersonalAnalyticsWidgetsProps) {
-  // Donut SVG calculations
   const totalPersonal = personalPorCargo.reduce((acc, c) => acc + c.cantidad, 0);
+  const maxTurnoCantidad = Math.max(
+    1,
+    ...personalPorTurno.map((t) => t.cantidad)
+  );
   let accumulatedAngle = 0;
 
   const donutSlices = personalPorCargo.map((item) => {
-    const angle = (item.cantidad / totalPersonal) * 360;
+    const angle = totalPersonal > 0 ? (item.cantidad / totalPersonal) * 360 : 0;
     const startAngle = accumulatedAngle;
     accumulatedAngle += angle;
 
@@ -47,7 +46,7 @@ export function PersonalAnalyticsWidgets({
   });
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* 1. Personal por cargo */}
       <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl flex flex-col justify-between">
         <h4 className="text-sm font-bold text-white tracking-tight">
@@ -80,7 +79,7 @@ export function PersonalAnalyticsWidgets({
           </div>
 
           {/* Legend */}
-          <div className="space-y-1.5 flex-1 text-xs">
+          <div className="space-y-2 flex-1 text-xs">
             {personalPorCargo.map((item, i) => (
               <div key={i} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -88,7 +87,7 @@ export function PersonalAnalyticsWidgets({
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-zinc-300 truncate max-w-[110px]">
+                  <span className="text-zinc-300 truncate max-w-[140px]">
                     {item.cargo}
                   </span>
                 </div>
@@ -101,23 +100,25 @@ export function PersonalAnalyticsWidgets({
         </div>
       </div>
 
-      {/* 2. Presentes por turno */}
+      {/* 2. Personal por turno */}
       <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl flex flex-col justify-between">
         <h4 className="text-sm font-bold text-white tracking-tight">
-          Presentes por turno
+          Personal por turno
         </h4>
 
         <div className="flex items-end justify-around gap-4 h-36 pt-4 pb-2">
-          {presentesPorTurno.map((turno, idx) => {
-            const heightPercent = Math.round((turno.presentes / turno.total) * 100);
+          {personalPorTurno.map((turno, idx) => {
+            const heightPercent = Math.round(
+              (turno.cantidad / maxTurnoCantidad) * 100
+            );
 
             return (
-              <div key={idx} className="flex flex-col items-center gap-2 flex-1">
+              <div key={idx} className="flex flex-col items-center gap-1.5 flex-1">
                 <span className="font-mono text-xs font-bold text-white">
-                  {turno.presentes}/{turno.total}
+                  {turno.cantidad}
                 </span>
 
-                <div className="w-12 sm:w-14 h-24 bg-slate-800/80 rounded-xl overflow-hidden flex flex-col justify-end p-1">
+                <div className="w-12 sm:w-14 h-20 bg-slate-800/80 rounded-xl overflow-hidden flex flex-col justify-end p-1">
                   <div
                     className="w-full rounded-lg transition-all duration-500"
                     style={{
@@ -127,61 +128,12 @@ export function PersonalAnalyticsWidgets({
                   />
                 </div>
 
-                <span className="text-xs font-medium text-zinc-400">
+                <span className="text-xs font-semibold text-zinc-300">
                   {turno.turnoNombre}
                 </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 3. Novedades del día */}
-      <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl flex flex-col justify-between">
-        <h4 className="text-sm font-bold text-white tracking-tight">
-          Novedades del día
-        </h4>
-
-        <div className="space-y-3 pt-2 text-xs">
-          {novedades.map((nov) => {
-            let Icon = Info;
-            let iconColor = 'text-blue-400';
-            let bgIcon = 'bg-blue-500/15 border-blue-500/30';
-
-            if (nov.tipo === 'TARDE') {
-              Icon = Clock;
-              iconColor = 'text-amber-400';
-              bgIcon = 'bg-amber-500/15 border-amber-500/30';
-            } else if (nov.tipo === 'SALIDA_TEMPORAL') {
-              Icon = Pause;
-              iconColor = 'text-emerald-400';
-              bgIcon = 'bg-emerald-500/15 border-emerald-500/30';
-            } else if (nov.tipo === 'LIMPIEZA') {
-              Icon = CheckCircle2;
-              iconColor = 'text-emerald-400';
-              bgIcon = 'bg-emerald-500/15 border-emerald-500/30';
-            } else if (nov.tipo === 'AUSENTE') {
-              Icon = XCircle;
-              iconColor = 'text-pink-400';
-              bgIcon = 'bg-pink-500/15 border-pink-500/30';
-            }
-
-            return (
-              <div key={nov.id} className="flex items-center gap-3">
-                <span className="font-mono text-zinc-400 font-medium shrink-0">
-                  {nov.hora}
+                <span className="text-[10px] font-mono text-zinc-500">
+                  {turno.horario}
                 </span>
-                <div
-                  className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border ${bgIcon} ${iconColor}`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                </div>
-                <div className="truncate flex-1">
-                  <span className="font-semibold text-white mr-1.5">
-                    {nov.empleado}
-                  </span>
-                  <span className="text-zinc-400">{nov.evento}</span>
-                </div>
               </div>
             );
           })}

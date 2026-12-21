@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   CreditCard,
   Banknote,
-  Building2,
   FileText,
   User,
   BedDouble,
@@ -32,8 +31,6 @@ export function IngresosEgresosTable({ movimientos }: IngresosEgresosTableProps)
         return <Banknote className="w-3.5 h-3.5 text-emerald-400" />;
       case 'Tarjeta':
         return <CreditCard className="w-3.5 h-3.5 text-blue-400" />;
-      case 'Transferencia':
-        return <Building2 className="w-3.5 h-3.5 text-purple-400" />;
       default:
         return <Banknote className="w-3.5 h-3.5 text-zinc-400" />;
     }

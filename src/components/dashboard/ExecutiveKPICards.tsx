@@ -16,7 +16,7 @@ export function ExecutiveKPICards() {
       link: '/dashboard/habitaciones',
     },
     {
-      title: 'Caja Turno 2 (Tarde)',
+      title: 'Caja Turno Tarde',
       value: '$ 224.500',
       detail: 'Saldo actual en tiempo real',
       badge: 'Turno abierto',

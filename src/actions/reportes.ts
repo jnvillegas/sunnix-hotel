@@ -61,19 +61,19 @@ export async function getReportesGerencialesAction(
       ],
       ingresosPorTurno: [
         {
-          turnoNombre: 'Turno 1',
+          turnoNombre: 'Mañana',
           horario: '06:00 - 14:00',
           monto: 2650000,
           color: '#10b981',
         },
         {
-          turnoNombre: 'Turno 2',
+          turnoNombre: 'Tarde',
           horario: '14:00 - 22:00',
           monto: 3480000,
           color: '#2563eb',
         },
         {
-          turnoNombre: 'Turno 3',
+          turnoNombre: 'Noche',
           horario: '22:00 - 06:00',
           monto: 2320000,
           color: '#8b5cf6',
@@ -121,23 +121,9 @@ export async function getReportesGerencialesAction(
           { categoria: 'Económica', minutos: 8 },
         ],
       },
-      asistenciaPersonal: {
-        total: 18,
-        presentes: 16,
-        desglose: [
-          { puesto: 'Encargadas', presentes: 2, total: 2 },
-          { puesto: 'Recepción / Caja', presentes: 4, total: 4 },
-          { puesto: 'Mucamas', presentes: 6, total: 7 },
-          { puesto: 'Limpieza', presentes: 3, total: 3 },
-          { puesto: 'Mantenimiento', presentes: 1, total: 1 },
-          { puesto: 'Otros', presentes: 0, total: 1 },
-        ],
-      },
       metodosPago: [
-        { metodo: 'Efectivo', monto: 3802500, porcentaje: 45 },
-        { metodo: 'Tarjeta', monto: 2704000, porcentaje: 32 },
-        { metodo: 'Transferencia', monto: 1521000, porcentaje: 18 },
-        { metodo: 'Otros', monto: 422500, porcentaje: 5 },
+        { metodo: 'Efectivo', monto: 4901000, porcentaje: 58 },
+        { metodo: 'Tarjeta', monto: 3549000, porcentaje: 42 },
       ],
       detalleHabitaciones: [
         {

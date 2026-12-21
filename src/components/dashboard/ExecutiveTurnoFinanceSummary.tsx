@@ -12,10 +12,8 @@ export function ExecutiveTurnoFinanceSummary() {
   ];
 
   const mediosPago = [
-    { label: 'Efectivo en caja', percent: 45, monto: '$ 86.500', color: 'bg-emerald-500' },
-    { label: 'Tarjetas Débito/Crédito', percent: 30, monto: '$ 57.000', color: 'bg-blue-500' },
-    { label: 'Transferencias QR/Bancarias', percent: 20, monto: '$ 38.000', color: 'bg-purple-500' },
-    { label: 'Otros medios', percent: 5, monto: '$ 9.500', color: 'bg-amber-500' },
+    { label: 'Efectivo', percent: 58, monto: '$ 111.000', color: 'bg-emerald-500' },
+    { label: 'Tarjeta', percent: 42, monto: '$ 80.500', color: 'bg-blue-500' },
   ];
 
   return (
@@ -27,7 +25,7 @@ export function ExecutiveTurnoFinanceSummary() {
             Resumen financiero del turno actual
           </h2>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            Turno 2 (Tarde)
+            Turno Tarde
           </span>
         </div>
 

@@ -40,10 +40,10 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
 
   // Lista de personal de mucamas activo
   const personalMucamas: PersonalMucamaItem[] = [
-    { id: 'usr-mucama-1', nombre: 'María López', puesto: 'Mucama Senior', disponible: false, habitacionesAsignadas: 1 },
-    { id: 'usr-mucama-2', nombre: 'Carlos Pérez', puesto: 'Mucama', disponible: false, habitacionesAsignadas: 1 },
-    { id: 'usr-mucama-3', nombre: 'Juana Fernández', puesto: 'Mucama', disponible: true, habitacionesAsignadas: 0 },
-    { id: 'usr-mucama-4', nombre: 'Romina Sánchez', puesto: 'Gobernanta / Supervisora', disponible: true, habitacionesAsignadas: 0 },
+    { id: 'usr-mucama-1', nombre: 'María López', puesto: 'Encargada', disponible: false, habitacionesAsignadas: 1 },
+    { id: 'usr-mucama-2', nombre: 'Ana Torres', puesto: 'Mucama', disponible: false, habitacionesAsignadas: 1 },
+    { id: 'usr-mucama-3', nombre: 'Sofía Rojas', puesto: 'Mucama', disponible: true, habitacionesAsignadas: 0 },
+    { id: 'usr-mucama-4', nombre: 'Lucía Díaz', puesto: 'Mucama', disponible: true, habitacionesAsignadas: 0 },
   ];
 
   // Datos calibrados correspondientes a la maqueta oficial (Imagen 4)

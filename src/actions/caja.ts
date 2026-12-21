@@ -292,7 +292,7 @@ export async function abrirCajaAction(formData: FormData): Promise<CajaActionRes
  * - Desloguea al operador y finaliza la sesión.
  */
 export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<ResultadoCierreCaja> {
-  const { cajaSesionId, billetes, totalVouchersTarjetas, totalVouchersQR, observaciones } = input;
+  const { cajaSesionId, billetes, totalVouchersTarjetas, totalVouchersQR = 0, observaciones } = input;
 
   if (!cajaSesionId) {
     return { error: 'Identificador de sesión de caja no válido.' };

@@ -38,14 +38,14 @@ export function TurnoSelectorCards({
             <div className="flex items-center gap-3.5">
               <div
                 className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border ${
-                  turno.id === 'TURNO_1'
+                  turno.id === 'MANANA'
                     ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
-                    : turno.id === 'TURNO_2'
+                    : turno.id === 'TARDE'
                     ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
                     : 'bg-purple-500/10 border-purple-500/20 text-purple-400'
                 }`}
               >
-                {turno.id === 'TURNO_3' ? (
+                {turno.id === 'NOCHE' ? (
                   <Moon className="w-5 h-5" />
                 ) : (
                   <Sun className="w-5 h-5" />

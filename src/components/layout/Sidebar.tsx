@@ -66,7 +66,7 @@ export function Sidebar() {
       active: pathname.startsWith('/dashboard/limpieza'),
     },
     {
-      label: 'Personal',
+      label: 'Info. Personal',
       href: '/dashboard/personal',
       icon: Users,
       active: pathname.startsWith('/dashboard/personal'),

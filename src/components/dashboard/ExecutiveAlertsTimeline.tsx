@@ -225,7 +225,7 @@ export function ExecutiveAlertsTimeline() {
         </div>
 
         <div className="mt-4 pt-3 border-t border-[#1e293b] flex items-center justify-between text-[11px] text-zinc-500">
-          <span>Turno 2 (14:00 - 22:00)</span>
+          <span>Turno Tarde (14:00 - 22:00)</span>
           <Link href="/dashboard/caja" className="text-blue-400 hover:underline">
             Ver detalle de caja →
           </Link>
