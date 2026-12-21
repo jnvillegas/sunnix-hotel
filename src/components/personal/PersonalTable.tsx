@@ -53,8 +53,10 @@ export function PersonalTable({
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-800 shrink-0 border border-slate-700">
                         <img
-                          src={emp.avatarUrl}
+                          src={emp.avatarUrl.replace(/([?&])w=\d+/, '$1w=120')}
                           alt={emp.nombreCompleto}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                       </div>

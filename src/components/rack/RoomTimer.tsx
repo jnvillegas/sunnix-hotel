@@ -18,15 +18,22 @@ export function RoomTimer({ fechaVencimiento, onWarning, className = '' }: RoomT
   }>(() => calculateTime(fechaVencimiento));
 
   const hasFiredWarning = useRef<boolean>(false);
+  const onWarningRef = useRef(onWarning);
 
   useEffect(() => {
+    onWarningRef.current = onWarning;
+  }, [onWarning]);
+
+  useEffect(() => {
+    hasFiredWarning.current = false;
+
     // Cálculo inicial
     const initial = calculateTime(fechaVencimiento);
     setTimeLeft(initial);
 
     if (initial.isWarning && !hasFiredWarning.current) {
       hasFiredWarning.current = true;
-      onWarning?.();
+      onWarningRef.current?.();
     }
 
     const interval = setInterval(() => {
@@ -35,12 +42,12 @@ export function RoomTimer({ fechaVencimiento, onWarning, className = '' }: RoomT
 
       if (current.isWarning && !hasFiredWarning.current) {
         hasFiredWarning.current = true;
-        onWarning?.();
+        onWarningRef.current?.();
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [fechaVencimiento, onWarning]);
+  }, [fechaVencimiento]);
 
   if (timeLeft.isOvertime) {
     return (

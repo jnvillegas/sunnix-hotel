@@ -35,14 +35,17 @@ export function TopBar({
         minute: '2-digit',
       });
 
-      setCurrentDateTime({
-        fecha: `${fechaCap} ${diaNum} de ${mes}`,
-        hora: horaStr,
-      });
+      const nextFecha = `${fechaCap} ${diaNum} de ${mes}`;
+
+      setCurrentDateTime((prev) =>
+        prev.fecha === nextFecha && prev.hora === horaStr
+          ? prev
+          : { fecha: nextFecha, hora: horaStr }
+      );
     };
 
     updateTime();
-    const interval = setInterval(updateTime, 1000);
+    const interval = setInterval(updateTime, 15000);
     return () => clearInterval(interval);
   }, []);
 

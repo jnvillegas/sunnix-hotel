@@ -15,31 +15,31 @@ export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
   try {
     const supabase = await createClient();
 
-    // Consultar habitaciones con su categoría
-    const { data: habitaciones, error: habError } = await supabase
-      .from('habitaciones')
-      .select(`
-        id,
-        numero,
-        estado,
-        categoria_id,
-        categorias_habitacion (
+    // Consultar habitaciones con su categoría y estadías activas en paralelo
+    const [{ data: habitaciones, error: habError }, { data: estadiasActivas }] = await Promise.all([
+      supabase
+        .from('habitaciones')
+        .select(`
           id,
-          nombre
-        )
-      `)
-      .order('numero', { ascending: true });
+          numero,
+          estado,
+          categoria_id,
+          categorias_habitacion (
+            id,
+            nombre
+          )
+        `)
+        .order('numero', { ascending: true }),
+      supabase
+        .from('estadias')
+        .select('id, habitacion_id, fecha_ingreso, fecha_vencimiento_estimada, tipo_turno, patente_vehiculo')
+        .eq('estado', 'ACTIVA'),
+    ]);
 
     if (habError || !habitaciones || habitaciones.length === 0) {
       // Fallback a habitaciones de demostración iniciales para Command Center
       return getDemoHabitaciones();
     }
-
-    // Consultar estadías activas
-    const { data: estadiasActivas } = await supabase
-      .from('estadias')
-      .select('id, habitacion_id, fecha_ingreso, fecha_vencimiento_estimada, tipo_turno, patente_vehiculo')
-      .eq('estado', 'ACTIVA');
 
     const estadiaMap = new Map(
       (estadiasActivas || []).map((e) => [e.habitacion_id, e])

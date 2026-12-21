@@ -3,10 +3,19 @@ import { updateSession } from '@/lib/supabase/middleware';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { supabaseResponse, user } = await updateSession(request);
-
   const isDemo = request.cookies.get('sunnix_demo_session')?.value === 'true';
-  const isAuthenticated = !!user || isDemo;
+
+  let response: NextResponse;
+  let isAuthenticated: boolean;
+
+  if (isDemo) {
+    response = NextResponse.next({ request });
+    isAuthenticated = true;
+  } else {
+    const { supabaseResponse, user } = await updateSession(request);
+    response = supabaseResponse;
+    isAuthenticated = !!user;
+  }
 
   const isAuthRoute = pathname.startsWith('/login');
   const isDashboardRoute = pathname.startsWith('/dashboard');
@@ -26,7 +35,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return supabaseResponse;
+  return response;
 }
 
 export const config = {

@@ -1,5 +1,6 @@
 'use server';
 
+import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { cookies } from 'next/headers';
@@ -126,77 +127,83 @@ const memoryLogs: LogAuditoria[] = [
   },
 ];
 
+const readEstadoSesionOperativa = cache(
+  async (): Promise<EstadoSesionOperativa | null> => {
+    const cookieStore = await cookies();
+    const isDemo = cookieStore.get('sunnix_demo_session')?.value === 'true';
+
+    if (isDemo || !isSupabaseConfigured()) {
+      return {
+        usuario: {
+          id: 'demo-operador',
+          nombre_completo: 'Javier Nicolas (Tech Lead)',
+          rol: 'ADMIN',
+          activo: true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        caja_activa: demoCajaActiva,
+        bloqueado_por_caja: !demoCajaActiva || demoCajaActiva.estado !== 'ABIERTA',
+      };
+    }
+
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return null;
+    }
+
+    // Obtener perfil del usuario y caja ABIERTA en paralelo
+    const [{ data: perfilData }, { data: cajaData }] = await Promise.all([
+      supabase
+        .from('perfiles')
+        .select('*')
+        .eq('id', user.id)
+        .single(),
+      supabase
+        .from('cajas_sesion')
+        .select('*')
+        .eq('usuario_id', user.id)
+        .eq('estado', 'ABIERTA')
+        .maybeSingle(),
+    ]);
+
+    const perfil = perfilData as Perfil | null;
+
+    // Si no existe perfil en la tabla, construimos un fallback con los datos de auth
+    const usuarioPerfil: Perfil = perfil || {
+      id: user.id,
+      nombre_completo: user.user_metadata?.nombre_completo || user.email || 'Operador',
+      rol: 'ADMIN',
+      activo: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    const cajaActiva = (cajaData as CajaSesion | null) || null;
+
+    // Los recepcionistas y admins requieren caja abierta obligatoria para operar
+    const requiereCaja = usuarioPerfil.rol === 'RECEPCIONISTA' || usuarioPerfil.rol === 'ADMIN';
+    const bloqueado_por_caja = requiereCaja && (!cajaActiva || cajaActiva.estado !== 'ABIERTA');
+
+    return {
+      usuario: usuarioPerfil,
+      caja_activa: cajaActiva,
+      bloqueado_por_caja,
+    };
+  }
+);
+
 /**
  * Obtiene el estado de sesión operativa del usuario actual:
  * Perfil, caja activa (si existe) y si se encuentra bloqueado por falta de caja.
  */
 export async function getEstadoSesionOperativa(): Promise<EstadoSesionOperativa | null> {
-  const cookieStore = await cookies();
-  const isDemo = cookieStore.get('sunnix_demo_session')?.value === 'true';
-
-  if (isDemo || !isSupabaseConfigured()) {
-    return {
-      usuario: {
-        id: 'demo-operador',
-        nombre_completo: 'Javier Nicolas (Tech Lead)',
-        rol: 'ADMIN',
-        activo: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      caja_activa: demoCajaActiva,
-      bloqueado_por_caja: !demoCajaActiva || demoCajaActiva.estado !== 'ABIERTA',
-    };
-  }
-
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return null;
-  }
-
-  // Obtener perfil del usuario
-  const { data: perfilData } = await supabase
-    .from('perfiles')
-    .select('*')
-    .eq('id', user.id)
-    .single();
-
-  const perfil = perfilData as Perfil | null;
-
-  // Si no existe perfil en la tabla, construimos un fallback con los datos de auth
-  const usuarioPerfil: Perfil = perfil || {
-    id: user.id,
-    nombre_completo: user.user_metadata?.nombre_completo || user.email || 'Operador',
-    rol: 'ADMIN',
-    activo: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
-
-  // Buscar si tiene caja ABIERTA
-  const { data: cajaData } = await supabase
-    .from('cajas_sesion')
-    .select('*')
-    .eq('usuario_id', user.id)
-    .eq('estado', 'ABIERTA')
-    .maybeSingle();
-
-  const cajaActiva = (cajaData as CajaSesion | null) || (isDemo ? demoCajaActiva : null);
-
-  // Los recepcionistas y admins requieren caja abierta obligatoria para operar
-  const requiereCaja = usuarioPerfil.rol === 'RECEPCIONISTA' || usuarioPerfil.rol === 'ADMIN';
-  const bloqueado_por_caja = requiereCaja && (!cajaActiva || cajaActiva.estado !== 'ABIERTA');
-
-  return {
-    usuario: usuarioPerfil,
-    caja_activa: cajaActiva,
-    bloqueado_por_caja,
-  };
+  return readEstadoSesionOperativa();
 }
 
 /**
@@ -479,6 +486,10 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
  * Consulta el historial de cajas y arqueos para el módulo de Auditoría Gerencial (Admin).
  */
 export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[]> {
+  if (!isSupabaseConfigured()) {
+    return memoryCajas;
+  }
+
   const supabase = await createClient();
 
   try {
@@ -530,6 +541,10 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
  * Consulta la bitácora de logs de auditoría para el módulo de Auditoría Gerencial (Admin).
  */
 export async function getLogsAuditoriaAction(): Promise<LogAuditoria[]> {
+  if (!isSupabaseConfigured()) {
+    return memoryLogs;
+  }
+
   const supabase = await createClient();
 
   try {

@@ -63,8 +63,10 @@ export function TurnosReservasTable({
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-800 shrink-0 border border-slate-700">
                         <img
-                          src={res.fotoUrl}
+                          src={res.fotoUrl.replace(/([?&])w=\d+/, '$1w=120')}
                           alt={res.habitacionNumero}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                       </div>

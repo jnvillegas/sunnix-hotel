@@ -1,14 +1,25 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import type { HabitacionCardData } from '@/types';
 import { useRackRealtime } from '@/hooks/useRackRealtime';
 import { HabitacionesKPICards } from './HabitacionesKPICards';
 import { RoomPhotoCard } from './RoomPhotoCard';
 import { RoomDetailDrawer } from './RoomDetailDrawer';
-import { CheckInModal } from '@/components/modals/CheckInModal';
-import { CheckOutModal } from '@/components/modals/CheckOutModal';
-import { RoomServiceModal } from '@/components/modals/RoomServiceModal';
+
+const CheckInModal = dynamic(
+  () => import('@/components/modals/CheckInModal').then((m) => m.CheckInModal),
+  { ssr: false }
+);
+const CheckOutModal = dynamic(
+  () => import('@/components/modals/CheckOutModal').then((m) => m.CheckOutModal),
+  { ssr: false }
+);
+const RoomServiceModal = dynamic(
+  () => import('@/components/modals/RoomServiceModal').then((m) => m.RoomServiceModal),
+  { ssr: false }
+);
 import {
   Search,
   Plus,

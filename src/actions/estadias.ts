@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getEstadoSesionOperativa } from './caja';
 import { calculateStay } from '@/lib/tariffs/calculateStay';
 import type { MetodoPago, TarifaConfig, Estadia } from '@/types';
@@ -51,6 +52,11 @@ export async function checkInAction(input: CheckInInput): Promise<CheckInResult>
     return {
       error: 'Bloqueo Operativo [CAJA-01]: Se requiere una caja abierta para realizar un Check-in.',
     };
+  }
+
+  if (!isSupabaseConfigured()) {
+    revalidatePath('/dashboard');
+    return { success: true, estadiaId: 'demo-estadia' };
   }
 
   const supabase = await createClient();
@@ -132,6 +138,11 @@ export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResu
     return {
       error: `Cobro incompleto: El total a pagar es $${totalCalculado.toLocaleString()} y se declaró un pago de $${totalPagado.toLocaleString()}. Falta abonar $${(totalCalculado - totalPagado).toLocaleString()}.`,
     };
+  }
+
+  if (!isSupabaseConfigured()) {
+    revalidatePath('/dashboard');
+    return { success: true };
   }
 
   const sesion = await getEstadoSesionOperativa();

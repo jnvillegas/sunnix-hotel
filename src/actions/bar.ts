@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getEstadoSesionOperativa } from './caja';
 import type {
   Producto,
@@ -137,6 +138,10 @@ const memoryConsumos: Map<string, ConsumoDetallado[]> = new Map();
  * Obtiene el catálogo de productos disponibles en el bar y frigobar.
  */
 export async function getProductosAction(): Promise<Producto[]> {
+  if (!isSupabaseConfigured()) {
+    return demoCatalog;
+  }
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -160,6 +165,10 @@ export async function getProductosAction(): Promise<Producto[]> {
  * Obtiene el listado de consumos registrados para una estadía.
  */
 export async function getConsumosEstadiaAction(estadiaId: string): Promise<ConsumoDetallado[]> {
+  if (!isSupabaseConfigured()) {
+    return memoryConsumos.get(estadiaId) || [];
+  }
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
