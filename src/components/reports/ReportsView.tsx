@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import type { ReportesGerencialesResponse } from '@/types';
+import React, { useRef, useState } from 'react';
+import type { ReporteFiltroInput, ReportesGerencialesResponse } from '@/types';
+import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
+import { getReportesGerencialesAction } from '@/actions/reportes';
 import { ReportsHeroBanner } from './ReportsHeroBanner';
 import { ReportKPICards } from './ReportKPICards';
 import { ReportTabs } from './ReportTabs';
@@ -11,21 +13,96 @@ interface ReportsViewProps {
   initialData: ReportesGerencialesResponse;
 }
 
+type TurnoFiltroValue = NonNullable<ReporteFiltroInput['turno']>;
+
+function getTodayDateInArgentina(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+
+  const year = parts.find((p) => p.type === 'year')?.value ?? '2026';
+  const month = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const day = parts.find((p) => p.type === 'day')?.value ?? '01';
+  return `${year}-${month}-${day}`;
+}
+
+function formatDisplayDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  if (!year || !month || !day) return isoDate;
+  return `${day}/${month}/${year}`;
+}
+
 export function ReportsView({ initialData }: ReportsViewProps) {
+  const [reportData, setReportData] = useState<ReportesGerencialesResponse>(initialData);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>('resumen');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [turnoFiltro, setTurnoFiltro] = useState<string>('all');
-  const [fechaRango] = useState<string>('01/09/2024 - 30/09/2024');
+  const [turnoFiltro, setTurnoFiltro] = useState<TurnoFiltroValue>('TODOS');
+  const [fechaDesde, setFechaDesde] = useState<string>(() => getTodayDateInArgentina());
+  const [fechaHasta, setFechaHasta] = useState<string>(() => getTodayDateInArgentina());
+
+  const requestSeqRef = useRef(0);
+
+  const fetchFilteredReport = async (
+    nextDesde: string,
+    nextHasta: string,
+    nextTurno: TurnoFiltroValue
+  ) => {
+    const seq = ++requestSeqRef.current;
+    setIsLoading(true);
+    try {
+      const updated = await getReportesGerencialesAction({
+        fechaDesde: nextDesde,
+        fechaHasta: nextHasta,
+        turno: nextTurno,
+      });
+      if (seq === requestSeqRef.current) {
+        setReportData(updated);
+      }
+    } finally {
+      if (seq === requestSeqRef.current) {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  const handleFechaDesdeChange = (val: string) => {
+    setFechaDesde(val);
+    const normalizedHasta = val > fechaHasta ? val : fechaHasta;
+    if (normalizedHasta !== fechaHasta) {
+      setFechaHasta(normalizedHasta);
+    }
+    void fetchFilteredReport(val, normalizedHasta, turnoFiltro);
+  };
+
+  const handleFechaHastaChange = (val: string) => {
+    setFechaHasta(val);
+    const normalizedDesde = val < fechaDesde ? val : fechaDesde;
+    if (normalizedDesde !== fechaDesde) {
+      setFechaDesde(normalizedDesde);
+    }
+    void fetchFilteredReport(normalizedDesde, val, turnoFiltro);
+  };
+
+  const handleTurnoChange = (val: TurnoFiltroValue) => {
+    setTurnoFiltro(val);
+    void fetchFilteredReport(fechaDesde, fechaHasta, val);
+  };
+
+  const fechaRangoLabel = `${formatDisplayDate(fechaDesde)} - ${formatDisplayDate(fechaHasta)}`;
 
   const handleExportCSV = () => {
     const { kpis, ingresosPorTurno, ingresosPorConcepto, detalleHabitaciones, resumenComparativo } =
-      initialData;
+      reportData;
 
     const lines: string[] = [];
 
     // Header
     lines.push('SUNNIX HOTEL - REPORTE GERENCIAL Y BALANCE MENSUAL');
-    lines.push(`Período:;${fechaRango}`);
+    lines.push(`Período:;${fechaRangoLabel}`);
     lines.push(`Fecha de Emisión:;${new Date().toLocaleDateString('es-AR')}`);
     lines.push('');
 
@@ -75,7 +152,7 @@ export function ReportsView({ initialData }: ReportsViewProps) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `sunnix_reporte_gerencial_${fechaRango.replace(/\s+/g, '_').replace(/\//g, '-')}.csv`);
+    link.setAttribute('download', `sunnix_reporte_gerencial_${fechaDesde}_${fechaHasta}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -86,22 +163,26 @@ export function ReportsView({ initialData }: ReportsViewProps) {
     <div className="space-y-6">
       {/* Executive Hero Banner with Suite Photo, Search, Filters & CSV Export */}
       <ReportsHeroBanner
-        fechaRango={fechaRango}
+        fechaDesde={fechaDesde}
+        fechaHasta={fechaHasta}
+        onFechaDesdeChange={handleFechaDesdeChange}
+        onFechaHastaChange={handleFechaHastaChange}
+        isLoading={isLoading}
         onExport={handleExportCSV}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         turnoFiltro={turnoFiltro}
-        onTurnoChange={setTurnoFiltro}
+        onTurnoChange={handleTurnoChange}
       />
 
       {/* 4 Top KPI Cards */}
-      <ReportKPICards kpis={initialData.kpis} />
+      <ReportKPICards kpis={reportData.kpis} />
 
       {/* Sub-navigation Tabs */}
       <ReportTabs activeTab={activeTab} onSelectTab={setActiveTab} />
 
       {/* Bento Grid Analytical Widgets */}
-      <ReportWidgetsGrid data={initialData} />
+      <ReportWidgetsGrid data={reportData} />
     </div>
   );
 }

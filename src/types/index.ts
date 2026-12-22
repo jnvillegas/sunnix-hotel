@@ -150,6 +150,8 @@ export interface ResultadoCierreCaja {
   montoDeclaradoEfectivo?: number;
   montoSistemaEfectivo?: number;
   diferenciaEfectivo?: number;
+  totalSistemaTarjetas?: number;
+  diferenciaTarjetas?: number;
   error?: string;
 }
 
@@ -172,7 +174,7 @@ export interface CierreCajaAuditoriaRow {
   cajero_nombre: string;
   monto_inicial: number;
   monto_declarado_efectivo: number | null;
-  monto_sistema_efectivo: number | null;
+  total_sistema_efectivo: number | null;
   diferencia_efectivo: number | null;
   estado: EstadoCaja;
   fecha_apertura: string;
@@ -423,6 +425,12 @@ export interface ConceptoResumenItem {
   color: string;
 }
 
+export interface ConciliacionTurnoResumen {
+  habitacionesCobradas: number;
+  habitacionesEnCurso: PasePostaItem[];
+  esTurnoCerrado: boolean;
+}
+
 export interface CajaPorTurnoData {
   turnos: TurnoInfo[];
   turnoActivoId: string;
@@ -446,6 +454,7 @@ export interface CajaPorTurnoData {
     totalEstadias: number;
     porcentaje: number;
   };
+  conciliacionTurno?: ConciliacionTurnoResumen;
 }
 
 export interface RegistrarMovimientoManualInput {

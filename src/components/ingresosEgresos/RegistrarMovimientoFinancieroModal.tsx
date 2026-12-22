@@ -212,7 +212,7 @@ export function RegistrarMovimientoFinancieroModal({
               type="text"
               value={concepto}
               onChange={(e) => setConcepto(e.target.value)}
-              placeholder="Ej: Pago de reparaciones de plomería suite 105"
+              placeholder="Ej: Pago de reparaciones de plomería habitación 22"
               className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
             />
           </div>
@@ -257,7 +257,7 @@ export function RegistrarMovimientoFinancieroModal({
               type="text"
               value={habitacionNumero}
               onChange={(e) => setHabitacionNumero(e.target.value)}
-              placeholder="Ej: 102, 105 o dejar vacío si es gasto general"
+              placeholder="Ej: 12, 22 o dejar vacío si es gasto general"
               className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
             />
           </div>

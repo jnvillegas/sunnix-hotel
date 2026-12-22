@@ -103,9 +103,11 @@ export function LimpiezaFilterBar({
               className="appearance-none bg-[#0c142b] border border-[#1e293b] rounded-xl pl-3 pr-8 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="TODAS">Todas</option>
-              <option value="Suite">Suite</option>
-              <option value="Premium">Premium</option>
               <option value="Estándar">Estándar</option>
+              <option value="Temática">Temática</option>
+              <option value="Superior">Superior</option>
+              <option value="Zen">Zen</option>
+              <option value="Premium">Premium</option>
             </select>
             <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
           </div>

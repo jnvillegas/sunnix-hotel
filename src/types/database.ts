@@ -37,6 +37,8 @@ export type EstadoCaja = 'ABIERTA' | 'CERRADA';
 
 export type TipoTurno = 'TURNO_BASE' | 'PERNOCTE' | 'FRACCION';
 
+export type TurnoCaja = 'MANANA' | 'TARDE' | 'NOCHE';
+
 export interface Database {
   public: {
     Tables: {
@@ -71,22 +73,22 @@ export interface Database {
         Row: {
           id: string;
           nombre: string;
-          descripcion: string | null;
-          precio_base_defecto: number;
+          tarifa_base_bloque: number;
+          duracion_bloque_minutos: number;
           created_at: string;
         };
         Insert: {
           id?: string;
           nombre: string;
-          descripcion?: string | null;
-          precio_base_defecto?: number;
+          tarifa_base_bloque: number;
+          duracion_bloque_minutos?: number;
           created_at?: string;
         };
         Update: {
           id?: string;
           nombre?: string;
-          descripcion?: string | null;
-          precio_base_defecto?: number;
+          tarifa_base_bloque?: number;
+          duracion_bloque_minutos?: number;
           created_at?: string;
         };
         Relationships: [];
@@ -97,8 +99,7 @@ export interface Database {
           numero: string;
           categoria_id: string;
           estado: EstadoHabitacion;
-          identificador_rele: string | null;
-          motivo_bloqueo: string | null;
+          rele_recorrido_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -107,8 +108,7 @@ export interface Database {
           numero: string;
           categoria_id: string;
           estado?: EstadoHabitacion;
-          identificador_rele?: string | null;
-          motivo_bloqueo?: string | null;
+          rele_recorrido_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -117,18 +117,17 @@ export interface Database {
           numero?: string;
           categoria_id?: string;
           estado?: EstadoHabitacion;
-          identificador_rele?: string | null;
-          motivo_bloqueo?: string | null;
+          rele_recorrido_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "habitaciones_categoria_id_fkey";
-            columns: ["categoria_id"];
+            foreignKeyName: 'habitaciones_categoria_id_fkey';
+            columns: ['categoria_id'];
             isOneToOne: false;
-            referencedRelation: "categorias_habitacion";
-            referencedColumns: ["id"];
+            referencedRelation: 'categorias_habitacion';
+            referencedColumns: ['id'];
           }
         ];
       };
@@ -139,13 +138,10 @@ export interface Database {
           dia_semana: number;
           hora_desde: string;
           hora_hasta: string;
-          duracion_turno_minutos: number;
           precio_turno_base: number;
           precio_hora_extra: number;
           precio_pernocte: number;
-          hora_inicio_pernocte: string | null;
-          hora_fin_pernocte: string | null;
-          tolerancia_minutos: number;
+          minutos_tolerancia: number;
           created_at: string;
         };
         Insert: {
@@ -154,13 +150,10 @@ export interface Database {
           dia_semana: number;
           hora_desde: string;
           hora_hasta: string;
-          duracion_turno_minutos?: number;
           precio_turno_base: number;
           precio_hora_extra: number;
           precio_pernocte: number;
-          hora_inicio_pernocte?: string | null;
-          hora_fin_pernocte?: string | null;
-          tolerancia_minutos?: number;
+          minutos_tolerancia?: number;
           created_at?: string;
         };
         Update: {
@@ -169,22 +162,19 @@ export interface Database {
           dia_semana?: number;
           hora_desde?: string;
           hora_hasta?: string;
-          duracion_turno_minutos?: number;
           precio_turno_base?: number;
           precio_hora_extra?: number;
           precio_pernocte?: number;
-          hora_inicio_pernocte?: string | null;
-          hora_fin_pernocte?: string | null;
-          tolerancia_minutos?: number;
+          minutos_tolerancia?: number;
           created_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "tarifas_config_categoria_id_fkey";
-            columns: ["categoria_id"];
+            foreignKeyName: 'tarifas_config_categoria_id_fkey';
+            columns: ['categoria_id'];
             isOneToOne: false;
-            referencedRelation: "categorias_habitacion";
-            referencedColumns: ["id"];
+            referencedRelation: 'categorias_habitacion';
+            referencedColumns: ['id'];
           }
         ];
       };
@@ -210,55 +200,52 @@ export interface Database {
         Row: {
           id: string;
           usuario_id: string;
-          monto_inicial: number;
-          monto_declarado_efectivo: number | null;
-          monto_sistema_efectivo: number | null;
-          diferencia_efectivo: number | null;
-          estado: EstadoCaja;
           fecha_apertura: string;
           fecha_cierre: string | null;
+          monto_inicial: number;
+          monto_declarado_efectivo: number | null;
+          total_sistema_efectivo: number | null;
+          diferencia_efectivo: number | null;
+          estado: EstadoCaja;
           observaciones: string | null;
-          pase_posta?: Json | null;
-          created_at: string;
-          updated_at: string;
+          pase_posta: Json;
+          turno: TurnoCaja | null;
         };
         Insert: {
           id?: string;
           usuario_id: string;
-          monto_inicial: number;
-          monto_declarado_efectivo?: number | null;
-          monto_sistema_efectivo?: number | null;
-          diferencia_efectivo?: number | null;
-          estado?: EstadoCaja;
           fecha_apertura?: string;
           fecha_cierre?: string | null;
+          monto_inicial: number;
+          monto_declarado_efectivo?: number | null;
+          total_sistema_efectivo?: number | null;
+          diferencia_efectivo?: number | null;
+          estado?: EstadoCaja;
           observaciones?: string | null;
-          pase_posta?: Json | null;
-          created_at?: string;
-          updated_at?: string;
+          pase_posta?: Json;
+          turno?: TurnoCaja | null;
         };
         Update: {
           id?: string;
           usuario_id?: string;
-          monto_inicial?: number;
-          monto_declarado_efectivo?: number | null;
-          monto_sistema_efectivo?: number | null;
-          diferencia_efectivo?: number | null;
-          estado?: EstadoCaja;
           fecha_apertura?: string;
           fecha_cierre?: string | null;
+          monto_inicial?: number;
+          monto_declarado_efectivo?: number | null;
+          total_sistema_efectivo?: number | null;
+          diferencia_efectivo?: number | null;
+          estado?: EstadoCaja;
           observaciones?: string | null;
-          pase_posta?: Json | null;
-          created_at?: string;
-          updated_at?: string;
+          pase_posta?: Json;
+          turno?: TurnoCaja | null;
         };
         Relationships: [
           {
-            foreignKeyName: "cajas_sesion_usuario_id_fkey";
-            columns: ["usuario_id"];
+            foreignKeyName: 'cajas_sesion_usuario_id_fkey';
+            columns: ['usuario_id'];
             isOneToOne: false;
-            referencedRelation: "perfiles";
-            referencedColumns: ["id"];
+            referencedRelation: 'perfiles';
+            referencedColumns: ['id'];
           }
         ];
       };
@@ -266,87 +253,94 @@ export interface Database {
         Row: {
           id: string;
           habitacion_id: string;
-          caja_sesion_id: string;
+          caja_sesion_id: string | null;
           usuario_id: string;
-          estado: EstadoEstadia;
           fecha_ingreso: string;
-          fecha_vencimiento_estimada: string;
           fecha_salida: string | null;
+          fecha_vencimiento_estimada: string;
           tipo_turno: TipoTurno;
           patente_vehiculo: string | null;
           monto_tiempo: number;
           monto_consumos: number;
           monto_total: number;
-          duracion_minutos?: number | null;
-          esquema_tarifa?: string | null;
-          comprobante_emitido?: boolean | null;
-          observaciones: string | null;
+          estado: EstadoEstadia;
           created_at: string;
-          updated_at: string;
+          duracion_minutos: number | null;
+          esquema_tarifa: string | null;
+          comprobante_emitido: boolean;
+          checkout_caja_sesion_id: string | null;
+          observaciones: string | null;
         };
         Insert: {
           id?: string;
           habitacion_id: string;
-          caja_sesion_id: string;
+          caja_sesion_id?: string | null;
           usuario_id: string;
-          estado?: EstadoEstadia;
           fecha_ingreso?: string;
-          fecha_vencimiento_estimada: string;
           fecha_salida?: string | null;
+          fecha_vencimiento_estimada: string;
           tipo_turno?: TipoTurno;
           patente_vehiculo?: string | null;
           monto_tiempo?: number;
           monto_consumos?: number;
           monto_total?: number;
+          estado?: EstadoEstadia;
+          created_at?: string;
           duracion_minutos?: number | null;
           esquema_tarifa?: string | null;
-          comprobante_emitido?: boolean | null;
+          comprobante_emitido?: boolean;
+          checkout_caja_sesion_id?: string | null;
           observaciones?: string | null;
-          created_at?: string;
-          updated_at?: string;
         };
         Update: {
           id?: string;
           habitacion_id?: string;
-          caja_sesion_id?: string;
+          caja_sesion_id?: string | null;
           usuario_id?: string;
-          estado?: EstadoEstadia;
           fecha_ingreso?: string;
-          fecha_vencimiento_estimada?: string;
           fecha_salida?: string | null;
+          fecha_vencimiento_estimada?: string;
           tipo_turno?: TipoTurno;
           patente_vehiculo?: string | null;
           monto_tiempo?: number;
           monto_consumos?: number;
           monto_total?: number;
+          estado?: EstadoEstadia;
+          created_at?: string;
           duracion_minutos?: number | null;
           esquema_tarifa?: string | null;
-          comprobante_emitido?: boolean | null;
+          comprobante_emitido?: boolean;
+          checkout_caja_sesion_id?: string | null;
           observaciones?: string | null;
-          created_at?: string;
-          updated_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "estadias_habitacion_id_fkey";
-            columns: ["habitacion_id"];
+            foreignKeyName: 'estadias_habitacion_id_fkey';
+            columns: ['habitacion_id'];
             isOneToOne: false;
-            referencedRelation: "habitaciones";
-            referencedColumns: ["id"];
+            referencedRelation: 'habitaciones';
+            referencedColumns: ['id'];
           },
           {
-            foreignKeyName: "estadias_caja_sesion_id_fkey";
-            columns: ["caja_sesion_id"];
+            foreignKeyName: 'estadias_caja_sesion_id_fkey';
+            columns: ['caja_sesion_id'];
             isOneToOne: false;
-            referencedRelation: "cajas_sesion";
-            referencedColumns: ["id"];
+            referencedRelation: 'cajas_sesion';
+            referencedColumns: ['id'];
           },
           {
-            foreignKeyName: "estadias_usuario_id_fkey";
-            columns: ["usuario_id"];
+            foreignKeyName: 'estadias_checkout_caja_sesion_id_fkey';
+            columns: ['checkout_caja_sesion_id'];
             isOneToOne: false;
-            referencedRelation: "perfiles";
-            referencedColumns: ["id"];
+            referencedRelation: 'cajas_sesion';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'estadias_usuario_id_fkey';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'perfiles';
+            referencedColumns: ['id'];
           }
         ];
       };
@@ -356,30 +350,27 @@ export interface Database {
           nombre: string;
           categoria: CategoriaProducto;
           precio: number;
-          stock_actual: number;
+          stock: number;
           activo: boolean;
           created_at: string;
-          updated_at: string;
         };
         Insert: {
           id?: string;
           nombre: string;
           categoria: CategoriaProducto;
           precio: number;
-          stock_actual?: number;
+          stock?: number;
           activo?: boolean;
           created_at?: string;
-          updated_at?: string;
         };
         Update: {
           id?: string;
           nombre?: string;
           categoria?: CategoriaProducto;
           precio?: number;
-          stock_actual?: number;
+          stock?: number;
           activo?: boolean;
           created_at?: string;
-          updated_at?: string;
         };
         Relationships: [];
       };
@@ -388,7 +379,6 @@ export interface Database {
           id: string;
           estadia_id: string;
           producto_id: string;
-          usuario_id: string;
           cantidad: number;
           precio_unitario: number;
           subtotal: number;
@@ -398,7 +388,6 @@ export interface Database {
           id?: string;
           estadia_id: string;
           producto_id: string;
-          usuario_id: string;
           cantidad?: number;
           precio_unitario: number;
           subtotal: number;
@@ -408,7 +397,6 @@ export interface Database {
           id?: string;
           estadia_id?: string;
           producto_id?: string;
-          usuario_id?: string;
           cantidad?: number;
           precio_unitario?: number;
           subtotal?: number;
@@ -416,25 +404,18 @@ export interface Database {
         };
         Relationships: [
           {
-            foreignKeyName: "consumos_estadia_estadia_id_fkey";
-            columns: ["estadia_id"];
+            foreignKeyName: 'consumos_estadia_estadia_id_fkey';
+            columns: ['estadia_id'];
             isOneToOne: false;
-            referencedRelation: "estadias";
-            referencedColumns: ["id"];
+            referencedRelation: 'estadias';
+            referencedColumns: ['id'];
           },
           {
-            foreignKeyName: "consumos_estadia_producto_id_fkey";
-            columns: ["producto_id"];
+            foreignKeyName: 'consumos_estadia_producto_id_fkey';
+            columns: ['producto_id'];
             isOneToOne: false;
-            referencedRelation: "productos";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "consumos_estadia_usuario_id_fkey";
-            columns: ["usuario_id"];
-            isOneToOne: false;
-            referencedRelation: "perfiles";
-            referencedColumns: ["id"];
+            referencedRelation: 'productos';
+            referencedColumns: ['id'];
           }
         ];
       };
@@ -442,54 +423,41 @@ export interface Database {
         Row: {
           id: string;
           estadia_id: string;
-          caja_sesion_id: string;
-          usuario_id: string;
+          caja_sesion_id: string | null;
+          metodo: MetodoPago;
           monto: number;
-          metodo_pago: MetodoPago;
-          comprobante_nro: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           estadia_id: string;
-          caja_sesion_id: string;
-          usuario_id: string;
+          caja_sesion_id?: string | null;
+          metodo: MetodoPago;
           monto: number;
-          metodo_pago: MetodoPago;
-          comprobante_nro?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           estadia_id?: string;
-          caja_sesion_id?: string;
-          usuario_id?: string;
+          caja_sesion_id?: string | null;
+          metodo?: MetodoPago;
           monto?: number;
-          metodo_pago?: MetodoPago;
-          comprobante_nro?: string | null;
           created_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "pagos_estadia_estadia_id_fkey";
-            columns: ["estadia_id"];
+            foreignKeyName: 'pagos_estadia_estadia_id_fkey';
+            columns: ['estadia_id'];
             isOneToOne: false;
-            referencedRelation: "estadias";
-            referencedColumns: ["id"];
+            referencedRelation: 'estadias';
+            referencedColumns: ['id'];
           },
           {
-            foreignKeyName: "pagos_estadia_caja_sesion_id_fkey";
-            columns: ["caja_sesion_id"];
+            foreignKeyName: 'pagos_estadia_caja_sesion_id_fkey';
+            columns: ['caja_sesion_id'];
             isOneToOne: false;
-            referencedRelation: "cajas_sesion";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "pagos_estadia_usuario_id_fkey";
-            columns: ["usuario_id"];
-            isOneToOne: false;
-            referencedRelation: "perfiles";
-            referencedColumns: ["id"];
+            referencedRelation: 'cajas_sesion';
+            referencedColumns: ['id'];
           }
         ];
       };
@@ -523,11 +491,11 @@ export interface Database {
         };
         Relationships: [
           {
-            foreignKeyName: "logs_auditoria_usuario_id_fkey";
-            columns: ["usuario_id"];
+            foreignKeyName: 'logs_auditoria_usuario_id_fkey';
+            columns: ['usuario_id'];
             isOneToOne: false;
-            referencedRelation: "perfiles";
-            referencedColumns: ["id"];
+            referencedRelation: 'perfiles';
+            referencedColumns: ['id'];
           }
         ];
       };
@@ -541,6 +509,7 @@ export interface Database {
       metodo_pago: MetodoPago;
       categoria_producto: CategoriaProducto;
       estado_caja: EstadoCaja;
+      tipo_turno: TipoTurno;
     };
     CompositeTypes: Record<string, never>;
   };

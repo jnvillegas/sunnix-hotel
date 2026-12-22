@@ -1,15 +1,28 @@
 'use client';
 
 import { useState, useEffect, useTransition, useMemo } from 'react';
-import type { HabitacionCardData, MetodoPago, TarifaConfig, ConsumoDetallado } from '@/types';
+import type {
+  HabitacionCardData,
+  HotelConfiguracionData,
+  MetodoPago,
+  ConsumoDetallado,
+} from '@/types';
 import { checkOutAction, type CheckOutPaymentItem } from '@/actions/estadias';
 import { getConsumosEstadiaAction } from '@/actions/bar';
-import { calculateStay } from '@/lib/tariffs/calculateStay';
-import { formatDuracionMinutos } from '@/lib/tariffs/hotelMatrix';
 import {
+  DEFAULT_MATRIZ_TARIFAS,
+  calculateMatrixCheckoutPricing,
+  detectEsquemaHoy,
+  formatDuracionMinutos,
+  getEsquemaLabel,
+} from '@/lib/tariffs/hotelMatrix';
+import {
+  AlertTriangle,
   CheckCircle2,
+  Clock,
   Plus,
   Receipt,
+  RotateCcw,
   ShieldAlert,
   ShoppingBag,
   Sparkles,
@@ -21,20 +34,30 @@ import {
 interface CheckOutModalProps {
   room: HabitacionCardData;
   isOpen: boolean;
+  configuracion?: HotelConfiguracionData;
   onClose: () => void;
   onSuccess?: () => void;
 }
 
-export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModalProps) {
+export function CheckOutModal({
+  room,
+  isOpen,
+  configuracion,
+  onClose,
+  onSuccess,
+}: CheckOutModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [consumos, setConsumos] = useState<ConsumoDetallado[]>([]);
   const [comprobanteEmitido, setComprobanteEmitido] = useState<boolean>(false);
+  const [tramoManualMin, setTramoManualMin] = useState<number | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     if (!isOpen) return;
 
     setComprobanteEmitido(false);
+    setTramoManualMin(null);
+    setError(null);
     if (room.estadia_activa?.id) {
       getConsumosEstadiaAction(room.estadia_activa.id).then((items) => {
         setConsumos(items);
@@ -50,8 +73,8 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
     return room.estadia_activa?.monto_consumos || 0;
   }, [consumos, room.estadia_activa?.monto_consumos]);
 
-  // Tarifa congelada al Check-In (monto_tiempo + duracion_minutos)
-  const calculo = useMemo(() => {
+  // Matrix-based pricing calculation using the hotel's configured tariff matrix and tolerance
+  const calculoMatriz = useMemo(() => {
     const fechaIngreso = room.estadia_activa?.fecha_ingreso
       ? new Date(room.estadia_activa.fecha_ingreso)
       : new Date(Date.now() - 90 * 60 * 1000);
@@ -68,38 +91,57 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
             )
           )
         : 90;
-    const duracionBase = room.estadia_activa?.duracion_minutos || duracionDerivada;
-    const precioBaseGuardado =
+
+    const duracionContratadaMin =
+      room.estadia_activa?.duracion_minutos && room.estadia_activa.duracion_minutos > 0
+        ? room.estadia_activa.duracion_minutos
+        : duracionDerivada;
+
+    const minutosTranscurridos = Math.max(
+      0,
+      Math.floor((fechaSalida.getTime() - fechaIngreso.getTime()) / 60000)
+    );
+
+    const esquema =
+      room.estadia_activa?.esquema_tarifa ??
+      detectEsquemaHoy(Boolean(configuracion?.esFeriadoHoy), fechaIngreso);
+
+    const toleranciaMinutos = configuracion?.operacion.toleranciaGraciaMinutos ?? 15;
+
+    const precioContratadoFallback =
       room.estadia_activa?.monto_tiempo && room.estadia_activa.monto_tiempo > 0
         ? room.estadia_activa.monto_tiempo
-        : 11000;
+        : undefined;
 
-    const tarifaActiva: TarifaConfig = {
-      id: 'tar-estadia',
-      categoria_id: room.categoria.id,
-      dia_semana: fechaIngreso.getDay(),
-      hora_desde: '00:00:00',
-      hora_hasta: '23:59:59',
-      duracion_turno_minutos: duracionBase,
-      precio_turno_base: precioBaseGuardado,
-      precio_hora_extra: 5000,
-      precio_pernocte: precioBaseGuardado,
-      hora_inicio_pernocte: '22:00:00',
-      hora_fin_pernocte: '12:00:00',
-      tolerancia_minutos: 15,
-      created_at: fechaIngreso.toISOString(),
-    };
-
-    return calculateStay({
-      fechaIngreso,
-      fechaSalida,
-      tarifaConfig: tarifaActiva,
-      esPernocte: !!room.estadia_activa?.es_pernocte,
-      personasAdicionales: 0,
+    return calculateMatrixCheckoutPricing({
+      categoriaNombre: room.categoria.nombre,
+      esquema,
+      matriz: configuracion?.matrizTarifas ?? DEFAULT_MATRIZ_TARIFAS,
+      duracionContratadaMin,
+      minutosTranscurridos,
+      toleranciaMinutos,
+      precioContratadoFallback,
     });
-  }, [room, isOpen]);
+  }, [room, isOpen, configuracion]);
 
-  const totalLiquidacion = calculo.subtotalTiempo + montoConsumosBar;
+  const tramoManualSeleccionado = useMemo(() => {
+    if (tramoManualMin === null) return null;
+    return calculoMatriz.tramosDisponibles.find((t) => t.minutos === tramoManualMin) ?? null;
+  }, [tramoManualMin, calculoMatriz.tramosDisponibles]);
+
+  const tramoFinalMin = tramoManualSeleccionado
+    ? tramoManualSeleccionado.minutos
+    : calculoMatriz.tramoAplicadoMin;
+  const etiquetaTramoFinal = tramoManualSeleccionado
+    ? tramoManualSeleccionado.etiqueta
+    : calculoMatriz.etiquetaTramoAplicado;
+  const montoTiempoFinal = tramoManualSeleccionado
+    ? tramoManualSeleccionado.precio
+    : calculoMatriz.precioAplicado;
+  const recargoFinal = Math.max(0, montoTiempoFinal - calculoMatriz.precioContratado);
+  const esAjusteManual = tramoManualSeleccionado !== null;
+
+  const totalLiquidacion = montoTiempoFinal + montoConsumosBar;
 
   const [pagos, setPagos] = useState<CheckOutPaymentItem[]>([
     { metodo: 'EFECTIVO', monto: totalLiquidacion },
@@ -157,8 +199,9 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
         estadiaId: room.estadia_activa?.id || 'demo-estadia',
         habitacionId: room.id,
         pagos,
-        montoFinalTiempo: calculo.subtotalTiempo,
+        montoFinalTiempo: montoTiempoFinal,
         montoConsumos: montoConsumosBar,
+        duracionFinalMinutos: tramoFinalMin,
         comprobanteEmitido,
       });
 
@@ -170,12 +213,6 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
       }
     });
   };
-
-  const tramoEtiqueta = room.estadia_activa?.duracion_minutos
-    ? formatDuracionMinutos(room.estadia_activa.duracion_minutos)
-    : room.estadia_activa?.es_pernocte
-    ? 'Pernocte'
-    : 'Turno Base';
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -213,25 +250,114 @@ export function CheckOutModal({ room, isOpen, onClose, onSuccess }: CheckOutModa
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Desglose de Liquidación */}
-          <div className="bg-zinc-950/70 border border-[#27272a] rounded-lg p-3.5 space-y-2 text-xs font-mono">
-            <div className="flex justify-between items-center text-zinc-400">
-              <span>Tiempo computado:</span>
-              <span className="text-white font-semibold">{calculo.minutosTotales} minutos</span>
-            </div>
-
-            <div className="flex justify-between items-center text-zinc-400">
-              <span>Tarifa Base ({tramoEtiqueta}):</span>
-              <span className="text-white">${calculo.montoBase.toLocaleString('es-AR')}</span>
-            </div>
-
-            {calculo.bloquesExtras > 0 && (
-              <div className="flex justify-between items-center text-red-400">
-                <span>
-                  Horas Extras ({calculo.bloquesExtras} bloque(s) x $5.000):
+          <div className="bg-zinc-950/70 border border-[#27272a] rounded-lg p-3.5 space-y-2.5 text-xs font-mono">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-zinc-800/70">
+              <span className="text-[11px] text-zinc-400">
+                {getEsquemaLabel(calculoMatriz.esquema)} • {calculoMatriz.categoriaTarifa}
+              </span>
+              {esAjusteManual ? (
+                <span className="px-2 py-0.5 rounded bg-blue-500/20 border border-blue-500/40 text-blue-300 text-[10px] font-bold uppercase">
+                  Ajuste manual
                 </span>
-                <span className="font-bold">+${calculo.montoExtras.toLocaleString('es-AR')}</span>
+              ) : calculoMatriz.excedioTolerancia ? (
+                <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  <span>Cambio de tramo</span>
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase">
+                  En término
+                </span>
+              )}
+            </div>
+
+            <div className="flex justify-between items-center text-zinc-400">
+              <span>Tramo contratado:</span>
+              <span className="text-zinc-200">
+                {calculoMatriz.etiquetaTramoContratado} (${calculoMatriz.precioContratado.toLocaleString('es-AR')})
+              </span>
+            </div>
+
+            <div className="flex justify-between items-center text-zinc-400">
+              <span className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                <span>Tiempo transcurrido:</span>
+              </span>
+              <span className="text-white font-semibold">
+                {formatDuracionMinutos(calculoMatriz.minutosTranscurridos)}{' '}
+                <span className="text-zinc-500 font-normal">
+                  ({calculoMatriz.minutosTranscurridos} min · tol. {calculoMatriz.toleranciaMinutos} min)
+                </span>
+              </span>
+            </div>
+
+            {calculoMatriz.excedioTolerancia && (
+              <div className="p-2 rounded bg-amber-950/30 border border-amber-500/30 text-amber-200 text-[11px] flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400 mt-0.5" />
+                <span>
+                  Excedió la tolerancia de {calculoMatriz.toleranciaMinutos} min (+
+                  {calculoMatriz.minutosExcedidos} min sobre el tramo contratado).
+                  {calculoMatriz.excedeTramoMaximo
+                    ? ` Superó el tramo máximo de la matriz: se computa ${calculoMatriz.etiquetaTramoAplicado}.`
+                    : ` Corresponde salto automático al tramo ${calculoMatriz.etiquetaTramoAplicado}.`}
+                </span>
               </div>
             )}
+
+            <div className="flex justify-between items-center text-zinc-300 pt-1">
+              <span>Tramo aplicado ({etiquetaTramoFinal}):</span>
+              <span className="text-white font-bold">
+                ${montoTiempoFinal.toLocaleString('es-AR')}
+              </span>
+            </div>
+
+            {recargoFinal > 0 && (
+              <div className="flex justify-between items-center text-amber-300">
+                <span>Diferencia por cambio de tramo:</span>
+                <span className="font-bold">+${recargoFinal.toLocaleString('es-AR')}</span>
+              </div>
+            )}
+
+            {/* Selector opcional de tramo para excepciones */}
+            <div className="pt-2 border-t border-zinc-800/60 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="checkout-tramo-select"
+                  className="text-[10px] uppercase tracking-wider text-zinc-400"
+                >
+                  Confirmar o ajustar tramo (excepciones)
+                </label>
+                {esAjusteManual && (
+                  <button
+                    type="button"
+                    onClick={() => setTramoManualMin(null)}
+                    className="inline-flex items-center gap-1 text-[10px] text-blue-400 hover:text-blue-300 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Volver a automático</span>
+                  </button>
+                )}
+              </div>
+              <select
+                id="checkout-tramo-select"
+                value={tramoManualMin === null ? 'AUTO' : String(tramoManualMin)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setTramoManualMin(val === 'AUTO' ? null : Number(val));
+                }}
+                className="w-full bg-[#09090b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-zinc-500"
+              >
+                <option value="AUTO">
+                  Automático: {calculoMatriz.etiquetaTramoAplicado} — $
+                  {calculoMatriz.precioAplicado.toLocaleString('es-AR')}
+                </option>
+                {calculoMatriz.tramosDisponibles.map((t) => (
+                  <option key={t.minutos} value={t.minutos}>
+                    {t.etiqueta} — ${t.precio.toLocaleString('es-AR')}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {montoConsumosBar > 0 && (
               <div className="pt-1.5 pb-1 border-t border-zinc-800/60 space-y-1">

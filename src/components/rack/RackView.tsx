@@ -47,9 +47,9 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-  // Drawer de Detalle (por defecto abierto en habitación 102 si existe, como en la maqueta)
+  // Drawer de Detalle (por defecto abierto en habitación 12 si existe)
   const [drawerRoom, setDrawerRoom] = useState<HabitacionCardData | null>(
-    () => rooms.find((r) => r.numero === '102') || rooms[0] || null
+    () => rooms.find((r) => r.numero === '12') || rooms[0] || null
   );
 
   // Estados de modales interactivos
@@ -321,6 +321,7 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
         <CheckOutModal
           room={checkOutRoom}
           isOpen={!!checkOutRoom}
+          configuracion={configuracion}
           onClose={() => setCheckOutRoom(null)}
           onSuccess={() => {
             checkOutRoom.estado_actual = 'LIMPIEZA';

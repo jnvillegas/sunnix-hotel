@@ -7,13 +7,10 @@ const mockTarifa: TarifaConfig = {
   dia_semana: 1,
   hora_desde: '00:00:00',
   hora_hasta: '23:59:59',
-  duracion_turno_minutos: 120, // 2 horas
   precio_turno_base: 15000,
   precio_hora_extra: 5000,
   precio_pernocte: 35000,
-  hora_inicio_pernocte: '22:00:00',
-  hora_fin_pernocte: '12:00:00',
-  tolerancia_minutos: 15,
+  minutos_tolerancia: 15,
   created_at: new Date().toISOString(),
 };
 

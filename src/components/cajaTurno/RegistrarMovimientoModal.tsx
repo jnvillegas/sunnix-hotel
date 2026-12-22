@@ -182,7 +182,7 @@ export function RegistrarMovimientoModal({
                 type="text"
                 value={habitacionNumero}
                 onChange={(e) => setHabitacionNumero(e.target.value)}
-                placeholder="Ej: 102"
+                placeholder="Ej: 12"
                 className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs font-mono text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
               />
             </div>

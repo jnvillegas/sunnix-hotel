@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { toUuidOrNull } from '@/lib/utils/uuid';
 import { getEstadoSesionOperativa } from './caja';
 import type { MetodoPago, EsquemaTarifa, Json } from '@/types';
 import { revalidatePath } from 'next/cache';
@@ -34,6 +35,7 @@ export interface CheckOutInput {
   pagos: CheckOutPaymentItem[];
   montoFinalTiempo: number;
   montoConsumos: number;
+  duracionFinalMinutos?: number;
   comprobanteEmitido?: boolean;
 }
 
@@ -118,17 +120,19 @@ export async function checkInAction(input: CheckInInput): Promise<CheckInResult>
     monto_tiempo: montoInicial,
     monto_consumos: 0,
     monto_total: montoInicial,
-    observaciones: `Check-in (${duracionFinal} min${esquemaTarifa ? ` · ${esquemaTarifa}` : ''}) por ${sesion.usuario.nombre_completo}`,
   };
 
+  const observacionesTexto = `Check-in (${duracionFinal} min${esquemaTarifa ? ` · ${esquemaTarifa}` : ''}) por ${sesion.usuario.nombre_completo}`;
+
   try {
-    // 1. Intentar insertar con las columnas nuevas (duracion_minutos, esquema_tarifa)
+    // 1. Intentar insertar con las columnas nuevas (duracion_minutos, esquema_tarifa, observaciones)
     let { data: estadia, error: estadiaError } = await supabase
       .from('estadias')
       .insert({
         ...basePayload,
         duracion_minutos: esPernocte ? null : duracionFinal,
         esquema_tarifa: esquemaTarifa || null,
+        observaciones: observacionesTexto,
       })
       .select('id')
       .single();
@@ -179,6 +183,7 @@ export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResu
     pagos,
     montoFinalTiempo,
     montoConsumos,
+    duracionFinalMinutos,
     comprobanteEmitido = false,
   } = input;
 
@@ -199,27 +204,26 @@ export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResu
   }
 
   const sesion = await getEstadoSesionOperativa();
+  const cajaSesionId = sesion?.caja_activa?.id ?? null;
   const supabase = await createClient();
   const now = new Date();
 
   try {
-    // 1. Registrar cada medio de pago en pagos_estadia
-    if (sesion?.caja_activa) {
+    // 1. Record each payment method in pagos_estadia
+    if (cajaSesionId) {
       for (const pago of pagos) {
         if (pago.monto > 0) {
           await supabase.from('pagos_estadia').insert({
             estadia_id: estadiaId,
-            caja_sesion_id: sesion.caja_activa.id,
-            usuario_id: sesion.usuario.id,
+            caja_sesion_id: cajaSesionId,
             monto: pago.monto,
-            metodo_pago: pago.metodo,
-            comprobante_nro: pago.comprobante_nro || null,
+            metodo: pago.metodo,
           });
         }
       }
     }
 
-    // 2. Finalizar estadía (resiliente si comprobante_emitido aún no existe en producción)
+    // 2. Finalize stay (resilient if optional columns do not exist yet in production)
     const baseUpdate = {
       estado: 'FINALIZADA' as const,
       fecha_salida: now.toISOString(),
@@ -228,39 +232,50 @@ export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResu
       monto_total: totalCalculado,
     };
 
+    const extendedUpdate = {
+      ...baseUpdate,
+      comprobante_emitido: Boolean(comprobanteEmitido),
+      checkout_caja_sesion_id: cajaSesionId,
+      ...(typeof duracionFinalMinutos === 'number' && duracionFinalMinutos > 0
+        ? { duracion_minutos: duracionFinalMinutos }
+        : {}),
+    };
+
     const { error: updateErr } = await supabase
       .from('estadias')
-      .update({
-        ...baseUpdate,
-        comprobante_emitido: Boolean(comprobanteEmitido),
-      })
+      .update(extendedUpdate)
       .eq('id', estadiaId);
 
     if (updateErr && isMissingColumnError(updateErr)) {
       await supabase.from('estadias').update(baseUpdate).eq('id', estadiaId);
     }
 
-    // 3. Asentar traza de auditoría del cobro y emisión de comprobante
+    // 3. Record audit trail for checkout settlement and external receipt flag
     try {
       await supabase.from('logs_auditoria').insert({
         usuario_id: sesion?.usuario.id || null,
         accion: 'CHECKOUT_LIQUIDACION',
         tabla_afectada: 'estadias',
-        registro_id: estadiaId,
+        registro_id: toUuidOrNull(estadiaId),
         detalles: {
+          estadia_id: estadiaId,
           habitacion_id: habitacionId,
+          checkout_caja_sesion_id: cajaSesionId,
           monto_tiempo: montoFinalTiempo,
           monto_consumos: montoConsumos,
           monto_total: totalCalculado,
+          ...(typeof duracionFinalMinutos === 'number' && duracionFinalMinutos > 0
+            ? { duracion_final_minutos: duracionFinalMinutos }
+            : {}),
           comprobante_emitido: Boolean(comprobanteEmitido),
           operador: sesion?.usuario.nombre_completo || 'Operador',
         } as unknown as Json,
       });
     } catch {
-      // No bloquear el check-out si falla el log auxiliar
+      // Do not block checkout if auxiliary audit log fails
     }
 
-    // 4. Regla Antifraude Estricta: La habitación SIEMPRE pasa a LIMPIEZA (Limpieza / Ventilación)
+    // 4. Anti-fraud rule: room ALWAYS transitions to LIMPIEZA after checkout
     await supabase
       .from('habitaciones')
       .update({
@@ -270,6 +285,7 @@ export async function checkOutAction(input: CheckOutInput): Promise<CheckOutResu
 
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/habitaciones');
+    revalidatePath('/dashboard/caja');
     return { success: true };
   } catch (err) {
     console.error('CheckOutAction error:', err);

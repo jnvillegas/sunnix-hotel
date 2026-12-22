@@ -12,32 +12,38 @@ export function CajaAnalyticsWidgets({
   resumenMediosPago,
   resumenConceptos,
 }: CajaAnalyticsWidgetsProps) {
-  // SVG Donut calculation
+  // SVG Donut calculation (safe for 0 total or single 100% slice)
   const totalMedios = resumenMediosPago.reduce((acc, m) => acc + m.monto, 0);
   let accumulatedAngle = 0;
 
-  const donutSlices = resumenMediosPago.map((item) => {
-    const angle = (item.monto / totalMedios) * 360;
-    const startAngle = accumulatedAngle;
-    accumulatedAngle += angle;
+  const donutSlices =
+    totalMedios > 0
+      ? resumenMediosPago
+          .filter((item) => item.monto > 0)
+          .map((item) => {
+            const rawAngle = (item.monto / totalMedios) * 360;
+            const angle = rawAngle >= 360 ? 359.99 : rawAngle;
+            const startAngle = accumulatedAngle;
+            accumulatedAngle += rawAngle;
 
-    const startRad = (startAngle - 90) * (Math.PI / 180);
-    const endRad = (startAngle + angle - 90) * (Math.PI / 180);
+            const startRad = (startAngle - 90) * (Math.PI / 180);
+            const endRad = (startAngle + angle - 90) * (Math.PI / 180);
 
-    const x1 = 60 + 44 * Math.cos(startRad);
-    const y1 = 60 + 44 * Math.sin(startRad);
-    const x2 = 60 + 44 * Math.cos(endRad);
-    const y2 = 60 + 44 * Math.sin(endRad);
+            const x1 = 60 + 44 * Math.cos(startRad);
+            const y1 = 60 + 44 * Math.sin(startRad);
+            const x2 = 60 + 44 * Math.cos(endRad);
+            const y2 = 60 + 44 * Math.sin(endRad);
 
-    const largeArc = angle > 180 ? 1 : 0;
-    const d = `M ${x1} ${y1} A 44 44 0 ${largeArc} 1 ${x2} ${y2}`;
+            const largeArc = angle > 180 ? 1 : 0;
+            const d = `M ${x1} ${y1} A 44 44 0 ${largeArc} 1 ${x2} ${y2}`;
 
-    return {
-      d,
-      color: item.color,
-      item,
-    };
-  });
+            return {
+              d,
+              color: item.color,
+              item,
+            };
+          })
+      : [];
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -51,20 +57,31 @@ export function CajaAnalyticsWidgets({
           {/* SVG Donut */}
           <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
             <svg viewBox="0 0 120 120" className="w-full h-full transform -rotate-90">
-              {donutSlices.map((slice, i) => (
-                <path
-                  key={i}
-                  d={slice.d}
+              {donutSlices.length === 0 ? (
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="44"
                   fill="none"
-                  stroke={slice.color}
+                  stroke="#1e293b"
                   strokeWidth="16"
-                  strokeLinecap="butt"
                 />
-              ))}
+              ) : (
+                donutSlices.map((slice, i) => (
+                  <path
+                    key={i}
+                    d={slice.d}
+                    fill="none"
+                    stroke={slice.color}
+                    strokeWidth="16"
+                    strokeLinecap="butt"
+                  />
+                ))
+              )}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-xs font-mono font-bold text-white">
-                100%
+                {totalMedios > 0 ? '100%' : '0%'}
               </span>
               <span className="text-[9px] uppercase font-semibold text-zinc-400">
                 INGRESOS

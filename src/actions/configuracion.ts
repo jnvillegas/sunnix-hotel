@@ -158,9 +158,10 @@ export async function saveConfiguracionAction(
         usuario_id: sesion.usuario.id,
         accion: 'ACTUALIZACION_CONFIGURACION_SISTEMA',
         tabla_afectada: 'configuracion_hotel',
-        registro_id: CONFIG_KEY,
+        registro_id: null,
         detalles: JSON.parse(
           JSON.stringify({
+            clave: CONFIG_KEY,
             esFeriadoHoy: merged.esFeriadoHoy,
             operador: sesion.usuario.nombre_completo,
             timestamp: new Date().toISOString(),

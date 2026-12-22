@@ -97,7 +97,9 @@ CREATE TABLE IF NOT EXISTS cajas_sesion (
   total_sistema_efectivo NUMERIC(10,2),
   diferencia_efectivo NUMERIC(10,2),
   estado estado_caja NOT NULL DEFAULT 'ABIERTA',
-  observaciones TEXT
+  observaciones TEXT,
+  pase_posta JSONB NOT NULL DEFAULT '[]'::jsonb,
+  turno TEXT CONSTRAINT cajas_sesion_turno_check CHECK (turno IS NULL OR turno IN ('MANANA', 'TARDE', 'NOCHE'))
 );
 
 -- Estadías (Ocupación)
@@ -115,7 +117,12 @@ CREATE TABLE IF NOT EXISTS estadias (
   monto_consumos NUMERIC(10,2) NOT NULL DEFAULT 0,
   monto_total NUMERIC(10,2) NOT NULL DEFAULT 0,
   estado estado_estadia NOT NULL DEFAULT 'ACTIVA',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  duracion_minutos INTEGER,
+  esquema_tarifa TEXT,
+  comprobante_emitido BOOLEAN NOT NULL DEFAULT false,
+  checkout_caja_sesion_id UUID REFERENCES cajas_sesion(id),
+  observaciones TEXT
 );
 
 -- Productos Bar / Room Service
@@ -161,34 +168,82 @@ CREATE TABLE IF NOT EXISTS logs_auditoria (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Configuración Operativa del Hotel
+CREATE TABLE IF NOT EXISTS configuracion_hotel (
+  clave TEXT PRIMARY KEY,
+  valor JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Índices Operativos
+CREATE INDEX IF NOT EXISTS idx_estadias_checkout_caja_sesion_id
+  ON estadias (checkout_caja_sesion_id);
+
+CREATE INDEX IF NOT EXISTS idx_estadias_caja_sesion_id
+  ON estadias (caja_sesion_id);
+
+CREATE INDEX IF NOT EXISTS idx_pagos_estadia_caja_sesion_id
+  ON pagos_estadia (caja_sesion_id);
+
 -- 4. REALTIME REPLICATION (Habilitar para Rack)
 ALTER PUBLICATION supabase_realtime ADD TABLE habitaciones;
 ALTER PUBLICATION supabase_realtime ADD TABLE estadias;
 
--- 5. SEMBRADO DE DATOS BASE (Categorías y Suites)
-INSERT INTO categorias_habitacion (id, nombre, tarifa_base_bloque, duracion_bloque_minutos)
+-- 5. SEMBRADO DE DATOS BASE (Categorías, Habitaciones y Kiosco - HM-4)
+INSERT INTO public.categorias_habitacion (id, nombre, tarifa_base_bloque, duracion_bloque_minutos)
 VALUES
-  ('c0000000-0000-0000-0000-000000000001', 'Standard', 12000, 120),
-  ('c0000000-0000-0000-0000-000000000002', 'Suite Especial', 16000, 120),
-  ('c0000000-0000-0000-0000-000000000003', 'Suite Jacuzzi VIP', 20000, 120),
-  ('c0000000-0000-0000-0000-000000000004', 'Presidencial Suite', 28000, 120)
+  ('c0000000-0000-0000-0000-000000000001', 'Estándar', 11000, 90),
+  ('c0000000-0000-0000-0000-000000000002', 'Temática', 12000, 90),
+  ('c0000000-0000-0000-0000-000000000003', 'Superior', 13500, 90),
+  ('c0000000-0000-0000-0000-000000000004', 'Zen', 16000, 90),
+  ('c0000000-0000-0000-0000-000000000005', 'Premium', 17500, 90)
 ON CONFLICT (nombre) DO NOTHING;
 
-INSERT INTO habitaciones (numero, categoria_id, estado)
-VALUES
-  ('101', 'c0000000-0000-0000-0000-000000000001', 'LIBRE'),
-  ('102', 'c0000000-0000-0000-0000-000000000001', 'OCUPADA'),
-  ('103', 'c0000000-0000-0000-0000-000000000002', 'POR_VENCER'),
-  ('104', 'c0000000-0000-0000-0000-000000000003', 'EN_COBRO'),
-  ('105', 'c0000000-0000-0000-0000-000000000001', 'LIMPIEZA'),
-  ('106', 'c0000000-0000-0000-0000-000000000001', 'LIBRE'),
-  ('107', 'c0000000-0000-0000-0000-000000000001', 'LIBRE'),
-  ('108', 'c0000000-0000-0000-0000-000000000003', 'LIBRE'),
-  ('201', 'c0000000-0000-0000-0000-000000000003', 'OCUPADA'),
-  ('202', 'c0000000-0000-0000-0000-000000000002', 'MANTENIMIENTO'),
-  ('203', 'c0000000-0000-0000-0000-000000000001', 'LIBRE'),
-  ('204', 'c0000000-0000-0000-0000-000000000003', 'LIBRE')
+INSERT INTO public.habitaciones (numero, categoria_id, estado)
+SELECT v.numero, c.id, v.estado::estado_habitacion
+FROM (
+  VALUES
+    ('11', 'Estándar', 'LIBRE'),
+    ('12', 'Estándar', 'LIBRE'),
+    ('14', 'Temática', 'LIBRE'),
+    ('15', 'Estándar', 'LIBRE'),
+    ('16', 'Temática', 'LIBRE'),
+    ('18', 'Superior', 'LIBRE'),
+    ('19', 'Superior', 'LIBRE'),
+    ('20', 'Superior', 'LIBRE'),
+    ('21', 'Zen', 'LIBRE'),
+    ('22', 'Zen', 'LIBRE'),
+    ('23', 'Zen', 'LIBRE'),
+    ('24', 'Temática', 'LIBRE'),
+    ('26', 'Premium', 'LIBRE'),
+    ('27', 'Premium', 'LIBRE'),
+    ('28', 'Premium', 'LIBRE')
+) AS v(numero, categoria, estado)
+JOIN public.categorias_habitacion c ON c.nombre = v.categoria
 ON CONFLICT (numero) DO NOTHING;
+
+INSERT INTO public.productos (nombre, categoria, precio, stock, activo)
+SELECT v.nombre, v.categoria::categoria_producto, v.precio, v.stock, true
+FROM (
+  VALUES
+    ('Gaseosa Lata', 'BEBIDA', 2000.00, 40),
+    ('Gaseosa Botella', 'BEBIDA', 3000.00, 30),
+    ('Agua Mineral', 'BEBIDA', 1000.00, 50),
+    ('Agua Saborizada', 'BEBIDA', 1500.00, 36),
+    ('Rockstar', 'BEBIDA', 2000.00, 24),
+    ('Monster', 'BEBIDA', 3500.00, 24),
+    ('Soda', 'BEBIDA', 1000.00, 30),
+    ('Speed', 'BEBIDA', 3500.00, 24),
+    ('Mentoplus', 'KIOSCO', 1500.00, 40),
+    ('Beldent', 'KIOSCO', 1500.00, 40),
+    ('Encendedor', 'KIOSCO', 1000.00, 25),
+    ('Sándwich', 'COCINA', 3500.00, 20),
+    ('Promo Sándwich + Gaseosa', 'COCINA', 5000.00, 20),
+    ('Preservativos', 'SEX_SHOP', 3000.00, 35)
+) AS v(nombre, categoria, precio, stock)
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.productos p WHERE p.nombre = v.nombre
+);
 
 -- 6. POLÍTICAS ROW LEVEL SECURITY (RLS)
 ALTER TABLE categorias_habitacion ENABLE ROW LEVEL SECURITY;
@@ -232,3 +287,25 @@ CREATE POLICY "Permitir operacion perfiles" ON perfiles FOR ALL USING (true);
 ALTER TABLE logs_auditoria ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Permitir operacion logs" ON logs_auditoria;
 CREATE POLICY "Permitir operacion logs" ON logs_auditoria FOR ALL USING (true);
+
+ALTER TABLE configuracion_hotel ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Permitir lectura configuracion_hotel" ON configuracion_hotel;
+CREATE POLICY "Permitir lectura configuracion_hotel"
+  ON configuracion_hotel
+  FOR SELECT
+  TO authenticated, anon
+  USING (true);
+DROP POLICY IF EXISTS "Permitir insercion configuracion_hotel" ON configuracion_hotel;
+CREATE POLICY "Permitir insercion configuracion_hotel"
+  ON configuracion_hotel
+  FOR INSERT
+  TO authenticated, anon
+  WITH CHECK (true);
+DROP POLICY IF EXISTS "Permitir actualizacion configuracion_hotel" ON configuracion_hotel;
+CREATE POLICY "Permitir actualizacion configuracion_hotel"
+  ON configuracion_hotel
+  FOR UPDATE
+  TO authenticated, anon
+  USING (true)
+  WITH CHECK (true);
+GRANT SELECT, INSERT, UPDATE ON TABLE configuracion_hotel TO authenticated, anon;

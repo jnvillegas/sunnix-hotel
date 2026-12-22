@@ -15,7 +15,7 @@ export function NuevaReservaModal({
   onClose,
   onConfirm,
 }: NuevaReservaModalProps) {
-  const [habitacionId, setHabitacionId] = useState('hab-102');
+  const [habitacionId, setHabitacionId] = useState('hab-14');
   const [huespedNombre, setHuespedNombre] = useState('');
   const [telefono, setTelefono] = useState('');
   const [patenteVehiculo, setPatenteVehiculo] = useState('');
@@ -96,13 +96,13 @@ export function NuevaReservaModal({
                 onChange={(e) => setHabitacionId(e.target.value)}
                 className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
               >
-                <option value="hab-101">101 - Estándar</option>
-                <option value="hab-102">102 - Suite con Jacuzzi</option>
-                <option value="hab-103">103 - Estándar</option>
-                <option value="hab-104">104 - Suite</option>
-                <option value="hab-106">106 - Premium</option>
-                <option value="hab-108">108 - Premium</option>
-                <option value="hab-110">110 - Suite</option>
+                <option value="hab-11">11 - Estándar</option>
+                <option value="hab-12">12 - Estándar</option>
+                <option value="hab-14">14 - Temática</option>
+                <option value="hab-18">18 - Superior</option>
+                <option value="hab-21">21 - Zen</option>
+                <option value="hab-26">26 - Premium</option>
+                <option value="hab-28">28 - Premium</option>
               </select>
             </div>
 

@@ -16,6 +16,7 @@ import Link from 'next/link';
 
 interface EstadoCajaPanelProps {
   turnoNombre: string;
+  cajaAbierta?: boolean;
   saldoInicial: number;
   totalIngresos: number;
   totalEgresos: number;
@@ -33,6 +34,7 @@ interface EstadoCajaPanelProps {
 
 export function EstadoCajaPanel({
   turnoNombre,
+  cajaAbierta = true,
   saldoInicial,
   totalIngresos,
   totalEgresos,
@@ -58,8 +60,14 @@ export function EstadoCajaPanel({
         <h3 className="text-sm font-bold text-white tracking-tight">
           Estado de caja – {turnoNombre}
         </h3>
-        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-          ↑ Abierta
+        <span
+          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+            cajaAbierta
+              ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+              : 'bg-slate-800 text-zinc-400 border-slate-700'
+          }`}
+        >
+          {cajaAbierta ? '↑ Abierta' : 'Cerrada'}
         </span>
       </div>
 

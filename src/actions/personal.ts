@@ -1,5 +1,7 @@
 'use server';
 
+import { createClient } from '@/lib/supabase/server';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
 import {
   WORK_SHIFTS,
   getShiftByName,
@@ -11,6 +13,8 @@ import type {
   PersonalKPIData,
   PersonalPorCargoItem,
   PersonalPorTurnoItem,
+  RolColaborador,
+  RolUsuario,
 } from '@/types';
 
 const SHIFT_COLORS: Record<WorkShiftId, string> = {
@@ -32,8 +36,23 @@ const AVATARS = {
   camila: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=300&q=80',
 };
 
-export async function getInformacionPersonalAction(): Promise<PersonalInfoData> {
-  const empleados: PersonalInfoItem[] = [
+const AVATAR_POOL = Object.values(AVATARS);
+
+function mapRolUsuarioToCargo(rol: RolUsuario | string): RolColaborador {
+  switch (rol) {
+    case 'ADMIN':
+    case 'SUPERVISOR':
+      return 'Encargada';
+    case 'MUCAMA':
+      return 'Mucama';
+    case 'RECEPCIONISTA':
+    default:
+      return 'Recepcionista';
+  }
+}
+
+function getDemoEmpleados(): PersonalInfoItem[] {
+  return [
     {
       id: 'emp-01',
       nombreCompleto: 'María López',
@@ -145,7 +164,9 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       activo: true,
     },
   ];
+}
 
+function buildPersonalInfoResponse(empleados: PersonalInfoItem[]): PersonalInfoData {
   const total = empleados.length;
   const encargadas = empleados.filter((e) => e.cargo === 'Encargada').length;
   const recepcionistas = empleados.filter((e) => e.cargo === 'Recepcionista').length;
@@ -158,23 +179,25 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
     mucamas,
   };
 
+  const toPct = (count: number) => (total > 0 ? Math.round((count / total) * 100) : 0);
+
   const personalPorCargo: PersonalPorCargoItem[] = [
     {
       cargo: 'Encargada',
       cantidad: encargadas,
-      porcentaje: Math.round((encargadas / total) * 100),
+      porcentaje: toPct(encargadas),
       color: '#2563eb',
     },
     {
       cargo: 'Recepcionista',
       cantidad: recepcionistas,
-      porcentaje: Math.round((recepcionistas / total) * 100),
+      porcentaje: toPct(recepcionistas),
       color: '#10b981',
     },
     {
       cargo: 'Mucama',
       cantidad: mucamas,
-      porcentaje: Math.round((mucamas / total) * 100),
+      porcentaje: toPct(mucamas),
       color: '#ec4899',
     },
   ];
@@ -192,4 +215,37 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
     personalPorCargo,
     personalPorTurno,
   };
+}
+
+export async function getInformacionPersonalAction(): Promise<PersonalInfoData> {
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from('perfiles')
+        .select('id, nombre_completo, rol, activo, created_at')
+        .order('nombre_completo', { ascending: true });
+
+      if (!error && data && data.length > 0) {
+        const defaultShift = getShiftByName('Mañana');
+        const empleados: PersonalInfoItem[] = data.map((row, idx) => ({
+          id: row.id,
+          nombreCompleto: row.nombre_completo,
+          avatarUrl: AVATAR_POOL[idx % AVATAR_POOL.length],
+          dni: '—',
+          telefono: '—',
+          cargo: mapRolUsuarioToCargo(row.rol),
+          turno: defaultShift.nombre,
+          horarioProgramado: defaultShift.horario,
+          activo: row.activo !== false,
+        }));
+
+        return buildPersonalInfoResponse(empleados);
+      }
+    } catch {
+      // Fall back to offline demo staff list
+    }
+  }
+
+  return buildPersonalInfoResponse(getDemoEmpleados());
 }

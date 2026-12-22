@@ -115,33 +115,38 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
         </div>
 
         <div className="pt-6 grid grid-cols-3 gap-4 text-center items-end h-40">
-          {ingresosPorTurno.map((t) => {
-            const maxMonto = 3500000;
-            const barHeightPct = Math.round((t.monto / maxMonto) * 100);
-
-            return (
-              <div key={t.turnoNombre} className="flex flex-col items-center justify-end h-full">
-                <span className="text-xs font-bold font-mono text-white mb-2">
-                  $ {(t.monto / 1000000).toFixed(3).replace('.', '.')}
-                </span>
-                <div className="w-full max-w-[64px] bg-slate-800 rounded-xl overflow-hidden h-28 flex items-end">
-                  <div
-                    className="w-full rounded-xl transition-all duration-500"
-                    style={{
-                      height: `${barHeightPct}%`,
-                      backgroundColor: t.color,
-                    }}
-                  />
-                </div>
-                <span className="text-xs font-bold text-white mt-2 block">
-                  {t.turnoNombre}
-                </span>
-                <span className="text-[10px] text-zinc-500 font-mono block">
-                  {t.horario}
-                </span>
-              </div>
+          {(() => {
+            const maxMonto = Math.max(
+              ...ingresosPorTurno.map((item) => item.monto),
+              1
             );
-          })}
+            return ingresosPorTurno.map((t) => {
+              const barHeightPct = Math.round((t.monto / maxMonto) * 100);
+
+              return (
+                <div key={t.turnoNombre} className="flex flex-col items-center justify-end h-full">
+                  <span className="text-xs font-bold font-mono text-white mb-2">
+                    $ {t.monto.toLocaleString('es-AR')}
+                  </span>
+                  <div className="w-full max-w-[64px] bg-slate-800 rounded-xl overflow-hidden h-28 flex items-end">
+                    <div
+                      className="w-full rounded-xl transition-all duration-500"
+                      style={{
+                        height: `${barHeightPct}%`,
+                        backgroundColor: t.color,
+                      }}
+                    />
+                  </div>
+                  <span className="text-xs font-bold text-white mt-2 block">
+                    {t.turnoNombre}
+                  </span>
+                  <span className="text-[10px] text-zinc-500 font-mono block">
+                    {t.horario}
+                  </span>
+                </div>
+              );
+            });
+          })()}
         </div>
       </div>
 
@@ -161,16 +166,33 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
           <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
             <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
               <circle cx="50" cy="50" r="38" fill="none" stroke="#1e293b" strokeWidth="14" />
-              {/* Segments */}
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#2563eb" strokeWidth="14" strokeDasharray="162 238" strokeDashoffset="0" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" strokeWidth="14" strokeDasharray="43 238" strokeDashoffset="-162" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#8b5cf6" strokeWidth="14" strokeDasharray="19 238" strokeDashoffset="-205" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#ec4899" strokeWidth="14" strokeDasharray="10 238" strokeDashoffset="-224" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#f59e0b" strokeWidth="14" strokeDasharray="5 238" strokeDashoffset="-234" />
+              {/* Dynamic Segments */}
+              {(() => {
+                const circumference = 2 * Math.PI * 38;
+                let offset = 0;
+                return ingresosPorConcepto.map((item) => {
+                  const segmentLength = (item.porcentaje / 100) * circumference;
+                  const currentOffset = offset;
+                  offset += segmentLength;
+                  return (
+                    <circle
+                      key={item.concepto}
+                      cx="50"
+                      cy="50"
+                      r="38"
+                      fill="none"
+                      stroke={item.color}
+                      strokeWidth="14"
+                      strokeDasharray={`${segmentLength} ${circumference}`}
+                      strokeDashoffset={-currentOffset}
+                    />
+                  );
+                });
+              })()}
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
               <span className="text-xs font-bold font-mono text-white leading-tight">
-                $ 8.450.000
+                $ {data.kpis.ingresos.valor.toLocaleString('es-AR')}
               </span>
               <span className="text-[10px] text-zinc-500 uppercase">Total</span>
             </div>

@@ -4,6 +4,7 @@ export interface TarifaInput {
   fechaIngreso: Date;
   fechaSalida: Date;
   tarifaConfig: TarifaConfig;
+  duracionMinutos?: number;
   esPernocte: boolean;
   personasAdicionales: number;
 }
@@ -26,20 +27,20 @@ export interface CalculoEstadiaResult {
  * - Una vez superada la tolerancia (por 1 solo segundo), se computa el bloque extra completo.
  */
 export function calculateStay(input: TarifaInput): CalculoEstadiaResult {
-  const { fechaIngreso, fechaSalida, tarifaConfig, esPernocte, personasAdicionales } = input;
+  const { fechaIngreso, fechaSalida, tarifaConfig, duracionMinutos, esPernocte, personasAdicionales } = input;
 
   const msIngreso = fechaIngreso.getTime();
   const msSalida = Math.max(msIngreso, fechaSalida.getTime());
   const minutosTotales = Math.floor((msSalida - msIngreso) / (1000 * 60));
 
   const personasExtra = Math.max(0, personasAdicionales || 0);
-  const minutosGracia = tarifaConfig.tolerancia_minutos || 15;
+  const minutosGracia = tarifaConfig.minutos_tolerancia || 15;
 
   // 1. Modalidad Pernocte
   if (esPernocte) {
     const montoBase = tarifaConfig.precio_pernocte;
-    const duracionPernocteMinutos = tarifaConfig.duracion_turno_minutos > 360
-      ? tarifaConfig.duracion_turno_minutos
+    const duracionPernocteMinutos = duracionMinutos && duracionMinutos > 360
+      ? duracionMinutos
       : 720; // 12 horas por defecto si no especifica horario fijo
 
     const tiempoPermitido = duracionPernocteMinutos + minutosGracia;
@@ -71,7 +72,7 @@ export function calculateStay(input: TarifaInput): CalculoEstadiaResult {
 
   // 2. Modalidad Turno Base Normal
   const montoBase = tarifaConfig.precio_turno_base;
-  const duracionBase = tarifaConfig.duracion_turno_minutos || 120; // 2 horas base
+  const duracionBase = duracionMinutos || 120; // 2 horas base
   const tiempoConTolerancia = duracionBase + minutosGracia;
 
   let minutosExcedidos = 0;

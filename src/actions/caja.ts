@@ -3,6 +3,8 @@
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { getCurrentShift } from '@/lib/shifts/workShifts';
+import { toUuidOrNull } from '@/lib/utils/uuid';
 import { getHabitacionesRack } from './rack';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -61,7 +63,7 @@ const memoryCajas: CierreCajaAuditoriaRow[] = [
     cajero_nombre: 'Martina Gomez',
     monto_inicial: 20000,
     monto_declarado_efectivo: 45000,
-    monto_sistema_efectivo: 45000,
+    total_sistema_efectivo: 45000,
     diferencia_efectivo: 0,
     estado: 'CERRADA',
     fecha_apertura: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
@@ -75,7 +77,7 @@ const memoryCajas: CierreCajaAuditoriaRow[] = [
     cajero_nombre: 'Esteban Quito',
     monto_inicial: 25000,
     monto_declarado_efectivo: 80000,
-    monto_sistema_efectivo: 82000,
+    total_sistema_efectivo: 82000,
     diferencia_efectivo: -2000,
     estado: 'CERRADA',
     fecha_apertura: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
@@ -89,7 +91,7 @@ const memoryCajas: CierreCajaAuditoriaRow[] = [
     cajero_nombre: 'Lucia Ferreyra',
     monto_inicial: 25000,
     monto_declarado_efectivo: 61500,
-    monto_sistema_efectivo: 60000,
+    total_sistema_efectivo: 60000,
     diferencia_efectivo: 1500,
     estado: 'CERRADA',
     fecha_apertura: new Date(Date.now() - 14 * 3600 * 1000).toISOString(),
@@ -104,14 +106,14 @@ let demoCajaActiva: CajaSesion | null = {
   usuario_id: 'demo-operador',
   monto_inicial: 25000,
   monto_declarado_efectivo: null,
-  monto_sistema_efectivo: null,
+  total_sistema_efectivo: null,
   diferencia_efectivo: null,
   estado: 'ABIERTA',
   fecha_apertura: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
   fecha_cierre: null,
   observaciones: 'Turno Command Center Demo',
-  created_at: new Date().toISOString(),
-  updated_at: new Date().toISOString(),
+  pase_posta: [],
+  turno: null,
 };
 
 const memoryLogs: LogAuditoria[] = [
@@ -150,7 +152,7 @@ const memoryLogs: LogAuditoria[] = [
     usuario_id: 'demo-operador',
     accion: 'ANULACION_CONSUMO_BAR',
     tabla_afectada: 'consumos_estadia',
-    registro_id: 'c-demo-102',
+    registro_id: 'c-demo-12',
     detalles: {
       producto: 'Gaseosa Lata',
       cantidad: 1,
@@ -378,6 +380,8 @@ export async function abrirCajaAction(formData: FormData): Promise<CajaActionRes
   }
 
   const userId = user?.id || 'demo-operador';
+  const turnoActual = getCurrentShift().id;
+  const fechaAperturaIso = new Date().toISOString();
 
   try {
     const { data: cajaExistente } = await supabase
@@ -391,13 +395,22 @@ export async function abrirCajaAction(formData: FormData): Promise<CajaActionRes
       redirect('/dashboard');
     }
 
-    await supabase.from('cajas_sesion').insert({
+    const baseInsert = {
       usuario_id: userId,
       monto_inicial,
-      estado: 'ABIERTA',
-      fecha_apertura: new Date().toISOString(),
+      estado: 'ABIERTA' as const,
+      fecha_apertura: fechaAperturaIso,
       observaciones,
+    };
+
+    const { error: insertErr } = await supabase.from('cajas_sesion').insert({
+      ...baseInsert,
+      turno: turnoActual,
     });
+
+    if (insertErr && isMissingColumnError(insertErr)) {
+      await supabase.from('cajas_sesion').insert(baseInsert);
+    }
   } catch (err) {
     console.warn('Apertura de caja en modo offline/fallback:', err);
   }
@@ -407,14 +420,14 @@ export async function abrirCajaAction(formData: FormData): Promise<CajaActionRes
     usuario_id: userId,
     monto_inicial,
     monto_declarado_efectivo: null,
-    monto_sistema_efectivo: null,
+    total_sistema_efectivo: null,
     diferencia_efectivo: null,
     estado: 'ABIERTA',
-    fecha_apertura: new Date().toISOString(),
+    fecha_apertura: fechaAperturaIso,
     fecha_cierre: null,
     observaciones: observaciones || 'Apertura de turno',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+    pase_posta: [],
+    turno: turnoActual,
   };
 
   redirect('/dashboard');
@@ -441,9 +454,10 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
 
   const fechaCierreIso = new Date().toISOString();
   let montoSistemaEfectivo = 0;
+  let totalSistemaTarjetas = 0;
   let montoInicialSesion = 25000;
 
-  // Snapshot del lado servidor de habitaciones ocupadas (Pase de Posta)
+  // Server-side snapshot of currently occupied rooms (Shift Handover / Pase de Posta)
   const pasePosta = await buildPasePostaSnapshot();
 
   try {
@@ -461,22 +475,27 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
 
     const { data: pagosData } = await supabase
       .from('pagos_estadia')
-      .select('monto, metodo_pago')
-      .eq('caja_sesion_id', cajaSesionId)
-      .eq('metodo_pago', 'EFECTIVO');
+      .select('monto, metodo')
+      .eq('caja_sesion_id', cajaSesionId);
 
     const totalCobrosEfectivo = (pagosData || []).reduce(
-      (sum, p) => sum + (Number(p.monto) || 0),
+      (sum, p) => (p.metodo === 'EFECTIVO' ? sum + (Number(p.monto) || 0) : sum),
+      0
+    );
+
+    totalSistemaTarjetas = (pagosData || []).reduce(
+      (sum, p) => (p.metodo !== 'EFECTIVO' ? sum + (Number(p.monto) || 0) : sum),
       0
     );
 
     montoSistemaEfectivo = montoInicialSesion + totalCobrosEfectivo;
     const diferenciaEfectivo = montoDeclaradoEfectivo - montoSistemaEfectivo;
+    const diferenciaTarjetas = totalVouchersTarjetas - totalSistemaTarjetas;
 
-    // 5. Actualizar caja a estado CERRADA (resiliente si pase_posta aún no existe en BD)
+    // 5. Update cash register session to CERRADA (resilient if pase_posta column does not exist yet)
     const baseUpdate = {
       monto_declarado_efectivo: montoDeclaradoEfectivo,
-      monto_sistema_efectivo: montoSistemaEfectivo,
+      total_sistema_efectivo: montoSistemaEfectivo,
       diferencia_efectivo: diferenciaEfectivo,
       estado: 'CERRADA' as const,
       fecha_cierre: fechaCierreIso,
@@ -495,14 +514,16 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       await supabase.from('cajas_sesion').update(baseUpdate).eq('id', cajaSesionId);
     }
 
-    // 6. Asentar log de auditoría inalterable del cierre incluyendo Pase de Posta
+    // 6. Record immutable closing audit log including cash, card vouchers, and Shift Handover
     const auditDetails: Json = {
       caja_sesion_id: cajaSesionId,
       billetes_desglose: billetes as unknown as Json,
       total_declarado_efectivo: montoDeclaradoEfectivo,
       total_sistema_efectivo: montoSistemaEfectivo,
       diferencia_efectivo: diferenciaEfectivo,
+      total_sistema_tarjetas: totalSistemaTarjetas,
       total_vouchers_tarjetas: totalVouchersTarjetas,
+      diferencia_tarjetas: diferenciaTarjetas,
       total_vouchers_qr: totalVouchersQR,
       observaciones: observaciones || null,
       cajero: sesion?.usuario.nombre_completo || 'Operador',
@@ -514,7 +535,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       usuario_id: sesion?.usuario.id || null,
       accion: 'CIERRE_CAJA_ARQUEO_CIEGO',
       tabla_afectada: 'cajas_sesion',
-      registro_id: cajaSesionId,
+      registro_id: toUuidOrNull(cajaSesionId),
       detalles: auditDetails,
     });
 
@@ -523,12 +544,13 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
         usuario_id: sesion?.usuario.id || null,
         accion: 'DISCREPANCIA_ARQUEO_CAJA',
         tabla_afectada: 'cajas_sesion',
-        registro_id: cajaSesionId,
+        registro_id: toUuidOrNull(cajaSesionId),
         detalles: {
+          caja_sesion_id: cajaSesionId,
           diferencia_efectivo: diferenciaEfectivo,
           tipo: diferenciaEfectivo < 0 ? 'FALTANTE' : 'SOBRANTE',
           monto_declarado_efectivo: montoDeclaradoEfectivo,
-          monto_sistema_efectivo: montoSistemaEfectivo,
+          total_sistema_efectivo: montoSistemaEfectivo,
           cajero: sesion?.usuario.nombre_completo || 'Operador',
         } as unknown as Json,
       });
@@ -541,7 +563,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       cajero_nombre: sesion?.usuario.nombre_completo || 'Javier Nicolas (Tech Lead)',
       monto_inicial: montoInicialSesion,
       monto_declarado_efectivo: montoDeclaradoEfectivo,
-      monto_sistema_efectivo: montoSistemaEfectivo,
+      total_sistema_efectivo: montoSistemaEfectivo,
       diferencia_efectivo: diferenciaEfectivo,
       estado: 'CERRADA',
       fecha_apertura: demoCajaActiva?.fecha_apertura || new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
@@ -572,7 +594,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
           diferencia_efectivo: diferenciaEfectivo,
           tipo: diferenciaEfectivo < 0 ? 'FALTANTE' : 'SOBRANTE',
           monto_declarado_efectivo: montoDeclaradoEfectivo,
-          monto_sistema_efectivo: montoSistemaEfectivo,
+          total_sistema_efectivo: montoSistemaEfectivo,
           cajero: sesion?.usuario.nombre_completo || 'Operador',
         } as unknown as Json,
         created_at: fechaCierreIso,
@@ -591,6 +613,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
     }
 
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/caja');
     revalidatePath('/dashboard/auditoria');
     revalidatePath('/caja/cierre');
     revalidatePath('/caja/apertura');
@@ -601,10 +624,13 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       montoDeclaradoEfectivo,
       montoSistemaEfectivo,
       diferenciaEfectivo,
+      totalSistemaTarjetas,
+      diferenciaTarjetas,
     };
   } catch (err) {
     console.error('Error al cerrar caja ciega:', err);
     const diferenciaEfectivo = montoDeclaradoEfectivo - montoSistemaEfectivo;
+    const diferenciaTarjetas = totalVouchersTarjetas - totalSistemaTarjetas;
 
     memoryCajas.unshift({
       id: cajaSesionId,
@@ -612,7 +638,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       cajero_nombre: sesion?.usuario.nombre_completo || 'Operador',
       monto_inicial: montoInicialSesion,
       monto_declarado_efectivo: montoDeclaradoEfectivo,
-      monto_sistema_efectivo: montoSistemaEfectivo,
+      total_sistema_efectivo: montoSistemaEfectivo,
       diferencia_efectivo: diferenciaEfectivo,
       estado: 'CERRADA',
       fecha_apertura: demoCajaActiva?.fecha_apertura || new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
@@ -626,6 +652,7 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
     demoCajaActiva = null;
 
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/caja');
     revalidatePath('/caja/apertura');
     return {
       success: true,
@@ -633,6 +660,8 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       montoDeclaradoEfectivo,
       montoSistemaEfectivo,
       diferenciaEfectivo,
+      totalSistemaTarjetas,
+      diferenciaTarjetas,
     };
   }
 }
@@ -653,7 +682,7 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
       usuario_id: string;
       monto_inicial: number;
       monto_declarado_efectivo: number | null;
-      monto_sistema_efectivo: number | null;
+      total_sistema_efectivo: number | null;
       diferencia_efectivo: number | null;
       estado: 'ABIERTA' | 'CERRADA';
       fecha_apertura: string;
@@ -670,7 +699,7 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
         usuario_id,
         monto_inicial,
         monto_declarado_efectivo,
-        monto_sistema_efectivo,
+        total_sistema_efectivo,
         diferencia_efectivo,
         estado,
         fecha_apertura,
@@ -691,7 +720,7 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
           usuario_id,
           monto_inicial,
           monto_declarado_efectivo,
-          monto_sistema_efectivo,
+          total_sistema_efectivo,
           diferencia_efectivo,
           estado,
           fecha_apertura,
@@ -719,7 +748,7 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
         cajero_nombre: perfilObj?.nombre_completo || 'Operador',
         monto_inicial: item.monto_inicial,
         monto_declarado_efectivo: item.monto_declarado_efectivo,
-        monto_sistema_efectivo: item.monto_sistema_efectivo,
+        total_sistema_efectivo: item.total_sistema_efectivo,
         diferencia_efectivo: item.diferencia_efectivo,
         estado: item.estado,
         fecha_apertura: item.fecha_apertura,

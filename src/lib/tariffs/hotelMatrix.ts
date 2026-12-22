@@ -1,4 +1,5 @@
 import type { EsquemaTarifa, MatrizTarifaCategoria } from '@/types';
+import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 
 export const TRAMOS_L_J = [90, 180, 270, 360, 450, 540] as const;
 export const TRAMOS_V_D_F = [60, 90, 120, 180, 240, 300, 360] as const;
@@ -125,10 +126,16 @@ export function formatDuracionMinutos(minutos: number): string {
 
 export function detectEsquemaHoy(esFeriadoHoy: boolean, date: Date = new Date()): EsquemaTarifa {
   if (esFeriadoHoy) return 'V_D_F';
-  const day = date.getDay(); // 0 = Domingo, 5 = Viernes, 6 = Sábado
-  if (day === 0 || day === 5 || day === 6) {
+
+  const weekday = new Intl.DateTimeFormat('en-US', {
+    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+    weekday: 'short',
+  }).format(date);
+
+  if (weekday === 'Fri' || weekday === 'Sat' || weekday === 'Sun') {
     return 'V_D_F';
   }
+
   return 'L_J';
 }
 
@@ -166,4 +173,184 @@ export function findTarifaCategoria(
   }
 
   return list[0];
+}
+
+export interface TramoDisponibleOption {
+  minutos: number;
+  etiqueta: string;
+  precio: number;
+}
+
+export interface MatrixCheckoutPricingInput {
+  categoriaNombre: string;
+  esquema: EsquemaTarifa;
+  matriz?: MatrizTarifaCategoria[];
+  duracionContratadaMin: number;
+  minutosTranscurridos: number;
+  toleranciaMinutos?: number;
+  precioContratadoFallback?: number;
+}
+
+export interface MatrixCheckoutPricingResult {
+  esquema: EsquemaTarifa;
+  categoriaTarifa: string;
+  toleranciaMinutos: number;
+  minutosTranscurridos: number;
+  tramoContratadoMin: number;
+  tramoAplicadoMin: number;
+  precioContratado: number;
+  precioAplicado: number;
+  recargoExcedente: number;
+  excedioTolerancia: boolean;
+  minutosExcedidos: number;
+  excedeTramoMaximo: boolean;
+  etiquetaTramoContratado: string;
+  etiquetaTramoAplicado: string;
+  tramosDisponibles: TramoDisponibleOption[];
+}
+
+/**
+ * Pure, deterministic matrix-based checkout pricing calculation.
+ *
+ * Rules:
+ * - If elapsed minutes <= contracted slot + tolerance: no surcharge; applied slot equals contracted slot.
+ * - If elapsed minutes > contracted slot + tolerance:
+ *   - Compute effective minutes = elapsed minutes - tolerance.
+ *   - If effective minutes <= max slot: step up to the smallest slot in the scheme >= effective minutes
+ *     (and strictly > contracted slot).
+ *   - If effective minutes > max slot: compute full max-slot cycles plus the smallest slot covering
+ *     any remaining minutes, using only prices from the same category/scheme matrix.
+ */
+export function calculateMatrixCheckoutPricing(
+  input: MatrixCheckoutPricingInput
+): MatrixCheckoutPricingResult {
+  const {
+    categoriaNombre,
+    esquema,
+    matriz,
+    duracionContratadaMin,
+    minutosTranscurridos,
+    toleranciaMinutos,
+    precioContratadoFallback,
+  } = input;
+
+  const tramos: readonly number[] = esquema === 'V_D_F' ? TRAMOS_V_D_F : TRAMOS_L_J;
+  const tarifaCategoria = findTarifaCategoria(matriz, categoriaNombre);
+  const preciosMapa =
+    esquema === 'V_D_F' ? tarifaCategoria.preciosVDF : tarifaCategoria.preciosLJ;
+  const maxTramo = tramos[tramos.length - 1];
+
+  const tolerancia =
+    typeof toleranciaMinutos === 'number' && Number.isFinite(toleranciaMinutos) && toleranciaMinutos >= 0
+      ? Math.floor(toleranciaMinutos)
+      : 15;
+
+  const transcurridos = Math.max(0, Math.floor(minutosTranscurridos));
+  const tramoContratadoMin =
+    Number.isFinite(duracionContratadaMin) && duracionContratadaMin > 0
+      ? Math.floor(duracionContratadaMin)
+      : tramos[0];
+
+  const tramosDisponibles: TramoDisponibleOption[] = tramos.map((min) => ({
+    minutos: min,
+    etiqueta: formatDuracionMinutos(min),
+    precio: preciosMapa[min] ?? 0,
+  }));
+
+  const precioMatrizContratado = preciosMapa[tramoContratadoMin];
+  const precioContratado =
+    typeof precioMatrizContratado === 'number' && precioMatrizContratado > 0
+      ? precioMatrizContratado
+      : typeof precioContratadoFallback === 'number' && precioContratadoFallback > 0
+      ? precioContratadoFallback
+      : preciosMapa[tramos[0]] ?? Object.values(preciosMapa)[0] ?? 0;
+
+  const etiquetaTramoContratado = formatDuracionMinutos(tramoContratadoMin);
+  const limiteConTolerancia = tramoContratadoMin + tolerancia;
+  const excedioTolerancia = transcurridos > limiteConTolerancia;
+  const minutosExcedidos = excedioTolerancia ? transcurridos - tramoContratadoMin : 0;
+
+  if (!excedioTolerancia) {
+    return {
+      esquema,
+      categoriaTarifa: tarifaCategoria.categoria,
+      toleranciaMinutos: tolerancia,
+      minutosTranscurridos: transcurridos,
+      tramoContratadoMin,
+      tramoAplicadoMin: tramoContratadoMin,
+      precioContratado,
+      precioAplicado: precioContratado,
+      recargoExcedente: 0,
+      excedioTolerancia: false,
+      minutosExcedidos: 0,
+      excedeTramoMaximo: false,
+      etiquetaTramoContratado,
+      etiquetaTramoAplicado: etiquetaTramoContratado,
+      tramosDisponibles,
+    };
+  }
+
+  const minutosEfectivos = transcurridos - tolerancia;
+  const nextSlot =
+    minutosEfectivos <= maxTramo
+      ? tramos.find((t) => t >= minutosEfectivos && t > tramoContratadoMin)
+      : undefined;
+
+  if (nextSlot !== undefined) {
+    const precioAplicado = preciosMapa[nextSlot] ?? precioContratado;
+    return {
+      esquema,
+      categoriaTarifa: tarifaCategoria.categoria,
+      toleranciaMinutos: tolerancia,
+      minutosTranscurridos: transcurridos,
+      tramoContratadoMin,
+      tramoAplicadoMin: nextSlot,
+      precioContratado,
+      precioAplicado,
+      recargoExcedente: Math.max(0, precioAplicado - precioContratado),
+      excedioTolerancia: true,
+      minutosExcedidos,
+      excedeTramoMaximo: false,
+      etiquetaTramoContratado,
+      etiquetaTramoAplicado: formatDuracionMinutos(nextSlot),
+      tramosDisponibles,
+    };
+  }
+
+  const ciclosCompletos = Math.max(1, Math.floor(minutosEfectivos / maxTramo));
+  const restoMinutos = minutosEfectivos % maxTramo;
+  const precioMaxTramo = preciosMapa[maxTramo] ?? precioContratado;
+
+  let tramoRestoMin = 0;
+  let precioResto = 0;
+  if (restoMinutos > 0) {
+    const slotResto = tramos.find((t) => t >= restoMinutos) ?? maxTramo;
+    tramoRestoMin = slotResto;
+    precioResto = preciosMapa[slotResto] ?? precioMaxTramo;
+  }
+
+  const tramoAplicadoMin = ciclosCompletos * maxTramo + tramoRestoMin;
+  const precioAplicado = ciclosCompletos * precioMaxTramo + precioResto;
+  const etiquetaTramoAplicado =
+    restoMinutos > 0
+      ? `${ciclosCompletos}× ${formatDuracionMinutos(maxTramo)} + ${formatDuracionMinutos(tramoRestoMin)}`
+      : `${ciclosCompletos}× ${formatDuracionMinutos(maxTramo)}`;
+
+  return {
+    esquema,
+    categoriaTarifa: tarifaCategoria.categoria,
+    toleranciaMinutos: tolerancia,
+    minutosTranscurridos: transcurridos,
+    tramoContratadoMin,
+    tramoAplicadoMin,
+    precioContratado,
+    precioAplicado,
+    recargoExcedente: Math.max(0, precioAplicado - precioContratado),
+    excedioTolerancia: true,
+    minutosExcedidos,
+    excedeTramoMaximo: true,
+    etiquetaTramoContratado,
+    etiquetaTramoAplicado,
+    tramosDisponibles,
+  };
 }

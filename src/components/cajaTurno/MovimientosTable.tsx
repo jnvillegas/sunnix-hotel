@@ -21,6 +21,7 @@ interface MovimientosTableProps {
   responsableNombre: string;
   observaciones: string;
   turnoNombre: string;
+  cajaAbierta?: boolean;
   onOpenIngresoModal: () => void;
   onOpenEgresoModal: () => void;
 }
@@ -31,6 +32,7 @@ export function MovimientosTable({
   responsableNombre,
   observaciones,
   turnoNombre,
+  cajaAbierta = true,
   onOpenIngresoModal,
   onOpenEgresoModal,
 }: MovimientosTableProps) {
@@ -42,9 +44,15 @@ export function MovimientosTable({
           <h3 className="text-base font-bold text-white tracking-tight">
             Detalle del {turnoNombre.toLowerCase()}
           </h3>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border flex items-center gap-1 ${
+              cajaAbierta
+                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                : 'bg-slate-800 text-zinc-400 border-slate-700'
+            }`}
+          >
             <ArrowDownLeft className="w-3 h-3" />
-            <span>Caja abierta</span>
+            <span>{cajaAbierta ? 'Caja abierta' : 'Caja cerrada'}</span>
           </span>
         </div>
 
@@ -113,7 +121,17 @@ export function MovimientosTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#1e293b]">
-            {movimientos.map((mov) => {
+            {movimientos.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={8}
+                  className="py-8 px-4 text-center text-xs text-zinc-400"
+                >
+                  No hay movimientos registrados en este turno.
+                </td>
+              </tr>
+            ) : (
+              movimientos.map((mov) => {
               const isIngreso = mov.tipo === 'INGRESO';
 
               return (
@@ -188,7 +206,8 @@ export function MovimientosTable({
                   </td>
                 </tr>
               );
-            })}
+            })
+            )}
           </tbody>
         </table>
       </div>

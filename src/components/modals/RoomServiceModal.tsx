@@ -90,7 +90,7 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
     setCart((prev) => {
       const existing = prev.find((item) => item.producto.id === prod.id);
       if (existing) {
-        if (existing.cantidad >= prod.stock_actual) {
+        if (existing.cantidad >= prod.stock) {
           setError(`No hay más stock disponible para ${prod.nombre}.`);
           return prev;
         }
@@ -109,7 +109,7 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
         .map((item) => {
           if (item.producto.id === prodId) {
             const nextCant = item.cantidad + delta;
-            if (nextCant > item.producto.stock_actual) {
+            if (nextCant > item.producto.stock) {
               setError(`Stock máximo alcanzado para ${item.producto.nombre}.`);
               return item;
             }
@@ -310,9 +310,9 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
                   <button
                     key={prod.id}
                     onClick={() => addToCart(prod)}
-                    disabled={prod.stock_actual <= 0}
+                    disabled={prod.stock <= 0}
                     className={`p-3 rounded-lg border text-left flex flex-col justify-between transition-all select-none cursor-pointer ${
-                      prod.stock_actual > 0
+                      prod.stock > 0
                         ? 'bg-[#16161d] border-zinc-800 hover:border-amber-500/50 hover:bg-[#1a1a24] active:scale-[0.98]'
                         : 'bg-zinc-900/40 border-zinc-900 opacity-40 cursor-not-allowed'
                     }`}
@@ -322,10 +322,10 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
                         <span className="uppercase">{prod.categoria}</span>
                         <span
                           className={
-                            prod.stock_actual <= 5 ? 'text-red-400 font-bold' : 'text-zinc-400'
+                            prod.stock <= 5 ? 'text-red-400 font-bold' : 'text-zinc-400'
                           }
                         >
-                          Stock: {prod.stock_actual}
+                          Stock: {prod.stock}
                         </span>
                       </div>
                       <p className="text-xs font-bold text-white leading-snug line-clamp-2">

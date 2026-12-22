@@ -37,7 +37,7 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
 
   const handleFieldChange = (
     id: string,
-    field: 'nombre' | 'categoria' | 'precio' | 'stock_actual',
+    field: 'nombre' | 'categoria' | 'precio' | 'stock',
     value: string | number
   ) => {
     setProductos((prev) =>
@@ -53,7 +53,7 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
         nombre: prod.nombre,
         categoria: prod.categoria,
         precio: prod.precio,
-        stock_actual: prod.stock_actual,
+        stock: prod.stock,
         activo: prod.activo,
       });
 
@@ -97,7 +97,7 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
         nombre: nuevoNombre.trim(),
         categoria: nuevaCategoria,
         precio: nuevoPrecio,
-        stock_actual: nuevoStock,
+        stock: nuevoStock,
         activo: true,
       });
 
@@ -287,9 +287,9 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                     <input
                       type="number"
                       min="0"
-                      value={prod.stock_actual}
+                      value={prod.stock}
                       onChange={(e) =>
-                        handleFieldChange(prod.id, 'stock_actual', Number(e.target.value) || 0)
+                        handleFieldChange(prod.id, 'stock', Number(e.target.value) || 0)
                       }
                       className="w-20 bg-[#080d1d] border border-[#1e293b] rounded-lg px-2 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-blue-500"
                     />

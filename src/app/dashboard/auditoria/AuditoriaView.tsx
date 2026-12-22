@@ -267,8 +267,8 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap font-medium text-zinc-300">
-                        {caja.monto_sistema_efectivo !== null
-                          ? `$${caja.monto_sistema_efectivo.toLocaleString('es-AR')}`
+                        {caja.total_sistema_efectivo !== null
+                          ? `$${caja.total_sistema_efectivo.toLocaleString('es-AR')}`
                           : '--'}
                       </td>
 

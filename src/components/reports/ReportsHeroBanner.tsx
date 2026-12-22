@@ -1,20 +1,31 @@
 'use client';
 
 import React from 'react';
-import { Search, Calendar, ChevronDown, Download } from 'lucide-react';
+import { Search, Calendar, Download, Loader2 } from 'lucide-react';
+import type { ReporteFiltroInput } from '@/types';
 import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
 
+type TurnoFiltroValue = NonNullable<ReporteFiltroInput['turno']>;
+
 interface ReportsHeroBannerProps {
-  fechaRango: string;
+  fechaDesde: string;
+  fechaHasta: string;
+  onFechaDesdeChange: (val: string) => void;
+  onFechaHastaChange: (val: string) => void;
+  isLoading?: boolean;
   onExport: () => void;
   searchQuery: string;
   onSearchChange: (val: string) => void;
-  turnoFiltro: string;
-  onTurnoChange: (val: string) => void;
+  turnoFiltro: TurnoFiltroValue;
+  onTurnoChange: (val: TurnoFiltroValue) => void;
 }
 
 export function ReportsHeroBanner({
-  fechaRango,
+  fechaDesde,
+  fechaHasta,
+  onFechaDesdeChange,
+  onFechaHastaChange,
+  isLoading = false,
   onExport,
   searchQuery,
   onSearchChange,
@@ -48,18 +59,34 @@ export function ReportsHeroBanner({
 
         {/* Date Picker, Turn Selector & Export Button */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Date Picker */}
+          {/* Date Range Picker */}
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131d3d] border border-[#202f5c] text-xs font-mono text-zinc-200">
-            <Calendar className="w-3.5 h-3.5 text-blue-400" />
-            <span>{fechaRango}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+            <Calendar className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <input
+              type="date"
+              aria-label="Fecha desde"
+              value={fechaDesde}
+              onChange={(e) => onFechaDesdeChange(e.target.value)}
+              className="bg-transparent text-xs text-white focus:outline-none cursor-pointer [color-scheme:dark]"
+            />
+            <span className="text-zinc-500">-</span>
+            <input
+              type="date"
+              aria-label="Fecha hasta"
+              value={fechaHasta}
+              onChange={(e) => onFechaHastaChange(e.target.value)}
+              className="bg-transparent text-xs text-white focus:outline-none cursor-pointer [color-scheme:dark]"
+            />
+            {isLoading && (
+              <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin shrink-0" />
+            )}
           </div>
 
           {/* Turn Filter */}
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131d3d] border border-[#202f5c] text-xs font-mono text-zinc-200">
             <select
               value={turnoFiltro}
-              onChange={(e) => onTurnoChange(e.target.value)}
+              onChange={(e) => onTurnoChange(e.target.value as TurnoFiltroValue)}
               className="bg-transparent text-xs text-white focus:outline-none cursor-pointer"
             >
               <option value="TODOS" className="bg-[#0f172a]">Todos los turnos</option>

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { toUuidOrNull } from '@/lib/utils/uuid';
 import { getEstadoSesionOperativa } from './caja';
 import type {
   Producto,
@@ -24,7 +25,7 @@ export interface UpsertProductoInput {
   nombre: string;
   categoria: CategoriaProducto;
   precio: number;
-  stock_actual: number;
+  stock: number;
   activo?: boolean;
 }
 
@@ -38,20 +39,20 @@ const nowIso = () => new Date().toISOString();
 
 // Catálogo real oficial del Kiosco del hotel (14 productos)
 const demoCatalog: Producto[] = [
-  { id: 'kio-1', nombre: 'Gaseosa Lata', categoria: 'BEBIDA', precio: 2000, stock_actual: 40, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-2', nombre: 'Gaseosa Botella', categoria: 'BEBIDA', precio: 3000, stock_actual: 30, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-3', nombre: 'Agua Mineral', categoria: 'BEBIDA', precio: 1000, stock_actual: 50, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-4', nombre: 'Agua Saborizada', categoria: 'BEBIDA', precio: 1500, stock_actual: 36, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-5', nombre: 'Rockstar', categoria: 'BEBIDA', precio: 2000, stock_actual: 24, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-6', nombre: 'Monster', categoria: 'BEBIDA', precio: 3500, stock_actual: 24, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-7', nombre: 'Soda', categoria: 'BEBIDA', precio: 1000, stock_actual: 30, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-8', nombre: 'Speed', categoria: 'BEBIDA', precio: 3500, stock_actual: 24, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-9', nombre: 'Mentoplus', categoria: 'KIOSCO', precio: 1500, stock_actual: 40, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-10', nombre: 'Beldent', categoria: 'KIOSCO', precio: 1500, stock_actual: 40, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-11', nombre: 'Encendedor', categoria: 'KIOSCO', precio: 1000, stock_actual: 25, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-12', nombre: 'Sándwich', categoria: 'COCINA', precio: 3500, stock_actual: 20, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-13', nombre: 'Promo Sándwich + Gaseosa', categoria: 'COCINA', precio: 5000, stock_actual: 20, activo: true, created_at: nowIso(), updated_at: nowIso() },
-  { id: 'kio-14', nombre: 'Preservativos', categoria: 'SEX_SHOP', precio: 3000, stock_actual: 35, activo: true, created_at: nowIso(), updated_at: nowIso() },
+  { id: 'kio-1', nombre: 'Gaseosa Lata', categoria: 'BEBIDA', precio: 2000, stock: 40, activo: true, created_at: nowIso() },
+  { id: 'kio-2', nombre: 'Gaseosa Botella', categoria: 'BEBIDA', precio: 3000, stock: 30, activo: true, created_at: nowIso() },
+  { id: 'kio-3', nombre: 'Agua Mineral', categoria: 'BEBIDA', precio: 1000, stock: 50, activo: true, created_at: nowIso() },
+  { id: 'kio-4', nombre: 'Agua Saborizada', categoria: 'BEBIDA', precio: 1500, stock: 36, activo: true, created_at: nowIso() },
+  { id: 'kio-5', nombre: 'Rockstar', categoria: 'BEBIDA', precio: 2000, stock: 24, activo: true, created_at: nowIso() },
+  { id: 'kio-6', nombre: 'Monster', categoria: 'BEBIDA', precio: 3500, stock: 24, activo: true, created_at: nowIso() },
+  { id: 'kio-7', nombre: 'Soda', categoria: 'BEBIDA', precio: 1000, stock: 30, activo: true, created_at: nowIso() },
+  { id: 'kio-8', nombre: 'Speed', categoria: 'BEBIDA', precio: 3500, stock: 24, activo: true, created_at: nowIso() },
+  { id: 'kio-9', nombre: 'Mentoplus', categoria: 'KIOSCO', precio: 1500, stock: 40, activo: true, created_at: nowIso() },
+  { id: 'kio-10', nombre: 'Beldent', categoria: 'KIOSCO', precio: 1500, stock: 40, activo: true, created_at: nowIso() },
+  { id: 'kio-11', nombre: 'Encendedor', categoria: 'KIOSCO', precio: 1000, stock: 25, activo: true, created_at: nowIso() },
+  { id: 'kio-12', nombre: 'Sándwich', categoria: 'COCINA', precio: 3500, stock: 20, activo: true, created_at: nowIso() },
+  { id: 'kio-13', nombre: 'Promo Sándwich + Gaseosa', categoria: 'COCINA', precio: 5000, stock: 20, activo: true, created_at: nowIso() },
+  { id: 'kio-14', nombre: 'Preservativos', categoria: 'SEX_SHOP', precio: 3000, stock: 35, activo: true, created_at: nowIso() },
 ];
 
 // Almacén en memoria para contingencia / entorno local
@@ -64,10 +65,9 @@ function normalizeProductoRow(row: Record<string, unknown>): Producto {
     nombre: String(row.nombre || 'Producto'),
     categoria: (row.categoria as CategoriaProducto) || 'KIOSCO',
     precio: Number(row.precio) || 0,
-    stock_actual: Number(row.stock_actual ?? row.stock ?? 0),
+    stock: Number(row.stock ?? 0),
     activo: row.activo !== false,
     created_at: String(row.created_at || nowIso()),
-    updated_at: String(row.updated_at || nowIso()),
   };
 }
 
@@ -122,7 +122,7 @@ export async function upsertProductoAction(
   }
 
   const precio = Math.max(0, Number(input.precio) || 0);
-  const stock_actual = Math.max(0, Math.floor(Number(input.stock_actual) || 0));
+  const stock = Math.max(0, Math.floor(Number(input.stock) || 0));
   const activo = input.activo !== false;
   const timestamp = nowIso();
 
@@ -131,10 +131,9 @@ export async function upsertProductoAction(
     nombre,
     categoria: input.categoria,
     precio,
-    stock_actual,
+    stock,
     activo,
     created_at: timestamp,
-    updated_at: timestamp,
   };
 
   // Actualizar almacén en memoria
@@ -160,9 +159,8 @@ export async function upsertProductoAction(
             nombre,
             categoria: input.categoria,
             precio,
-            stock_actual,
+            stock,
             activo,
-            updated_at: timestamp,
           })
           .eq('id', input.id);
 
@@ -176,7 +174,7 @@ export async function upsertProductoAction(
             nombre,
             categoria: input.categoria,
             precio,
-            stock_actual,
+            stock,
             activo,
           })
           .select('*')
@@ -193,12 +191,13 @@ export async function upsertProductoAction(
         usuario_id: sesion.usuario.id,
         accion: input.id ? 'ACTUALIZACION_PRODUCTO_KIOSCO' : 'ALTA_PRODUCTO_KIOSCO',
         tabla_afectada: 'productos',
-        registro_id: productoLocal.id,
+        registro_id: toUuidOrNull(productoLocal.id),
         detalles: {
+          producto_id: productoLocal.id,
           nombre,
           categoria: input.categoria,
           precio,
-          stock_actual,
+          stock,
           activo,
           operador: sesion.usuario.nombre_completo,
         } as unknown as Json,
@@ -228,7 +227,7 @@ export async function toggleProductoActivoAction(
   }
 
   memoryCatalog = memoryCatalog.map((p) =>
-    p.id === productoId ? { ...p, activo, updated_at: nowIso() } : p
+    p.id === productoId ? { ...p, activo } : p
   );
 
   if (isSupabaseConfigured() && !productoId.startsWith('kio-')) {
@@ -236,15 +235,16 @@ export async function toggleProductoActivoAction(
       const supabase = await createClient();
       await supabase
         .from('productos')
-        .update({ activo, updated_at: nowIso() })
+        .update({ activo })
         .eq('id', productoId);
 
       await supabase.from('logs_auditoria').insert({
         usuario_id: sesion.usuario.id,
         accion: activo ? 'ACTIVACION_PRODUCTO_KIOSCO' : 'PAUSA_PRODUCTO_KIOSCO',
         tabla_afectada: 'productos',
-        registro_id: productoId,
+        registro_id: toUuidOrNull(productoId),
         detalles: {
+          producto_id: productoId,
           activo,
           operador: sesion.usuario.nombre_completo,
         } as unknown as Json,
@@ -333,9 +333,9 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
     if (!prod) {
       return { error: `Producto no identificado (${item.productoId}).` };
     }
-    if (prod.stock_actual < item.cantidad) {
+    if (prod.stock < item.cantidad) {
       return {
-        error: `Stock insuficiente para "${prod.nombre}". Stock disponible: ${prod.stock_actual}, solicitado: ${item.cantidad}.`,
+        error: `Stock insuficiente para "${prod.nombre}". Stock disponible: ${prod.stock}, solicitado: ${item.cantidad}.`,
       };
     }
     totalComanda += prod.precio * item.cantidad;
@@ -367,7 +367,6 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
         .insert({
           estadia_id: estadiaId,
           producto_id: prod.id,
-          usuario_id: sesion.usuario.id,
           cantidad: item.cantidad,
           precio_unitario: prod.precio,
           subtotal,
@@ -378,7 +377,7 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
       await supabase
         .from('productos')
         .update({
-          stock_actual: prod.stock_actual - item.cantidad,
+          stock: prod.stock - item.cantidad,
         })
         .eq('id', prod.id);
 
@@ -463,7 +462,7 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
 
     const { data: prodData } = await supabase
       .from('productos')
-      .select('stock_actual')
+      .select('stock')
       .eq('id', productoId)
       .maybeSingle();
 
@@ -471,7 +470,7 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
       await supabase
         .from('productos')
         .update({
-          stock_actual: prodData.stock_actual + cantidad,
+          stock: prodData.stock + cantidad,
         })
         .eq('id', productoId);
     }
@@ -496,8 +495,9 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
       usuario_id: sesion?.usuario.id || null,
       accion: 'ANULACION_CONSUMO_BAR',
       tabla_afectada: 'consumos_estadia',
-      registro_id: consumoId,
+      registro_id: toUuidOrNull(consumoId),
       detalles: {
+        consumo_id: consumoId,
         estadia_id: estadiaId,
         producto_id: productoId,
         cantidad,

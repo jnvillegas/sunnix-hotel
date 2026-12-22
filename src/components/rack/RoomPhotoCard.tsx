@@ -11,16 +11,23 @@ interface RoomPhotoCardProps {
   onOpenActions?: (room: HabitacionCardData) => void;
 }
 
-// Catálogo de fotografías de suites
+// Catálogo de fotografías de habitaciones reales (11-28 excluyendo 13, 17, 25)
 const SUITE_COVERS: Record<string, string> = {
-  '101': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
-  '102': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75',
-  '103': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=480&q=75',
-  '104': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
-  '105': 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=480&q=75',
-  '106': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
-  '107': 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=480&q=75',
-  '108': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=480&q=75',
+  '11': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
+  '12': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75',
+  '14': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=480&q=75',
+  '15': 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=480&q=75',
+  '16': 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=480&q=75',
+  '18': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
+  '19': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
+  '20': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=480&q=75',
+  '21': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
+  '22': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75',
+  '23': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=480&q=75',
+  '24': 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=480&q=75',
+  '26': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
+  '27': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
+  '28': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=480&q=75',
 };
 
 const DEFAULT_COVER =
