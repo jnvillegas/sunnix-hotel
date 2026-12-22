@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ChevronDown, Search } from 'lucide-react';
+import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
 
 interface PersonalFilterBarProps {
   filtroTurno: string;
@@ -34,9 +35,11 @@ export function PersonalFilterBar({
               className="appearance-none bg-[#0c142b] border border-[#1e293b] rounded-xl pl-3 pr-8 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="TODOS">Todos los turnos</option>
-              <option value="Mañana">Mañana (06:00 - 14:00)</option>
-              <option value="Tarde">Tarde (14:00 - 22:00)</option>
-              <option value="Noche">Noche (22:00 - 06:00)</option>
+              {WORK_SHIFTS.map((shift) => (
+                <option key={shift.id} value={shift.nombre}>
+                  {formatShiftOptionLabel(shift)}
+                </option>
+              ))}
             </select>
             <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
           </div>

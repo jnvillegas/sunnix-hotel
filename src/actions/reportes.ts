@@ -2,7 +2,14 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { WORK_SHIFTS, type WorkShiftId } from '@/lib/shifts/workShifts';
 import type { ReporteFiltroInput, ReportesGerencialesResponse } from '@/types';
+
+const INGRESOS_POR_TURNO_BASE: Record<WorkShiftId, { monto: number; color: string }> = {
+  MANANA: { monto: 2650000, color: '#10b981' },
+  TARDE: { monto: 3480000, color: '#2563eb' },
+  NOCHE: { monto: 2320000, color: '#8b5cf6' },
+};
 
 export async function getReportesGerencialesAction(
   filtro?: ReporteFiltroInput
@@ -79,26 +86,12 @@ export async function getReportesGerencialesAction(
         { dia: '25/09', porcentaje: 71 },
         { dia: '30/09', porcentaje: 79 },
       ],
-      ingresosPorTurno: [
-        {
-          turnoNombre: 'Mañana',
-          horario: '06:00 - 14:00',
-          monto: 2650000,
-          color: '#10b981',
-        },
-        {
-          turnoNombre: 'Tarde',
-          horario: '14:00 - 22:00',
-          monto: 3480000,
-          color: '#2563eb',
-        },
-        {
-          turnoNombre: 'Noche',
-          horario: '22:00 - 06:00',
-          monto: 2320000,
-          color: '#8b5cf6',
-        },
-      ],
+      ingresosPorTurno: WORK_SHIFTS.map((shift) => ({
+        turnoNombre: shift.nombre,
+        horario: shift.horario,
+        monto: INGRESOS_POR_TURNO_BASE[shift.id].monto,
+        color: INGRESOS_POR_TURNO_BASE[shift.id].color,
+      })),
       ingresosPorConcepto: [
         {
           concepto: 'Estadías',

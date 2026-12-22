@@ -1,5 +1,10 @@
 'use server';
 
+import {
+  WORK_SHIFTS,
+  getShiftByName,
+  type WorkShiftId,
+} from '@/lib/shifts/workShifts';
 import type {
   PersonalInfoData,
   PersonalInfoItem,
@@ -7,6 +12,12 @@ import type {
   PersonalPorCargoItem,
   PersonalPorTurnoItem,
 } from '@/types';
+
+const SHIFT_COLORS: Record<WorkShiftId, string> = {
+  MANANA: '#10b981',
+  TARDE: '#2563eb',
+  NOCHE: '#a855f7',
+};
 
 const AVATARS = {
   maria: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80',
@@ -31,7 +42,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 4521-8890',
       cargo: 'Encargada',
       turno: 'Mañana',
-      horarioProgramado: '06:00 - 14:00',
+      horarioProgramado: getShiftByName('Mañana').horario,
       activo: true,
     },
     {
@@ -42,7 +53,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 5632-1104',
       cargo: 'Recepcionista',
       turno: 'Mañana',
-      horarioProgramado: '06:00 - 14:00',
+      horarioProgramado: getShiftByName('Mañana').horario,
       activo: true,
     },
     {
@@ -53,7 +64,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 6120-3345',
       cargo: 'Mucama',
       turno: 'Mañana',
-      horarioProgramado: '06:00 - 14:00',
+      horarioProgramado: getShiftByName('Mañana').horario,
       activo: true,
     },
     {
@@ -64,7 +75,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 4890-7712',
       cargo: 'Mucama',
       turno: 'Mañana',
-      horarioProgramado: '06:00 - 14:00',
+      horarioProgramado: getShiftByName('Mañana').horario,
       activo: true,
     },
     {
@@ -75,7 +86,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 5234-9901',
       cargo: 'Recepcionista',
       turno: 'Tarde',
-      horarioProgramado: '14:00 - 22:00',
+      horarioProgramado: getShiftByName('Tarde').horario,
       activo: true,
     },
     {
@@ -86,7 +97,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 6789-2210',
       cargo: 'Mucama',
       turno: 'Tarde',
-      horarioProgramado: '14:00 - 22:00',
+      horarioProgramado: getShiftByName('Tarde').horario,
       activo: true,
     },
     {
@@ -97,7 +108,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 5901-4432',
       cargo: 'Mucama',
       turno: 'Tarde',
-      horarioProgramado: '14:00 - 22:00',
+      horarioProgramado: getShiftByName('Tarde').horario,
       activo: true,
     },
     {
@@ -108,7 +119,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 6345-8821',
       cargo: 'Recepcionista',
       turno: 'Noche',
-      horarioProgramado: '22:00 - 06:00',
+      horarioProgramado: getShiftByName('Noche').horario,
       activo: true,
     },
     {
@@ -119,7 +130,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 4712-5567',
       cargo: 'Mucama',
       turno: 'Noche',
-      horarioProgramado: '22:00 - 06:00',
+      horarioProgramado: getShiftByName('Noche').horario,
       activo: true,
     },
     {
@@ -130,7 +141,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
       telefono: '+54 9 11 5823-9012',
       cargo: 'Mucama',
       turno: 'Noche',
-      horarioProgramado: '22:00 - 06:00',
+      horarioProgramado: getShiftByName('Noche').horario,
       activo: true,
     },
   ];
@@ -168,26 +179,12 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
     },
   ];
 
-  const personalPorTurno: PersonalPorTurnoItem[] = [
-    {
-      turnoNombre: 'Mañana',
-      horario: '06:00 - 14:00',
-      cantidad: empleados.filter((e) => e.turno === 'Mañana').length,
-      color: '#10b981',
-    },
-    {
-      turnoNombre: 'Tarde',
-      horario: '14:00 - 22:00',
-      cantidad: empleados.filter((e) => e.turno === 'Tarde').length,
-      color: '#2563eb',
-    },
-    {
-      turnoNombre: 'Noche',
-      horario: '22:00 - 06:00',
-      cantidad: empleados.filter((e) => e.turno === 'Noche').length,
-      color: '#a855f7',
-    },
-  ];
+  const personalPorTurno: PersonalPorTurnoItem[] = WORK_SHIFTS.map((shift) => ({
+    turnoNombre: shift.nombre,
+    horario: shift.horario,
+    cantidad: empleados.filter((e) => e.turno === shift.nombre).length,
+    color: SHIFT_COLORS[shift.id],
+  }));
 
   return {
     kpis,

@@ -1,8 +1,17 @@
 import React from 'react';
 import { BedDouble, Wallet, AlertTriangle, Sparkles } from 'lucide-react';
 import Link from 'next/link';
+import {
+  getCurrentShift,
+  type WorkShiftDefinition,
+} from '@/lib/shifts/workShifts';
 
-export function ExecutiveKPICards() {
+interface ExecutiveKPICardsProps {
+  activeShift?: WorkShiftDefinition;
+}
+
+export function ExecutiveKPICards({ activeShift }: ExecutiveKPICardsProps = {}) {
+  const currentShift = activeShift ?? getCurrentShift();
   const cards = [
     {
       title: 'Ocupación en vivo',
@@ -16,7 +25,7 @@ export function ExecutiveKPICards() {
       link: '/dashboard/habitaciones',
     },
     {
-      title: 'Caja Turno Tarde',
+      title: `Caja Turno ${currentShift.nombre}`,
       value: '$ 224.500',
       detail: 'Saldo actual en tiempo real',
       badge: 'Turno abierto',

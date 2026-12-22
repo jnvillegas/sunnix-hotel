@@ -3,6 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import {
+  formatShiftOptionLabel,
+  getCurrentShift,
+  type WorkShiftDefinition,
+} from '@/lib/shifts/workShifts';
+import {
   AlertTriangle,
   CreditCard,
   Sparkles,
@@ -13,7 +18,14 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
-export function ExecutiveAlertsTimeline() {
+interface ExecutiveAlertsTimelineProps {
+  activeShift?: WorkShiftDefinition;
+}
+
+export function ExecutiveAlertsTimeline({
+  activeShift,
+}: ExecutiveAlertsTimelineProps = {}) {
+  const currentShift = activeShift ?? getCurrentShift();
   const alerts = [
     {
       id: 'alt-1',
@@ -225,7 +237,7 @@ export function ExecutiveAlertsTimeline() {
         </div>
 
         <div className="mt-4 pt-3 border-t border-[#1e293b] flex items-center justify-between text-[11px] text-zinc-500">
-          <span>Turno Tarde (14:00 - 22:00)</span>
+          <span>Turno {formatShiftOptionLabel(currentShift)}</span>
           <Link href="/dashboard/caja" className="text-blue-400 hover:underline">
             Ver detalle de caja →
           </Link>

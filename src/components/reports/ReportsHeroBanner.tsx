@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Search, Calendar, ChevronDown, Download } from 'lucide-react';
+import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
 
 interface ReportsHeroBannerProps {
   fechaRango: string;
@@ -62,9 +63,11 @@ export function ReportsHeroBanner({
               className="bg-transparent text-xs text-white focus:outline-none cursor-pointer"
             >
               <option value="TODOS" className="bg-[#0f172a]">Todos los turnos</option>
-              <option value="MANANA" className="bg-[#0f172a]">Mañana (06:00 - 14:00)</option>
-              <option value="TARDE" className="bg-[#0f172a]">Tarde (14:00 - 22:00)</option>
-              <option value="NOCHE" className="bg-[#0f172a]">Noche (22:00 - 06:00)</option>
+              {WORK_SHIFTS.map((shift) => (
+                <option key={shift.id} value={shift.id} className="bg-[#0f172a]">
+                  {formatShiftOptionLabel(shift)}
+                </option>
+              ))}
             </select>
           </div>
 

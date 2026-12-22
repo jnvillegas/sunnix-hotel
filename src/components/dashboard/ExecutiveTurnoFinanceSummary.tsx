@@ -3,8 +3,19 @@
 import React from 'react';
 import Link from 'next/link';
 import { Wallet, ArrowDownLeft, ArrowUpRight, Scale, ArrowRight } from 'lucide-react';
+import {
+  getCurrentShift,
+  type WorkShiftDefinition,
+} from '@/lib/shifts/workShifts';
 
-export function ExecutiveTurnoFinanceSummary() {
+interface ExecutiveTurnoFinanceSummaryProps {
+  activeShift?: WorkShiftDefinition;
+}
+
+export function ExecutiveTurnoFinanceSummary({
+  activeShift,
+}: ExecutiveTurnoFinanceSummaryProps = {}) {
+  const currentShift = activeShift ?? getCurrentShift();
   const conceptos = [
     { label: 'Estadías y horas extra', percent: 72, monto: '$ 138.000', color: 'bg-blue-500' },
     { label: 'Bar y Room Service', percent: 18, monto: '$ 34.500', color: 'bg-purple-500' },
@@ -25,7 +36,7 @@ export function ExecutiveTurnoFinanceSummary() {
             Resumen financiero del turno actual
           </h2>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            Turno Tarde
+            Turno {currentShift.nombre}
           </span>
         </div>
 
