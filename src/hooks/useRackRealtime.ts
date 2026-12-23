@@ -79,7 +79,7 @@ export function useRackRealtime(initialRooms: HabitacionCardData[]) {
                   categoria: { id: inserted.categoria_id, nombre: 'Habitación' },
                   estadia_activa: null,
                 },
-              ];
+              ].sort((a, b) => Number(a.numero) - Number(b.numero));
             });
           }
         }

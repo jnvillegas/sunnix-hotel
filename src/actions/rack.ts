@@ -69,54 +69,127 @@ export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
 
     const estadiaMap = new Map(estadiasActivas.map((e) => [e.habitacion_id, e]));
 
-    return habitaciones.map((h) => {
-      const categoriaData = Array.isArray(h.categorias_habitacion)
-        ? h.categorias_habitacion[0]
-        : h.categorias_habitacion;
+    return habitaciones
+      .map((h) => {
+        const categoriaData = Array.isArray(h.categorias_habitacion)
+          ? h.categorias_habitacion[0]
+          : h.categorias_habitacion;
 
-      const estadia = estadiaMap.get(h.id);
+        const estadia = estadiaMap.get(h.id);
 
-      return {
-        id: h.id,
-        numero: h.numero,
-        estado_actual: h.estado,
-        categoria: {
-          id: h.categoria_id,
-          nombre: categoriaData?.nombre || 'Estándar',
-        },
-        estadia_activa: estadia
-          ? {
-              id: estadia.id,
-              fecha_ingreso: estadia.fecha_ingreso,
-              fecha_vencimiento_estimada: estadia.fecha_vencimiento_estimada,
-              es_pernocte: estadia.tipo_turno === 'PERNOCTE',
-              patente_vehiculo: estadia.patente_vehiculo,
-              monto_tiempo: Number(estadia.monto_tiempo) || 0,
-              monto_consumos: Number(estadia.monto_consumos) || 0,
-              duracion_minutos: estadia.duracion_minutos ?? null,
-              esquema_tarifa: (estadia.esquema_tarifa as EsquemaTarifa | null) ?? null,
-            }
-          : null,
-      };
-    });
+        return {
+          id: h.id,
+          numero: h.numero,
+          estado_actual: h.estado,
+          categoria: {
+            id: h.categoria_id,
+            nombre: categoriaData?.nombre || 'Estándar',
+          },
+          estadia_activa: estadia
+            ? {
+                id: estadia.id,
+                fecha_ingreso: estadia.fecha_ingreso,
+                fecha_vencimiento_estimada: estadia.fecha_vencimiento_estimada,
+                es_pernocte: estadia.tipo_turno === 'PERNOCTE',
+                patente_vehiculo: estadia.patente_vehiculo,
+                monto_tiempo: Number(estadia.monto_tiempo) || 0,
+                monto_consumos: Number(estadia.monto_consumos) || 0,
+                duracion_minutos: estadia.duracion_minutos ?? null,
+                esquema_tarifa: (estadia.esquema_tarifa as EsquemaTarifa | null) ?? null,
+              }
+            : null,
+        };
+      })
+      .sort((a, b) => Number(a.numero) - Number(b.numero));
   } catch {
     return getDemoHabitaciones();
   }
 }
 
 /**
- * Habitaciones base reales del hotel (5 categorías: Estándar, Temática, Superior, Zen, Premium;
- * excluyendo habitaciones inexistentes 13, 17 y 25).
+ * Real hotel room catalog (HM-3: 26 rooms across 6 categories:
+ * Estándar, Temática, Superior, Zen, Premium, Swinger;
+ * excluding non-existent rooms 13, 17, and 25).
  */
 function getDemoHabitaciones(): HabitacionCardData[] {
   const now = Date.now();
 
   return [
     {
+      id: 'hab-1',
+      numero: '1',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-superior', nombre: 'Superior' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-2',
+      numero: '2',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-superior', nombre: 'Superior' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-3',
+      numero: '3',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-premium', nombre: 'Premium' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-4',
+      numero: '4',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-5',
+      numero: '5',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-6',
+      numero: '6',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-7',
+      numero: '7',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-8',
+      numero: '8',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-9',
+      numero: '9',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-premium', nombre: 'Premium' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-10',
+      numero: '10',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
+      estadia_activa: null,
+    },
+    {
       id: 'hab-11',
       numero: '11',
       estado_actual: 'LIBRE',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
+      categoria: { id: 'cat-premium', nombre: 'Premium' },
       estadia_activa: null,
     },
     {
@@ -130,7 +203,7 @@ function getDemoHabitaciones(): HabitacionCardData[] {
         fecha_vencimiento_estimada: new Date(now + 45 * 60 * 1000).toISOString(),
         es_pernocte: false,
         patente_vehiculo: 'AF 892 PL',
-        monto_tiempo: 11000,
+        monto_tiempo: 13500,
         monto_consumos: 3000,
         duracion_minutos: 90,
         esquema_tarifa: 'L_J',
@@ -140,17 +213,17 @@ function getDemoHabitaciones(): HabitacionCardData[] {
       id: 'hab-14',
       numero: '14',
       estado_actual: 'POR_VENCER',
-      categoria: { id: 'cat-tematica', nombre: 'Temática' },
+      categoria: { id: 'cat-swinger', nombre: 'Swinger' },
       estadia_activa: {
         id: 'est-14',
-        fecha_ingreso: new Date(now - 168 * 60 * 1000).toISOString(),
+        fecha_ingreso: new Date(now - 78 * 60 * 1000).toISOString(),
         fecha_vencimiento_estimada: new Date(now + 12 * 60 * 1000).toISOString(),
         es_pernocte: false,
         patente_vehiculo: 'AB 123 CD',
-        monto_tiempo: 20000,
+        monto_tiempo: 33000,
         monto_consumos: 5000,
-        duracion_minutos: 180,
-        esquema_tarifa: 'L_J',
+        duracion_minutos: 90,
+        esquema_tarifa: 'SWINGER_2P',
       },
     },
     {
@@ -164,7 +237,7 @@ function getDemoHabitaciones(): HabitacionCardData[] {
       id: 'hab-16',
       numero: '16',
       estado_actual: 'LIMPIEZA',
-      categoria: { id: 'cat-tematica', nombre: 'Temática' },
+      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
       estadia_activa: null,
     },
     {
@@ -178,7 +251,7 @@ function getDemoHabitaciones(): HabitacionCardData[] {
         fecha_vencimiento_estimada: new Date(now - 2 * 60 * 1000).toISOString(),
         es_pernocte: false,
         patente_vehiculo: 'AD 456 EF',
-        monto_tiempo: 22000,
+        monto_tiempo: 26000,
         monto_consumos: 3500,
         duracion_minutos: 180,
         esquema_tarifa: 'L_J',
@@ -188,28 +261,28 @@ function getDemoHabitaciones(): HabitacionCardData[] {
       id: 'hab-19',
       numero: '19',
       estado_actual: 'LIBRE',
-      categoria: { id: 'cat-superior', nombre: 'Superior' },
+      categoria: { id: 'cat-zen', nombre: 'Zen' },
       estadia_activa: null,
     },
     {
       id: 'hab-20',
       numero: '20',
       estado_actual: 'LIBRE',
-      categoria: { id: 'cat-superior', nombre: 'Superior' },
+      categoria: { id: 'cat-premium', nombre: 'Premium' },
       estadia_activa: null,
     },
     {
       id: 'hab-21',
       numero: '21',
       estado_actual: 'OCUPADA',
-      categoria: { id: 'cat-zen', nombre: 'Zen' },
+      categoria: { id: 'cat-tematica', nombre: 'Temática' },
       estadia_activa: {
         id: 'est-21',
         fecha_ingreso: new Date(now - 60 * 60 * 1000).toISOString(),
         fecha_vencimiento_estimada: new Date(now + 120 * 60 * 1000).toISOString(),
         es_pernocte: false,
         patente_vehiculo: 'AG 901 ZW',
-        monto_tiempo: 24000,
+        monto_tiempo: 23000,
         monto_consumos: 0,
         duracion_minutos: 180,
         esquema_tarifa: 'L_J',
@@ -219,35 +292,35 @@ function getDemoHabitaciones(): HabitacionCardData[] {
       id: 'hab-22',
       numero: '22',
       estado_actual: 'MANTENIMIENTO',
-      categoria: { id: 'cat-zen', nombre: 'Zen' },
+      categoria: { id: 'cat-tematica', nombre: 'Temática' },
       estadia_activa: null,
     },
     {
       id: 'hab-23',
       numero: '23',
       estado_actual: 'LIBRE',
-      categoria: { id: 'cat-zen', nombre: 'Zen' },
+      categoria: { id: 'cat-tematica', nombre: 'Temática' },
       estadia_activa: null,
     },
     {
       id: 'hab-24',
       numero: '24',
       estado_actual: 'LIBRE',
-      categoria: { id: 'cat-tematica', nombre: 'Temática' },
+      categoria: { id: 'cat-premium', nombre: 'Premium' },
       estadia_activa: null,
     },
     {
       id: 'hab-26',
       numero: '26',
       estado_actual: 'OCUPADA',
-      categoria: { id: 'cat-premium', nombre: 'Premium' },
+      categoria: { id: 'cat-zen', nombre: 'Zen' },
       estadia_activa: {
         id: 'est-26',
         fecha_ingreso: new Date(now - 35 * 60 * 1000).toISOString(),
         fecha_vencimiento_estimada: new Date(now + 55 * 60 * 1000).toISOString(),
         es_pernocte: false,
         patente_vehiculo: null,
-        monto_tiempo: 17500,
+        monto_tiempo: 19000,
         monto_consumos: 3500,
         duracion_minutos: 90,
         esquema_tarifa: 'L_J',
@@ -257,14 +330,21 @@ function getDemoHabitaciones(): HabitacionCardData[] {
       id: 'hab-27',
       numero: '27',
       estado_actual: 'LIMPIEZA',
-      categoria: { id: 'cat-premium', nombre: 'Premium' },
+      categoria: { id: 'cat-tematica', nombre: 'Temática' },
       estadia_activa: null,
     },
     {
       id: 'hab-28',
       numero: '28',
       estado_actual: 'LIBRE',
-      categoria: { id: 'cat-premium', nombre: 'Premium' },
+      categoria: { id: 'cat-tematica', nombre: 'Temática' },
+      estadia_activa: null,
+    },
+    {
+      id: 'hab-29',
+      numero: '29',
+      estado_actual: 'LIBRE',
+      categoria: { id: 'cat-zen', nombre: 'Zen' },
       estadia_activa: null,
     },
   ];

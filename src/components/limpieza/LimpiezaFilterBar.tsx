@@ -108,6 +108,7 @@ export function LimpiezaFilterBar({
               <option value="Superior">Superior</option>
               <option value="Zen">Zen</option>
               <option value="Premium">Premium</option>
+              <option value="Swinger">Swinger</option>
             </select>
             <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
           </div>

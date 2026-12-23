@@ -11,8 +11,18 @@ interface RoomPhotoCardProps {
   onOpenActions?: (room: HabitacionCardData) => void;
 }
 
-// Catálogo de fotografías de habitaciones reales (11-28 excluyendo 13, 17, 25)
+// Room cover photos for the 26 real hotel rooms (1-29 excluding 13, 17, 25)
 const SUITE_COVERS: Record<string, string> = {
+  '1': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
+  '2': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
+  '3': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=480&q=75',
+  '4': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
+  '5': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75',
+  '6': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=480&q=75',
+  '7': 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=480&q=75',
+  '8': 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=480&q=75',
+  '9': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
+  '10': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
   '11': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
   '12': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75',
   '14': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=480&q=75',
@@ -28,6 +38,7 @@ const SUITE_COVERS: Record<string, string> = {
   '26': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
   '27': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
   '28': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=480&q=75',
+  '29': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
 };
 
 const DEFAULT_COVER =

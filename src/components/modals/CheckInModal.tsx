@@ -5,15 +5,20 @@ import type {
   HabitacionCardData,
   HotelConfiguracionData,
   EsquemaTarifa,
+  EsquemaTarifaSwinger,
 } from '@/types';
 import { checkInAction } from '@/actions/estadias';
 import {
   TRAMOS_L_J,
   TRAMOS_V_D_F,
+  TRAMOS_SWINGER,
   DEFAULT_MATRIZ_TARIFAS,
+  DEFAULT_MATRIZ_SWINGER,
   detectEsquemaHoy,
   getEsquemaLabel,
   findTarifaCategoria,
+  findTarifaSwinger,
+  isSwingerCategory,
   formatDuracionMinutos,
 } from '@/lib/tariffs/hotelMatrix';
 import {
@@ -23,6 +28,7 @@ import {
   ShieldAlert,
   Sparkles,
   UserPlus,
+  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -49,9 +55,17 @@ export function CheckInModal({
   onClose,
   onSuccess,
 }: CheckInModalProps) {
+  const esSwinger = isSwingerCategory(room.categoria.nombre);
   const esFeriadoHoy = Boolean(configuracion?.esFeriadoHoy);
-  const esquemaHoy = useMemo(() => detectEsquemaHoy(esFeriadoHoy), [esFeriadoHoy]);
-  const tramos = esquemaHoy === 'V_D_F' ? TRAMOS_V_D_F : TRAMOS_L_J;
+  const esquemaRegularHoy = useMemo(() => detectEsquemaHoy(esFeriadoHoy), [esFeriadoHoy]);
+
+  const matrizSwinger = configuracion?.matrizSwinger ?? DEFAULT_MATRIZ_SWINGER;
+  const [swingerEsquema, setSwingerEsquema] = useState<EsquemaTarifaSwinger>('SWINGER_2P');
+
+  const swingerTier = useMemo(
+    () => findTarifaSwinger(matrizSwinger, swingerEsquema),
+    [matrizSwinger, swingerEsquema]
+  );
 
   const tarifaCategoria = useMemo(
     () =>
@@ -62,8 +76,19 @@ export function CheckInModal({
     [configuracion?.matrizTarifas, room.categoria.nombre]
   );
 
-  const preciosMapa =
-    esquemaHoy === 'V_D_F' ? tarifaCategoria.preciosVDF : tarifaCategoria.preciosLJ;
+  const tramos: readonly number[] = esSwinger
+    ? TRAMOS_SWINGER
+    : esquemaRegularHoy === 'V_D_F'
+    ? TRAMOS_V_D_F
+    : TRAMOS_L_J;
+
+  const preciosMapa = esSwinger
+    ? swingerTier.precios
+    : esquemaRegularHoy === 'V_D_F'
+    ? tarifaCategoria.preciosVDF
+    : tarifaCategoria.preciosLJ;
+
+  const esquemaEfectivo: EsquemaTarifa = esSwinger ? swingerTier.esquema : esquemaRegularHoy;
 
   const [duracionMinutos, setDuracionMinutos] = useState<number>(tramos[0]);
   const [patente, setPatente] = useState<string>('');
@@ -73,13 +98,11 @@ export function CheckInModal({
 
   if (!isOpen) return null;
 
-  const duracionValida = (tramos as readonly number[]).includes(duracionMinutos)
-    ? duracionMinutos
-    : tramos[0];
+  const duracionValida = tramos.includes(duracionMinutos) ? duracionMinutos : tramos[0];
 
-  const precioBase = preciosMapa[duracionValida] ?? Object.values(preciosMapa)[0] ?? 11000;
+  const precioBase = preciosMapa[duracionValida] ?? Object.values(preciosMapa)[0] ?? 13500;
   const recargoPorPersona = configuracion?.operacion.recargoPersonaAdicional ?? 4000;
-  const precioPersonas = personasExtra * recargoPorPersona;
+  const precioPersonas = esSwinger ? 0 : personasExtra * recargoPorPersona;
   const totalEstimado = precioBase + precioPersonas;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -91,10 +114,10 @@ export function CheckInModal({
         habitacionId: room.id,
         esPernocte: false,
         duracionMinutos: duracionValida,
-        esquemaTarifa: esquemaHoy,
+        esquemaTarifa: esquemaEfectivo,
         montoBase: precioBase,
         patenteVehiculo: patente,
-        personasAdicionales: personasExtra,
+        personasAdicionales: esSwinger ? 0 : personasExtra,
       });
 
       if (res.error) {
@@ -103,7 +126,7 @@ export function CheckInModal({
         onSuccess?.({
           duracionMinutos: duracionValida,
           montoBase: totalEstimado,
-          esquemaTarifa: esquemaHoy,
+          esquemaTarifa: esquemaEfectivo,
           patente: patente.trim().toUpperCase() || undefined,
         });
         onClose();
@@ -125,7 +148,9 @@ export function CheckInModal({
                 Check-In Express: Hab. {room.numero}
               </h2>
               <p className="text-xs font-mono text-zinc-400">
-                {room.categoria.nombre} • Tarifa {tarifaCategoria.categoria}
+                {esSwinger
+                  ? `${room.categoria.nombre} • ${swingerTier.personasLabel}`
+                  : `${room.categoria.nombre} • Tarifa ${tarifaCategoria.categoria}`}
               </p>
             </div>
           </div>
@@ -150,21 +175,58 @@ export function CheckInModal({
           {/* Esquema de tarifa vigente */}
           <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-zinc-950/80 border border-zinc-800 text-xs font-mono">
             <span className="flex items-center gap-1.5 text-zinc-400">
-              <Calendar className="w-3.5 h-3.5 text-amber-400" />
+              <Calendar
+                className={`w-3.5 h-3.5 ${esSwinger ? 'text-fuchsia-400' : 'text-amber-400'}`}
+              />
               <span>Esquema:</span>
-              <strong className="text-zinc-100">{getEsquemaLabel(esquemaHoy)}</strong>
+              <strong className="text-zinc-100">
+                {esSwinger
+                  ? 'Lunes a Lunes (Tarifa única Swinger)'
+                  : getEsquemaLabel(esquemaRegularHoy)}
+              </strong>
             </span>
-            {esFeriadoHoy && (
+            {!esSwinger && esFeriadoHoy && (
               <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase">
                 Feriado
               </span>
             )}
           </div>
 
+          {/* Selector de Cantidad de Personas (solo Swinger) */}
+          {esSwinger && (
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 mb-2">
+                Cantidad de Personas
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {matrizSwinger.map((row) => {
+                  const isSelected = swingerTier.esquema === row.esquema;
+                  return (
+                    <button
+                      key={row.id}
+                      type="button"
+                      onClick={() => setSwingerEsquema(row.esquema)}
+                      className={`px-3 py-2.5 rounded-lg border text-left font-mono transition-all cursor-pointer flex items-center gap-2 ${
+                        isSelected
+                          ? 'bg-fuchsia-950/60 border-fuchsia-500 text-fuchsia-200 shadow-md shadow-fuchsia-950/30'
+                          : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                      }`}
+                    >
+                      <Users className="w-3.5 h-3.5 shrink-0" />
+                      <span className="text-xs font-bold">{row.personasLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Selector de tramo horario con precios exactos */}
           <div>
             <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 mb-2">
-              Seleccione Tramo de Estadía ({tarifaCategoria.categoria})
+              {esSwinger
+                ? `Seleccione Tramo de Estadía (Swinger — ${swingerTier.personasLabel})`
+                : `Seleccione Tramo de Estadía (${tarifaCategoria.categoria})`}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {tramos.map((min) => {
@@ -217,39 +279,41 @@ export function CheckInModal({
             </div>
           </div>
 
-          {/* Personas Adicionales */}
-          <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 mb-1.5">
-              Personas Adicionales (Base: 2 personas)
-            </label>
-            <div className="flex items-center gap-3 bg-[#09090b] border border-[#27272a] rounded-lg p-2">
-              <UserPlus className="w-4 h-4 text-zinc-500 ml-1" />
-              <span className="text-xs font-mono text-zinc-300 flex-1">
-                {personasExtra === 0
-                  ? 'Sin adicionales'
-                  : `+${personasExtra} persona(s) (+$${precioPersonas.toLocaleString('es-AR')})`}
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setPersonasExtra(Math.max(0, personasExtra - 1))}
-                  className="w-7 h-7 rounded bg-zinc-800 hover:bg-zinc-700 text-white font-mono text-xs flex items-center justify-center cursor-pointer"
-                >
-                  -
-                </button>
-                <span className="w-6 text-center text-xs font-mono font-bold text-white">
-                  {personasExtra}
+          {/* Personas Adicionales (solo habitaciones regulares; Swinger ya tarifa por cantidad de personas) */}
+          {!esSwinger && (
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300 mb-1.5">
+                Personas Adicionales (Base: 2 personas)
+              </label>
+              <div className="flex items-center gap-3 bg-[#09090b] border border-[#27272a] rounded-lg p-2">
+                <UserPlus className="w-4 h-4 text-zinc-500 ml-1" />
+                <span className="text-xs font-mono text-zinc-300 flex-1">
+                  {personasExtra === 0
+                    ? 'Sin adicionales'
+                    : `+${personasExtra} persona(s) (+$${precioPersonas.toLocaleString('es-AR')})`}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setPersonasExtra(personasExtra + 1)}
-                  className="w-7 h-7 rounded bg-zinc-800 hover:bg-zinc-700 text-white font-mono text-xs flex items-center justify-center cursor-pointer"
-                >
-                  +
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setPersonasExtra(Math.max(0, personasExtra - 1))}
+                    className="w-7 h-7 rounded bg-zinc-800 hover:bg-zinc-700 text-white font-mono text-xs flex items-center justify-center cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <span className="w-6 text-center text-xs font-mono font-bold text-white">
+                    {personasExtra}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPersonasExtra(personasExtra + 1)}
+                    className="w-7 h-7 rounded bg-zinc-800 hover:bg-zinc-700 text-white font-mono text-xs flex items-center justify-center cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Summary Box */}
           <div className="p-3 rounded-lg bg-zinc-950/80 border border-[#27272a] flex items-center justify-between text-xs font-mono">
@@ -263,6 +327,9 @@ export function CheckInModal({
             </div>
             <div className="text-right text-[11px] text-zinc-400">
               <span>Duración: {formatDuracionMinutos(duracionValida)}</span>
+              {esSwinger && (
+                <span className="block text-fuchsia-300">{swingerTier.personasLabel}</span>
+              )}
             </div>
           </div>
 

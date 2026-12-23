@@ -15,35 +15,47 @@ ON CONFLICT (id) DO UPDATE SET
   nombre_completo = EXCLUDED.nombre_completo,
   rol = EXCLUDED.rol;
 
--- 2. CATEGORÍAS BASE Y 15 HABITACIONES REALES (HM-4: 11-28 excluyendo 13, 17, 25)
+-- 2. CATEGORÍAS BASE Y 26 HABITACIONES REALES (HM-3: 1-29 excluyendo 13, 17, 25)
 INSERT INTO public.categorias_habitacion (id, nombre, tarifa_base_bloque, duracion_bloque_minutos)
 VALUES
-  ('c0000000-0000-0000-0000-000000000001', 'Estándar', 11000, 90),
-  ('c0000000-0000-0000-0000-000000000002', 'Temática', 12000, 90),
-  ('c0000000-0000-0000-0000-000000000003', 'Superior', 13500, 90),
-  ('c0000000-0000-0000-0000-000000000004', 'Zen', 16000, 90),
-  ('c0000000-0000-0000-0000-000000000005', 'Premium', 17500, 90)
+  ('c0000000-0000-0000-0000-000000000001', 'Estándar', 13500, 90),
+  ('c0000000-0000-0000-0000-000000000002', 'Temática', 14500, 90),
+  ('c0000000-0000-0000-0000-000000000003', 'Superior', 16500, 90),
+  ('c0000000-0000-0000-0000-000000000004', 'Zen', 19000, 90),
+  ('c0000000-0000-0000-0000-000000000005', 'Premium', 20500, 90),
+  ('c0000000-0000-0000-0000-000000000006', 'Swinger', 33000, 90)
 ON CONFLICT (nombre) DO NOTHING;
 
 INSERT INTO public.habitaciones (numero, categoria_id, estado)
 SELECT v.numero, c.id, v.estado::estado_habitacion
 FROM (
   VALUES
-    ('11', 'Estándar', 'LIBRE'),
+    ('1', 'Superior', 'LIBRE'),
+    ('2', 'Superior', 'LIBRE'),
+    ('3', 'Premium', 'LIBRE'),
+    ('4', 'Estándar', 'LIBRE'),
+    ('5', 'Estándar', 'LIBRE'),
+    ('6', 'Estándar', 'LIBRE'),
+    ('7', 'Estándar', 'LIBRE'),
+    ('8', 'Estándar', 'LIBRE'),
+    ('9', 'Premium', 'LIBRE'),
+    ('10', 'Estándar', 'LIBRE'),
+    ('11', 'Premium', 'LIBRE'),
     ('12', 'Estándar', 'OCUPADA'),
-    ('14', 'Temática', 'POR_VENCER'),
+    ('14', 'Swinger', 'POR_VENCER'),
     ('15', 'Estándar', 'LIBRE'),
-    ('16', 'Temática', 'LIMPIEZA'),
+    ('16', 'Estándar', 'LIMPIEZA'),
     ('18', 'Superior', 'EN_COBRO'),
-    ('19', 'Superior', 'LIBRE'),
-    ('20', 'Superior', 'LIBRE'),
-    ('21', 'Zen', 'OCUPADA'),
-    ('22', 'Zen', 'MANTENIMIENTO'),
-    ('23', 'Zen', 'LIBRE'),
-    ('24', 'Temática', 'LIBRE'),
-    ('26', 'Premium', 'OCUPADA'),
-    ('27', 'Premium', 'LIMPIEZA'),
-    ('28', 'Premium', 'LIBRE')
+    ('19', 'Zen', 'LIBRE'),
+    ('20', 'Premium', 'LIBRE'),
+    ('21', 'Temática', 'OCUPADA'),
+    ('22', 'Temática', 'MANTENIMIENTO'),
+    ('23', 'Temática', 'LIBRE'),
+    ('24', 'Premium', 'LIBRE'),
+    ('26', 'Zen', 'OCUPADA'),
+    ('27', 'Temática', 'LIMPIEZA'),
+    ('28', 'Temática', 'LIBRE'),
+    ('29', 'Zen', 'LIBRE')
 ) AS v(numero, categoria, estado)
 JOIN public.categorias_habitacion c ON c.nombre = v.categoria
 ON CONFLICT (numero) DO NOTHING;
@@ -85,16 +97,17 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.productos p WHERE p.nombre = v.nombre
 );
 
--- 5. MATRIZ DE TARIFAS VIGENTES (5 CATEGORÍAS HM-4)
+-- 5. MATRIZ DE TARIFAS VIGENTES (6 CATEGORÍAS HM-1 / HM-3)
 INSERT INTO public.tarifas_config (categoria_id, dia_semana, hora_desde, hora_hasta, precio_turno_base, precio_hora_extra, precio_pernocte, minutos_tolerancia)
 SELECT c.id, 1, '00:00:00'::time, '23:59:59'::time, v.precio_turno_base, v.precio_hora_extra, v.precio_pernocte, 15
 FROM (
   VALUES
-    ('Estándar', 11000.00, 5000.00, 42000.00),
-    ('Temática', 12000.00, 5500.00, 45000.00),
-    ('Superior', 13500.00, 6000.00, 50000.00),
-    ('Zen', 16000.00, 6500.00, 50000.00),
-    ('Premium', 17500.00, 7500.00, 55000.00)
+    ('Estándar', 13500.00, 5000.00, 42075.00),
+    ('Temática', 14500.00, 5500.00, 44625.00),
+    ('Superior', 16500.00, 6000.00, 51000.00),
+    ('Zen', 19000.00, 6500.00, 56100.00),
+    ('Premium', 20500.00, 7500.00, 62475.00),
+    ('Swinger', 33000.00, 9000.00, 42000.00)
 ) AS v(categoria, precio_turno_base, precio_hora_extra, precio_pernocte)
 JOIN public.categorias_habitacion c ON c.nombre = v.categoria
 WHERE NOT EXISTS (
@@ -113,32 +126,32 @@ SELECT
   NOW() + INTERVAL '45 minutes',
   'TURNO_BASE',
   'AF-892-PL',
-  11000.00,
+  13500.00,
   3000.00,
-  14000.00,
+  16500.00,
   'ACTIVA',
   90,
   'L_J'
 FROM public.habitaciones WHERE numero = '12'
 ON CONFLICT (id) DO NOTHING;
 
--- Habitación 14 (Temática - POR_VENCER, restan 12 minutos)
+-- Habitación 14 (Swinger - POR_VENCER, restan 12 minutos, 2 personas)
 INSERT INTO public.estadias (id, habitacion_id, caja_sesion_id, usuario_id, fecha_ingreso, fecha_vencimiento_estimada, tipo_turno, patente_vehiculo, monto_tiempo, monto_consumos, monto_total, estado, duracion_minutos, esquema_tarifa)
 SELECT
   'e0000000-0000-0000-0000-000000000002',
   id,
   'ca1a0000-0000-0000-0000-000000000001',
   '2ec300eb-4811-4e7d-832f-186eaed9f56a',
-  NOW() - INTERVAL '168 minutes',
+  NOW() - INTERVAL '78 minutes',
   NOW() + INTERVAL '12 minutes',
   'TURNO_BASE',
   'AB-123-CD',
-  20000.00,
+  33000.00,
   5000.00,
-  25000.00,
+  38000.00,
   'ACTIVA',
-  180,
-  'L_J'
+  90,
+  'SWINGER_2P'
 FROM public.habitaciones WHERE numero = '14'
 ON CONFLICT (id) DO NOTHING;
 
@@ -153,16 +166,16 @@ SELECT
   NOW() - INTERVAL '2 minutes',
   'TURNO_BASE',
   'AD-456-EF',
-  22000.00,
+  26000.00,
   3500.00,
-  25500.00,
+  29500.00,
   'ACTIVA',
   180,
   'L_J'
 FROM public.habitaciones WHERE numero = '18'
 ON CONFLICT (id) DO NOTHING;
 
--- Habitación 21 (Zen - OCUPADA, tramo 180 min)
+-- Habitación 21 (Temática - OCUPADA, tramo 180 min)
 INSERT INTO public.estadias (id, habitacion_id, caja_sesion_id, usuario_id, fecha_ingreso, fecha_vencimiento_estimada, tipo_turno, patente_vehiculo, monto_tiempo, monto_consumos, monto_total, estado, duracion_minutos, esquema_tarifa)
 SELECT
   'e0000000-0000-0000-0000-000000000004',
@@ -173,16 +186,16 @@ SELECT
   NOW() + INTERVAL '120 minutes',
   'TURNO_BASE',
   'AG-901-ZW',
-  24000.00,
+  23000.00,
   0.00,
-  24000.00,
+  23000.00,
   'ACTIVA',
   180,
   'L_J'
 FROM public.habitaciones WHERE numero = '21'
 ON CONFLICT (id) DO NOTHING;
 
--- Habitación 26 (Premium - OCUPADA, tramo 90 min)
+-- Habitación 26 (Zen - OCUPADA, tramo 90 min)
 INSERT INTO public.estadias (id, habitacion_id, caja_sesion_id, usuario_id, fecha_ingreso, fecha_vencimiento_estimada, tipo_turno, patente_vehiculo, monto_tiempo, monto_consumos, monto_total, estado, duracion_minutos, esquema_tarifa)
 SELECT
   'e0000000-0000-0000-0000-000000000005',
@@ -193,9 +206,9 @@ SELECT
   NOW() + INTERVAL '55 minutes',
   'TURNO_BASE',
   NULL,
-  17500.00,
+  19000.00,
   3500.00,
-  21000.00,
+  22500.00,
   'ACTIVA',
   90,
   'L_J'

@@ -96,13 +96,32 @@ export function NuevaReservaModal({
                 onChange={(e) => setHabitacionId(e.target.value)}
                 className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
               >
-                <option value="hab-11">11 - Estándar</option>
+                <option value="hab-1">1 - Superior</option>
+                <option value="hab-2">2 - Superior</option>
+                <option value="hab-3">3 - Premium</option>
+                <option value="hab-4">4 - Estándar</option>
+                <option value="hab-5">5 - Estándar</option>
+                <option value="hab-6">6 - Estándar</option>
+                <option value="hab-7">7 - Estándar</option>
+                <option value="hab-8">8 - Estándar</option>
+                <option value="hab-9">9 - Premium</option>
+                <option value="hab-10">10 - Estándar</option>
+                <option value="hab-11">11 - Premium</option>
                 <option value="hab-12">12 - Estándar</option>
-                <option value="hab-14">14 - Temática</option>
+                <option value="hab-14">14 - Swinger</option>
+                <option value="hab-15">15 - Estándar</option>
+                <option value="hab-16">16 - Estándar</option>
                 <option value="hab-18">18 - Superior</option>
-                <option value="hab-21">21 - Zen</option>
-                <option value="hab-26">26 - Premium</option>
-                <option value="hab-28">28 - Premium</option>
+                <option value="hab-19">19 - Zen</option>
+                <option value="hab-20">20 - Premium</option>
+                <option value="hab-21">21 - Temática</option>
+                <option value="hab-22">22 - Temática</option>
+                <option value="hab-23">23 - Temática</option>
+                <option value="hab-24">24 - Premium</option>
+                <option value="hab-26">26 - Zen</option>
+                <option value="hab-27">27 - Temática</option>
+                <option value="hab-28">28 - Temática</option>
+                <option value="hab-29">29 - Zen</option>
               </select>
             </div>
 

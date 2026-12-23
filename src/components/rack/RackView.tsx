@@ -174,6 +174,7 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
               <option value="Superior">Superior</option>
               <option value="Zen">Zen</option>
               <option value="Premium">Premium</option>
+              <option value="Swinger">Swinger</option>
             </select>
           </div>
 

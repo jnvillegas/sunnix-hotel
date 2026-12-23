@@ -189,35 +189,47 @@ CREATE INDEX IF NOT EXISTS idx_pagos_estadia_caja_sesion_id
 ALTER PUBLICATION supabase_realtime ADD TABLE habitaciones;
 ALTER PUBLICATION supabase_realtime ADD TABLE estadias;
 
--- 5. SEMBRADO DE DATOS BASE (Categorías, Habitaciones y Kiosco - HM-4)
+-- 5. SEMBRADO DE DATOS BASE (Categorías, 26 Habitaciones Reales HM-3 y Kiosco)
 INSERT INTO public.categorias_habitacion (id, nombre, tarifa_base_bloque, duracion_bloque_minutos)
 VALUES
-  ('c0000000-0000-0000-0000-000000000001', 'Estándar', 11000, 90),
-  ('c0000000-0000-0000-0000-000000000002', 'Temática', 12000, 90),
-  ('c0000000-0000-0000-0000-000000000003', 'Superior', 13500, 90),
-  ('c0000000-0000-0000-0000-000000000004', 'Zen', 16000, 90),
-  ('c0000000-0000-0000-0000-000000000005', 'Premium', 17500, 90)
+  ('c0000000-0000-0000-0000-000000000001', 'Estándar', 13500, 90),
+  ('c0000000-0000-0000-0000-000000000002', 'Temática', 14500, 90),
+  ('c0000000-0000-0000-0000-000000000003', 'Superior', 16500, 90),
+  ('c0000000-0000-0000-0000-000000000004', 'Zen', 19000, 90),
+  ('c0000000-0000-0000-0000-000000000005', 'Premium', 20500, 90),
+  ('c0000000-0000-0000-0000-000000000006', 'Swinger', 33000, 90)
 ON CONFLICT (nombre) DO NOTHING;
 
 INSERT INTO public.habitaciones (numero, categoria_id, estado)
 SELECT v.numero, c.id, v.estado::estado_habitacion
 FROM (
   VALUES
-    ('11', 'Estándar', 'LIBRE'),
+    ('1', 'Superior', 'LIBRE'),
+    ('2', 'Superior', 'LIBRE'),
+    ('3', 'Premium', 'LIBRE'),
+    ('4', 'Estándar', 'LIBRE'),
+    ('5', 'Estándar', 'LIBRE'),
+    ('6', 'Estándar', 'LIBRE'),
+    ('7', 'Estándar', 'LIBRE'),
+    ('8', 'Estándar', 'LIBRE'),
+    ('9', 'Premium', 'LIBRE'),
+    ('10', 'Estándar', 'LIBRE'),
+    ('11', 'Premium', 'LIBRE'),
     ('12', 'Estándar', 'LIBRE'),
-    ('14', 'Temática', 'LIBRE'),
+    ('14', 'Swinger', 'LIBRE'),
     ('15', 'Estándar', 'LIBRE'),
-    ('16', 'Temática', 'LIBRE'),
+    ('16', 'Estándar', 'LIBRE'),
     ('18', 'Superior', 'LIBRE'),
-    ('19', 'Superior', 'LIBRE'),
-    ('20', 'Superior', 'LIBRE'),
-    ('21', 'Zen', 'LIBRE'),
-    ('22', 'Zen', 'LIBRE'),
-    ('23', 'Zen', 'LIBRE'),
-    ('24', 'Temática', 'LIBRE'),
-    ('26', 'Premium', 'LIBRE'),
-    ('27', 'Premium', 'LIBRE'),
-    ('28', 'Premium', 'LIBRE')
+    ('19', 'Zen', 'LIBRE'),
+    ('20', 'Premium', 'LIBRE'),
+    ('21', 'Temática', 'LIBRE'),
+    ('22', 'Temática', 'LIBRE'),
+    ('23', 'Temática', 'LIBRE'),
+    ('24', 'Premium', 'LIBRE'),
+    ('26', 'Zen', 'LIBRE'),
+    ('27', 'Temática', 'LIBRE'),
+    ('28', 'Temática', 'LIBRE'),
+    ('29', 'Zen', 'LIBRE')
 ) AS v(numero, categoria, estado)
 JOIN public.categorias_habitacion c ON c.nombre = v.categoria
 ON CONFLICT (numero) DO NOTHING;

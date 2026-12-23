@@ -1,28 +1,34 @@
-import type { EsquemaTarifa, MatrizTarifaCategoria } from '@/types';
+import type {
+  EsquemaTarifa,
+  EsquemaTarifaSwinger,
+  MatrizTarifaCategoria,
+  MatrizTarifaSwinger,
+} from '@/types';
 import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 
 export const TRAMOS_L_J = [90, 180, 270, 360, 450, 540] as const;
 export const TRAMOS_V_D_F = [60, 90, 120, 180, 240, 300, 360] as const;
+export const TRAMOS_SWINGER = [90, 120, 180] as const;
 
 export const DEFAULT_MATRIZ_TARIFAS: MatrizTarifaCategoria[] = [
   {
     id: 'cat-estandar',
     categoria: 'Estándar',
     preciosLJ: {
-      90: 11000,
-      180: 18000,
-      270: 26000,
-      360: 32000,
-      450: 35000,
-      540: 42000,
+      90: 13500,
+      180: 21500,
+      270: 29000,
+      360: 35000,
+      450: 39500,
+      540: 42075,
     },
     preciosVDF: {
-      60: 11000,
-      90: 14000,
-      120: 18000,
-      180: 26000,
-      240: 32000,
-      300: 35000,
+      60: 13500,
+      90: 16500,
+      120: 21500,
+      180: 29000,
+      240: 35000,
+      300: 39500,
       360: 42000,
     },
   },
@@ -30,84 +36,135 @@ export const DEFAULT_MATRIZ_TARIFAS: MatrizTarifaCategoria[] = [
     id: 'cat-tematica',
     categoria: 'Temática',
     preciosLJ: {
-      90: 12000,
-      180: 20000,
-      270: 27000,
-      360: 35000,
-      450: 38000,
-      540: 45000,
+      90: 14500,
+      180: 23000,
+      270: 31000,
+      360: 39000,
+      450: 42000,
+      540: 44625,
     },
     preciosVDF: {
-      60: 12000,
-      90: 16000,
-      120: 20000,
-      180: 27000,
-      240: 35000,
-      300: 38000,
-      360: 45000,
+      60: 14500,
+      90: 18000,
+      120: 23000,
+      180: 31000,
+      240: 39000,
+      300: 42000,
+      360: 48000,
     },
   },
   {
     id: 'cat-superior',
     categoria: 'Superior',
     preciosLJ: {
-      90: 13500,
-      180: 22000,
-      270: 29000,
-      360: 40000,
-      450: 43000,
-      540: 50000,
+      90: 16500,
+      180: 26000,
+      270: 34000,
+      360: 47000,
+      450: 50000,
+      540: 51000,
     },
     preciosVDF: {
-      60: 13500,
-      90: 18000,
-      120: 22000,
-      180: 29000,
-      240: 40000,
-      300: 43000,
-      360: 50000,
+      60: 16500,
+      90: 21500,
+      120: 26000,
+      180: 34000,
+      240: 47000,
+      300: 50000,
+      360: 51000,
     },
   },
   {
     id: 'cat-zen',
     categoria: 'Zen',
     preciosLJ: {
-      90: 16000,
-      180: 24000,
-      270: 29000,
-      360: 40000,
-      450: 43000,
-      540: 50000,
+      90: 19000,
+      180: 28000,
+      270: 37000,
+      360: 50000,
+      450: 53000,
+      540: 56100,
     },
     preciosVDF: {
-      60: 16000,
-      90: 20000,
-      120: 24000,
-      180: 29000,
-      240: 40000,
-      300: 43000,
-      360: 50000,
+      60: 19000,
+      90: 25000,
+      120: 28000,
+      180: 37000,
+      240: 50000,
+      300: 53000,
+      360: 56000,
     },
   },
   {
     id: 'cat-premium',
     categoria: 'Premium',
     preciosLJ: {
-      90: 17500,
-      180: 26000,
-      270: 33000,
-      360: 44000,
-      450: 47000,
-      540: 55000,
+      90: 20500,
+      180: 30000,
+      270: 40000,
+      360: 55000,
+      450: 58000,
+      540: 62475,
     },
     preciosVDF: {
-      60: 17500,
-      90: 22000,
-      120: 26000,
-      180: 33000,
-      240: 44000,
-      300: 47000,
-      360: 55000,
+      60: 20500,
+      90: 27000,
+      120: 30000,
+      180: 40000,
+      240: 55000,
+      300: 58000,
+      360: 62500,
+    },
+  },
+];
+
+export const DEFAULT_MATRIZ_SWINGER: MatrizTarifaSwinger[] = [
+  {
+    id: 'swinger-2p',
+    esquema: 'SWINGER_2P',
+    personasLabel: '2 Personas',
+    personasMin: 2,
+    personasMax: 2,
+    precios: {
+      90: 33000,
+      120: 35000,
+      180: 42000,
+    },
+  },
+  {
+    id: 'swinger-3p',
+    esquema: 'SWINGER_3P',
+    personasLabel: '3 Personas',
+    personasMin: 3,
+    personasMax: 3,
+    precios: {
+      90: 38000,
+      120: 44000,
+      180: 53000,
+    },
+  },
+  {
+    id: 'swinger-4p',
+    esquema: 'SWINGER_4P',
+    personasLabel: '4 Personas',
+    personasMin: 4,
+    personasMax: 4,
+    precios: {
+      90: 52000,
+      120: 50000,
+      180: 60000,
+    },
+  },
+  {
+    id: 'swinger-5-6p',
+    esquema: 'SWINGER_5_6P',
+    personasLabel: '5 a 6 Personas',
+    personasMin: 5,
+    personasMax: 6,
+    precios: {
+      90: 58000,
+      120: 60000,
+      180: 70000,
     },
   },
 ];
@@ -124,7 +181,7 @@ export function formatDuracionMinutos(minutos: number): string {
   return `${horas} h ${resto} min`;
 }
 
-export function detectEsquemaHoy(esFeriadoHoy: boolean, date: Date = new Date()): EsquemaTarifa {
+export function detectEsquemaHoy(esFeriadoHoy: boolean, date: Date = new Date()): 'L_J' | 'V_D_F' {
   if (esFeriadoHoy) return 'V_D_F';
 
   const weekday = new Intl.DateTimeFormat('en-US', {
@@ -139,10 +196,34 @@ export function detectEsquemaHoy(esFeriadoHoy: boolean, date: Date = new Date())
   return 'L_J';
 }
 
+export function isSwingerEsquema(
+  esquema: EsquemaTarifa | string | null | undefined
+): esquema is EsquemaTarifaSwinger {
+  return (
+    esquema === 'SWINGER_2P' ||
+    esquema === 'SWINGER_3P' ||
+    esquema === 'SWINGER_4P' ||
+    esquema === 'SWINGER_5_6P'
+  );
+}
+
 export function getEsquemaLabel(esquema: EsquemaTarifa): string {
-  return esquema === 'V_D_F'
-    ? 'Viernes, Sábado, Domingo y Feriados'
-    : 'Lunes a Jueves';
+  switch (esquema) {
+    case 'V_D_F':
+      return 'Viernes, Sábado, Domingo y Feriados';
+    case 'L_J':
+      return 'Lunes a Jueves';
+    case 'SWINGER_2P':
+      return 'Swinger Lunes a Lunes (2 Personas)';
+    case 'SWINGER_3P':
+      return 'Swinger Lunes a Lunes (3 Personas)';
+    case 'SWINGER_4P':
+      return 'Swinger Lunes a Lunes (4 Personas)';
+    case 'SWINGER_5_6P':
+      return 'Swinger Lunes a Lunes (5 a 6 Personas)';
+    default:
+      return 'Lunes a Jueves';
+  }
 }
 
 function normalizeName(str: string): string {
@@ -151,6 +232,25 @@ function normalizeName(str: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim();
+}
+
+export function isSwingerCategory(categoryName: string): boolean {
+  return normalizeName(categoryName).includes('swinger');
+}
+
+export function findTarifaSwinger(
+  matrizSwinger: MatrizTarifaSwinger[] | undefined,
+  esquema?: EsquemaTarifa | string | null
+): MatrizTarifaSwinger {
+  const list =
+    matrizSwinger && matrizSwinger.length > 0 ? matrizSwinger : DEFAULT_MATRIZ_SWINGER;
+
+  if (isSwingerEsquema(esquema)) {
+    const match = list.find((row) => row.esquema === esquema);
+    if (match) return match;
+  }
+
+  return list.find((row) => row.esquema === 'SWINGER_2P') || list[0];
 }
 
 export function findTarifaCategoria(
@@ -172,6 +272,15 @@ export function findTarifaCategoria(
     return list.find((c) => normalizeName(c.categoria) === 'estandar') || list[0];
   }
 
+  if (target.includes('kamasutra')) {
+    return list.find((c) => normalizeName(c.categoria) === 'zen') || list[0];
+  }
+
+  const defaultExact = DEFAULT_MATRIZ_TARIFAS.find(
+    (c) => normalizeName(c.categoria) === target
+  );
+  if (defaultExact) return defaultExact;
+
   return list[0];
 }
 
@@ -185,6 +294,7 @@ export interface MatrixCheckoutPricingInput {
   categoriaNombre: string;
   esquema: EsquemaTarifa;
   matriz?: MatrizTarifaCategoria[];
+  matrizSwinger?: MatrizTarifaSwinger[];
   duracionContratadaMin: number;
   minutosTranscurridos: number;
   toleranciaMinutos?: number;
@@ -228,16 +338,35 @@ export function calculateMatrixCheckoutPricing(
     categoriaNombre,
     esquema,
     matriz,
+    matrizSwinger,
     duracionContratadaMin,
     minutosTranscurridos,
     toleranciaMinutos,
     precioContratadoFallback,
   } = input;
 
-  const tramos: readonly number[] = esquema === 'V_D_F' ? TRAMOS_V_D_F : TRAMOS_L_J;
-  const tarifaCategoria = findTarifaCategoria(matriz, categoriaNombre);
-  const preciosMapa =
-    esquema === 'V_D_F' ? tarifaCategoria.preciosVDF : tarifaCategoria.preciosLJ;
+  const isSwinger = isSwingerEsquema(esquema) || isSwingerCategory(categoriaNombre);
+
+  let tramos: readonly number[];
+  let preciosMapa: Record<number, number>;
+  let esquemaEfectivo: EsquemaTarifa;
+  let categoriaTarifa: string;
+
+  if (isSwinger) {
+    const swingerRow = findTarifaSwinger(matrizSwinger, esquema);
+    tramos = TRAMOS_SWINGER;
+    preciosMapa = swingerRow.precios;
+    esquemaEfectivo = swingerRow.esquema;
+    categoriaTarifa = `Swinger — ${swingerRow.personasLabel}`;
+  } else {
+    tramos = esquema === 'V_D_F' ? TRAMOS_V_D_F : TRAMOS_L_J;
+    const tarifaCategoria = findTarifaCategoria(matriz, categoriaNombre);
+    preciosMapa =
+      esquema === 'V_D_F' ? tarifaCategoria.preciosVDF : tarifaCategoria.preciosLJ;
+    esquemaEfectivo = esquema;
+    categoriaTarifa = tarifaCategoria.categoria;
+  }
+
   const maxTramo = tramos[tramos.length - 1];
 
   const tolerancia =
@@ -272,8 +401,8 @@ export function calculateMatrixCheckoutPricing(
 
   if (!excedioTolerancia) {
     return {
-      esquema,
-      categoriaTarifa: tarifaCategoria.categoria,
+      esquema: esquemaEfectivo,
+      categoriaTarifa,
       toleranciaMinutos: tolerancia,
       minutosTranscurridos: transcurridos,
       tramoContratadoMin,
@@ -299,8 +428,8 @@ export function calculateMatrixCheckoutPricing(
   if (nextSlot !== undefined) {
     const precioAplicado = preciosMapa[nextSlot] ?? precioContratado;
     return {
-      esquema,
-      categoriaTarifa: tarifaCategoria.categoria,
+      esquema: esquemaEfectivo,
+      categoriaTarifa,
       toleranciaMinutos: tolerancia,
       minutosTranscurridos: transcurridos,
       tramoContratadoMin,
@@ -337,8 +466,8 @@ export function calculateMatrixCheckoutPricing(
       : `${ciclosCompletos}× ${formatDuracionMinutos(maxTramo)}`;
 
   return {
-    esquema,
-    categoriaTarifa: tarifaCategoria.categoria,
+    esquema: esquemaEfectivo,
+    categoriaTarifa,
     toleranciaMinutos: tolerancia,
     minutosTranscurridos: transcurridos,
     tramoContratadoMin,

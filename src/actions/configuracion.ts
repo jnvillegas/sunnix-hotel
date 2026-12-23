@@ -3,7 +3,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { getEstadoSesionOperativa } from './caja';
-import { DEFAULT_MATRIZ_TARIFAS } from '@/lib/tariffs/hotelMatrix';
+import {
+  DEFAULT_MATRIZ_TARIFAS,
+  DEFAULT_MATRIZ_SWINGER,
+  isSwingerCategory,
+} from '@/lib/tariffs/hotelMatrix';
 import type { HotelConfiguracionData, Json } from '@/types';
 import { revalidatePath } from 'next/cache';
 
@@ -18,7 +22,7 @@ const defaultConfiguration: HotelConfiguracionData = {
     email: 'administracion@sunnixhotel.com',
     cuit: '30-71829304-8',
     moneda: 'ARS ($)',
-    capacidadSuites: 15,
+    capacidadSuites: 26,
   },
   operacion: {
     toleranciaGraciaMinutos: 15,
@@ -32,14 +36,16 @@ const defaultConfiguration: HotelConfiguracionData = {
     recargoPersonaAdicional: 4000,
   },
   tarifas: [
-    { id: 'cat-estandar', categoria: 'Estándar', turno2h: 11000, turno3h: 18000, pernocte: 42000, horaExtra: 5000 },
-    { id: 'cat-tematica', categoria: 'Temática', turno2h: 12000, turno3h: 20000, pernocte: 45000, horaExtra: 5500 },
-    { id: 'cat-superior', categoria: 'Superior', turno2h: 13500, turno3h: 22000, pernocte: 50000, horaExtra: 6000 },
-    { id: 'cat-zen', categoria: 'Zen', turno2h: 16000, turno3h: 24000, pernocte: 50000, horaExtra: 6500 },
-    { id: 'cat-premium', categoria: 'Premium', turno2h: 17500, turno3h: 26000, pernocte: 55000, horaExtra: 7500 },
+    { id: 'cat-estandar', categoria: 'Estándar', turno2h: 13500, turno3h: 21500, pernocte: 42075, horaExtra: 5000 },
+    { id: 'cat-tematica', categoria: 'Temática', turno2h: 14500, turno3h: 23000, pernocte: 44625, horaExtra: 5500 },
+    { id: 'cat-superior', categoria: 'Superior', turno2h: 16500, turno3h: 26000, pernocte: 51000, horaExtra: 6000 },
+    { id: 'cat-zen', categoria: 'Zen', turno2h: 19000, turno3h: 28000, pernocte: 56100, horaExtra: 6500 },
+    { id: 'cat-premium', categoria: 'Premium', turno2h: 20500, turno3h: 30000, pernocte: 62475, horaExtra: 7500 },
+    { id: 'cat-swinger', categoria: 'Swinger', turno2h: 33000, turno3h: 42000, pernocte: 42000, horaExtra: 9000 },
   ],
   esFeriadoHoy: false,
   matrizTarifas: DEFAULT_MATRIZ_TARIFAS,
+  matrizSwinger: DEFAULT_MATRIZ_SWINGER,
   seguridad: {
     modoArqueoCiego: true,
     bloqueoSesionSinCaja: true,
@@ -67,15 +73,43 @@ function mergeConfigWithDefaults(
     return structuredClone(defaultConfiguration);
   }
 
+  let matrizTarifas =
+    Array.isArray(raw.matrizTarifas) && raw.matrizTarifas.length > 0
+      ? raw.matrizTarifas.filter((c) => !isSwingerCategory(c.categoria))
+      : structuredClone(DEFAULT_MATRIZ_TARIFAS);
+
+  for (const defaultCat of DEFAULT_MATRIZ_TARIFAS) {
+    const exists = matrizTarifas.some(
+      (c) =>
+        c.id === defaultCat.id ||
+        c.categoria.toLowerCase() === defaultCat.categoria.toLowerCase()
+    );
+    if (!exists) {
+      matrizTarifas.push(structuredClone(defaultCat));
+    }
+  }
+
+  let matrizSwinger =
+    Array.isArray(raw.matrizSwinger) && raw.matrizSwinger.length > 0
+      ? [...raw.matrizSwinger]
+      : structuredClone(DEFAULT_MATRIZ_SWINGER);
+
+  for (const defaultRow of DEFAULT_MATRIZ_SWINGER) {
+    const exists = matrizSwinger.some(
+      (row) => row.id === defaultRow.id || row.esquema === defaultRow.esquema
+    );
+    if (!exists) {
+      matrizSwinger.push(structuredClone(defaultRow));
+    }
+  }
+
   return {
     general: { ...defaultConfiguration.general, ...(raw.general || {}) },
     operacion: { ...defaultConfiguration.operacion, ...(raw.operacion || {}) },
     tarifas: Array.isArray(raw.tarifas) && raw.tarifas.length > 0 ? raw.tarifas : defaultConfiguration.tarifas,
     esFeriadoHoy: typeof raw.esFeriadoHoy === 'boolean' ? raw.esFeriadoHoy : defaultConfiguration.esFeriadoHoy,
-    matrizTarifas:
-      Array.isArray(raw.matrizTarifas) && raw.matrizTarifas.length > 0
-        ? raw.matrizTarifas
-        : DEFAULT_MATRIZ_TARIFAS,
+    matrizTarifas,
+    matrizSwinger,
     seguridad: { ...defaultConfiguration.seguridad, ...(raw.seguridad || {}) },
     domotica: { ...defaultConfiguration.domotica, ...(raw.domotica || {}) },
   };
@@ -128,6 +162,7 @@ export async function saveConfiguracionAction(
     seguridad: { ...current.seguridad, ...(nuevaConfig.seguridad || {}) },
     domotica: { ...current.domotica, ...(nuevaConfig.domotica || {}) },
     matrizTarifas: nuevaConfig.matrizTarifas ?? current.matrizTarifas,
+    matrizSwinger: nuevaConfig.matrizSwinger ?? current.matrizSwinger,
     esFeriadoHoy:
       typeof nuevaConfig.esFeriadoHoy === 'boolean'
         ? nuevaConfig.esFeriadoHoy

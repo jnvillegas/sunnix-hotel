@@ -22,6 +22,7 @@ export function ConfiguracionView({
   initialConfig,
   initialProductos = [],
 }: ConfiguracionViewProps) {
+  const [savedConfig, setSavedConfig] = useState<HotelConfiguracionData>(initialConfig);
   const [config, setConfig] = useState<HotelConfiguracionData>(initialConfig);
   const [activeTab, setActiveTab] = useState<TabKey>('tarifas');
   const [hasChanges, setHasChanges] = useState<boolean>(false);
@@ -54,12 +55,21 @@ export function ConfiguracionView({
     setHasChanges(true);
   };
 
+  const handleUpdateMatrizSwinger = (updated: HotelConfiguracionData['matrizSwinger']) => {
+    setConfig((prev) => ({
+      ...prev,
+      matrizSwinger: updated,
+    }));
+    setHasChanges(true);
+  };
+
   const handleToggleFeriado = (nextValue: boolean) => {
     setFeedbackMsg(null);
     startTransition(async () => {
       const res = await toggleFeriadoAction(nextValue);
       if (res.success) {
         setConfig((prev) => ({ ...prev, esFeriadoHoy: nextValue }));
+        setSavedConfig((prev) => ({ ...prev, esFeriadoHoy: nextValue }));
         setFeedbackMsg({
           type: 'success',
           text: nextValue
@@ -92,28 +102,56 @@ export function ConfiguracionView({
   };
 
   const handleReset = () => {
-    setConfig(initialConfig);
+    setConfig(savedConfig);
     setHasChanges(false);
     setFeedbackMsg(null);
   };
 
-  const handleSave = () => {
+  const handleCancelTarifas = () => {
+    setConfig((prev) => ({
+      ...prev,
+      matrizTarifas: savedConfig.matrizTarifas,
+      matrizSwinger: savedConfig.matrizSwinger,
+    }));
+    setHasChanges(false);
     setFeedbackMsg(null);
+  };
+
+  const persistConfiguration = async (): Promise<boolean> => {
+    setFeedbackMsg(null);
+    const res = await saveConfiguracionAction(config);
+    if (res.success) {
+      const nextSaved = res.data ?? config;
+      setSavedConfig(nextSaved);
+      setConfig(nextSaved);
+      setFeedbackMsg({
+        type: 'success',
+        text: 'Configuración guardada y sincronizada correctamente en el sistema.',
+      });
+      setHasChanges(false);
+      setTimeout(() => setFeedbackMsg(null), 4000);
+      return true;
+    } else {
+      setFeedbackMsg({
+        type: 'error',
+        text: res.error || 'Ocurrió un error al guardar la configuración.',
+      });
+      return false;
+    }
+  };
+
+  const handleSave = () => {
     startTransition(async () => {
-      const res = await saveConfiguracionAction(config);
-      if (res.success) {
-        setFeedbackMsg({
-          type: 'success',
-          text: 'Configuración guardada y sincronizada correctamente en el sistema.',
-        });
-        setHasChanges(false);
-        setTimeout(() => setFeedbackMsg(null), 4000);
-      } else {
-        setFeedbackMsg({
-          type: 'error',
-          text: res.error || 'Ocurrió un error al guardar la configuración.',
-        });
-      }
+      await persistConfiguration();
+    });
+  };
+
+  const handleSaveTarifas = (): Promise<boolean> => {
+    return new Promise((resolve) => {
+      startTransition(async () => {
+        const ok = await persistConfiguration();
+        resolve(ok);
+      });
     });
   };
 
@@ -160,9 +198,14 @@ export function ConfiguracionView({
       {activeTab === 'tarifas' && (
         <TarifasConfigTab
           matrizTarifas={config.matrizTarifas}
+          matrizSwinger={config.matrizSwinger}
           esFeriadoHoy={config.esFeriadoHoy}
           onChangeMatriz={handleUpdateMatrizTarifas}
+          onChangeMatrizSwinger={handleUpdateMatrizSwinger}
+          onSaveTarifas={handleSaveTarifas}
+          onCancelTarifas={handleCancelTarifas}
           onToggleFeriado={handleToggleFeriado}
+          isSaving={isPending}
           isTogglingFeriado={isPending}
         />
       )}

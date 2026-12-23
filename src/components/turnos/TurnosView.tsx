@@ -18,6 +18,35 @@ interface TurnosViewProps {
   initialData: TurnosPageData;
 }
 
+const ROOM_CATEGORY_BY_NUMBER: Record<string, string> = {
+  '1': 'Superior',
+  '2': 'Superior',
+  '3': 'Premium',
+  '4': 'Estándar',
+  '5': 'Estándar',
+  '6': 'Estándar',
+  '7': 'Estándar',
+  '8': 'Estándar',
+  '9': 'Premium',
+  '10': 'Estándar',
+  '11': 'Premium',
+  '12': 'Estándar',
+  '14': 'Swinger',
+  '15': 'Estándar',
+  '16': 'Estándar',
+  '18': 'Superior',
+  '19': 'Zen',
+  '20': 'Premium',
+  '21': 'Temática',
+  '22': 'Temática',
+  '23': 'Temática',
+  '24': 'Premium',
+  '26': 'Zen',
+  '27': 'Temática',
+  '28': 'Temática',
+  '29': 'Zen',
+};
+
 export function TurnosView({ initialData }: TurnosViewProps) {
   const [data, setData] = useState<TurnosPageData>(initialData);
   const [filtroTipo, setFiltroTipo] = useState('TODAS');
@@ -57,11 +86,12 @@ export function TurnosView({ initialData }: TurnosViewProps) {
   const handleConfirmNuevaReserva = async (input: NuevaReservaInput) => {
     await crearReservaAction(input);
 
+    const habitacionNumero = input.habitacionId.replace('hab-', '');
     const nueva: ReservaTurnoItem = {
       id: `res-${Date.now()}`,
       habitacionId: input.habitacionId,
-      habitacionNumero: input.habitacionId.replace('hab-', ''),
-      categoria: input.habitacionId === 'hab-102' ? 'Suite' : 'Premium',
+      habitacionNumero,
+      categoria: ROOM_CATEGORY_BY_NUMBER[habitacionNumero] || 'Estándar',
       fotoUrl:
         'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
       huespedNombre: input.huespedNombre,

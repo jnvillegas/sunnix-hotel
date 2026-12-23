@@ -11,6 +11,7 @@ import { checkOutAction, type CheckOutPaymentItem } from '@/actions/estadias';
 import { getConsumosEstadiaAction } from '@/actions/bar';
 import {
   DEFAULT_MATRIZ_TARIFAS,
+  DEFAULT_MATRIZ_SWINGER,
   calculateMatrixCheckoutPricing,
   detectEsquemaHoy,
   formatDuracionMinutos,
@@ -117,6 +118,7 @@ export function CheckOutModal({
       categoriaNombre: room.categoria.nombre,
       esquema,
       matriz: configuracion?.matrizTarifas ?? DEFAULT_MATRIZ_TARIFAS,
+      matrizSwinger: configuracion?.matrizSwinger ?? DEFAULT_MATRIZ_SWINGER,
       duracionContratadaMin,
       minutosTranscurridos,
       toleranciaMinutos,

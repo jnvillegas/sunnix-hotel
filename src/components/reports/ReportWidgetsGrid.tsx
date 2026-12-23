@@ -241,7 +241,7 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
           </div>
 
           {/* Category Bars */}
-          <div className="grid grid-cols-4 gap-3 flex-1 text-center items-end h-28">
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 flex-1 text-center items-end h-28">
             {tiempoPromedioLimpieza.porCategoria.map((cat) => (
               <div key={cat.categoria} className="flex flex-col items-center justify-end h-full">
                 <span className="text-xs font-bold font-mono text-white mb-1.5">

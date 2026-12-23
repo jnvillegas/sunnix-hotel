@@ -47,15 +47,95 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
     { id: 'usr-mucama-4', nombre: 'Lucía Díaz', puesto: 'Mucama', disponible: true, habitacionesAsignadas: 0 },
   ];
 
-  // Habitaciones base reales del hotel (15 habitaciones: 11-28 excluyendo 13, 17 y 25)
+  // Real hotel room catalog (HM-3: 26 rooms, 1-29 excluding 13, 17, and 25)
   const defaultHabitaciones: HabitacionLimpiezaCardData[] = [
     {
-      id: 'hab-11',
-      numero: '11',
+      id: 'hab-1',
+      numero: '1',
+      categoria: 'Superior',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.suite1,
+      tarifaStr: '$ 16.500 / 1½ h',
+    },
+    {
+      id: 'hab-2',
+      numero: '2',
+      categoria: 'Superior',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.suite2,
+      tarifaStr: '$ 16.500 / 1½ h',
+    },
+    {
+      id: 'hab-3',
+      numero: '3',
+      categoria: 'Premium',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.premium1,
+      tarifaStr: '$ 20.500 / 1½ h',
+    },
+    {
+      id: 'hab-4',
+      numero: '4',
       categoria: 'Estándar',
       estado: 'DISPONIBLE',
       fotoUrl: MOCK_PHOTOS.standard1,
-      tarifaStr: '$ 11.000 / 1½ h',
+      tarifaStr: '$ 13.500 / 1½ h',
+    },
+    {
+      id: 'hab-5',
+      numero: '5',
+      categoria: 'Estándar',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.standard2,
+      tarifaStr: '$ 13.500 / 1½ h',
+    },
+    {
+      id: 'hab-6',
+      numero: '6',
+      categoria: 'Estándar',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.standard1,
+      tarifaStr: '$ 13.500 / 1½ h',
+    },
+    {
+      id: 'hab-7',
+      numero: '7',
+      categoria: 'Estándar',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.standard2,
+      tarifaStr: '$ 13.500 / 1½ h',
+    },
+    {
+      id: 'hab-8',
+      numero: '8',
+      categoria: 'Estándar',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.standard1,
+      tarifaStr: '$ 13.500 / 1½ h',
+    },
+    {
+      id: 'hab-9',
+      numero: '9',
+      categoria: 'Premium',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.premium2,
+      tarifaStr: '$ 20.500 / 1½ h',
+    },
+    {
+      id: 'hab-10',
+      numero: '10',
+      categoria: 'Estándar',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.standard2,
+      tarifaStr: '$ 13.500 / 1½ h',
+    },
+    {
+      id: 'hab-11',
+      numero: '11',
+      categoria: 'Premium',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.premium1,
+      tarifaStr: '$ 20.500 / 1½ h',
     },
     {
       id: 'hab-12',
@@ -63,16 +143,16 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
       categoria: 'Estándar',
       estado: 'OCUPADA',
       fotoUrl: MOCK_PHOTOS.standard2,
-      tarifaStr: '$ 11.000 / 1½ h',
+      tarifaStr: '$ 13.500 / 1½ h',
       salidaHuesped: '17:30',
     },
     {
       id: 'hab-14',
       numero: '14',
-      categoria: 'Temática',
+      categoria: 'Swinger',
       estado: 'OCUPADA',
-      fotoUrl: MOCK_PHOTOS.suite1,
-      tarifaStr: '$ 12.000 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.premium2,
+      tarifaStr: '$ 33.000 / 1½ h',
       salidaHuesped: '18:10',
     },
     {
@@ -81,15 +161,15 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
       categoria: 'Estándar',
       estado: 'DISPONIBLE',
       fotoUrl: MOCK_PHOTOS.standard1,
-      tarifaStr: '$ 11.000 / 1½ h',
+      tarifaStr: '$ 13.500 / 1½ h',
     },
     {
       id: 'hab-16',
       numero: '16',
-      categoria: 'Temática',
+      categoria: 'Estándar',
       estado: 'LIMPIEZA',
-      fotoUrl: MOCK_PHOTOS.suite2,
-      tarifaStr: '$ 12.000 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.standard2,
+      tarifaStr: '$ 13.500 / 1½ h',
       salidaHuesped: '11:40',
       inicioLimpieza: '11:47',
       personalNombre: 'María López',
@@ -105,74 +185,74 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
       categoria: 'Superior',
       estado: 'OCUPADA',
       fotoUrl: MOCK_PHOTOS.suite1,
-      tarifaStr: '$ 13.500 / 1½ h',
+      tarifaStr: '$ 16.500 / 1½ h',
       salidaHuesped: '19:20',
     },
     {
       id: 'hab-19',
       numero: '19',
-      categoria: 'Superior',
+      categoria: 'Zen',
       estado: 'DISPONIBLE',
-      fotoUrl: MOCK_PHOTOS.suite2,
-      tarifaStr: '$ 13.500 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.premium1,
+      tarifaStr: '$ 19.000 / 1½ h',
     },
     {
       id: 'hab-20',
       numero: '20',
-      categoria: 'Superior',
+      categoria: 'Premium',
       estado: 'DISPONIBLE',
-      fotoUrl: MOCK_PHOTOS.standard2,
-      tarifaStr: '$ 13.500 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.premium2,
+      tarifaStr: '$ 20.500 / 1½ h',
     },
     {
       id: 'hab-21',
       numero: '21',
-      categoria: 'Zen',
+      categoria: 'Temática',
       estado: 'OCUPADA',
-      fotoUrl: MOCK_PHOTOS.premium1,
-      tarifaStr: '$ 16.000 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.suite1,
+      tarifaStr: '$ 14.500 / 1½ h',
       salidaHuesped: '20:00',
     },
     {
       id: 'hab-22',
       numero: '22',
-      categoria: 'Zen',
+      categoria: 'Temática',
       estado: 'MANTENIMIENTO',
-      fotoUrl: MOCK_PHOTOS.premium2,
-      tarifaStr: '$ 16.000 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.suite2,
+      tarifaStr: '$ 14.500 / 1½ h',
     },
     {
       id: 'hab-23',
       numero: '23',
-      categoria: 'Zen',
+      categoria: 'Temática',
       estado: 'DISPONIBLE',
-      fotoUrl: MOCK_PHOTOS.premium1,
-      tarifaStr: '$ 16.000 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.suite1,
+      tarifaStr: '$ 14.500 / 1½ h',
     },
     {
       id: 'hab-24',
       numero: '24',
-      categoria: 'Temática',
+      categoria: 'Premium',
       estado: 'DISPONIBLE',
-      fotoUrl: MOCK_PHOTOS.suite2,
-      tarifaStr: '$ 12.000 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.premium1,
+      tarifaStr: '$ 20.500 / 1½ h',
     },
     {
       id: 'hab-26',
       numero: '26',
-      categoria: 'Premium',
+      categoria: 'Zen',
       estado: 'OCUPADA',
       fotoUrl: MOCK_PHOTOS.premium2,
-      tarifaStr: '$ 17.500 / 1½ h',
+      tarifaStr: '$ 19.000 / 1½ h',
       salidaHuesped: '21:15',
     },
     {
       id: 'hab-27',
       numero: '27',
-      categoria: 'Premium',
+      categoria: 'Temática',
       estado: 'LIMPIEZA',
-      fotoUrl: MOCK_PHOTOS.premium1,
-      tarifaStr: '$ 17.500 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.suite2,
+      tarifaStr: '$ 14.500 / 1½ h',
       salidaHuesped: '12:00',
       inicioLimpieza: '12:05',
       personalNombre: 'Ana Torres',
@@ -185,10 +265,18 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
     {
       id: 'hab-28',
       numero: '28',
-      categoria: 'Premium',
+      categoria: 'Temática',
       estado: 'DISPONIBLE',
-      fotoUrl: MOCK_PHOTOS.premium2,
-      tarifaStr: '$ 17.500 / 1½ h',
+      fotoUrl: MOCK_PHOTOS.suite1,
+      tarifaStr: '$ 14.500 / 1½ h',
+    },
+    {
+      id: 'hab-29',
+      numero: '29',
+      categoria: 'Zen',
+      estado: 'DISPONIBLE',
+      fotoUrl: MOCK_PHOTOS.premium1,
+      tarifaStr: '$ 19.000 / 1½ h',
     },
   ];
 
@@ -198,13 +286,17 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
     habitaciones = defaultHabitaciones.map((dh) => {
       const match = dbRooms.find((r: { numero: string; id: string; estado: string }) => r.numero === dh.numero);
       if (match) {
+        const catObj = Array.isArray(match.categorias_habitacion)
+          ? match.categorias_habitacion[0]
+          : match.categorias_habitacion;
         return {
           ...dh,
           id: match.id,
+          categoria: catObj?.nombre || dh.categoria,
           estado:
             match.estado === 'LIBRE'
               ? 'DISPONIBLE'
-              : match.estado === 'OCUPADA'
+              : match.estado === 'OCUPADA' || match.estado === 'POR_VENCER' || match.estado === 'EN_COBRO'
               ? 'OCUPADA'
               : match.estado === 'LIMPIEZA'
               ? 'LIMPIEZA'
@@ -215,13 +307,15 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
     });
   }
 
+  habitaciones = [...habitaciones].sort((a, b) => Number(a.numero) - Number(b.numero));
+
   // Tareas de limpieza (pendientes y en proceso)
   const tareas: TareaLimpiezaItem[] = [
     {
       id: 'tsk-16',
       habitacionId: 'hab-16',
       numero: '16',
-      categoria: 'Temática',
+      categoria: 'Estándar',
       estado: 'EN_PROCESO',
       horaSalidaHuesped: '11:40',
       horaInicioLimpieza: '11:47',
@@ -236,7 +330,7 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
       id: 'tsk-27',
       habitacionId: 'hab-27',
       numero: '27',
-      categoria: 'Premium',
+      categoria: 'Temática',
       estado: 'EN_PROCESO',
       horaSalidaHuesped: '12:00',
       horaInicioLimpieza: '12:05',
@@ -265,7 +359,7 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
       id: 'tsk-21',
       habitacionId: 'hab-21',
       numero: '21',
-      categoria: 'Zen',
+      categoria: 'Temática',
       estado: 'PENDIENTE',
       horaSalidaHuesped: '15:40',
       horaInicioLimpieza: undefined,

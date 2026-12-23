@@ -564,13 +564,28 @@ export interface OperacionTiemposConfig {
   recargoPersonaAdicional: number;
 }
 
-export type EsquemaTarifa = 'L_J' | 'V_D_F';
+export type EsquemaTarifaSwinger =
+  | 'SWINGER_2P'
+  | 'SWINGER_3P'
+  | 'SWINGER_4P'
+  | 'SWINGER_5_6P';
+
+export type EsquemaTarifa = 'L_J' | 'V_D_F' | EsquemaTarifaSwinger;
 
 export interface MatrizTarifaCategoria {
   id: string;
   categoria: string;
   preciosLJ: Record<number, number>;
   preciosVDF: Record<number, number>;
+}
+
+export interface MatrizTarifaSwinger {
+  id: string;
+  esquema: EsquemaTarifaSwinger;
+  personasLabel: string;
+  personasMin: number;
+  personasMax: number;
+  precios: Record<number, number>;
 }
 
 export interface TarifaCategoriaConfig {
@@ -606,6 +621,7 @@ export interface HotelConfiguracionData {
   tarifas: TarifaCategoriaConfig[];
   esFeriadoHoy: boolean;
   matrizTarifas: MatrizTarifaCategoria[];
+  matrizSwinger: MatrizTarifaSwinger[];
   seguridad: SeguridadCajaConfig;
   domotica: DomoticaConfig;
 }
