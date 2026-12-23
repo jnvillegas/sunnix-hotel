@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ChevronDown, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
 
 interface PersonalFilterBarProps {
@@ -27,52 +28,66 @@ export function PersonalFilterBar({
       <div className="flex flex-wrap items-center gap-3">
         {/* Turno */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-400 font-medium">Turno</span>
+          <span className="text-xs text-muted-foreground font-medium">Turno</span>
           <div className="relative">
             <select
               value={filtroTurno}
               onChange={(e) => onTurnoChange(e.target.value)}
-              className="appearance-none bg-[#0c142b] border border-[#1e293b] rounded-xl pl-3 pr-8 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+              className="appearance-none bg-card dark:bg-input/30 border border-border rounded-xl pl-3 pr-8 py-1.5 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30 cursor-pointer"
             >
-              <option value="TODOS">Todos los turnos</option>
+              <option value="TODOS" className="bg-popover text-popover-foreground">
+                Todos los turnos
+              </option>
               {WORK_SHIFTS.map((shift) => (
-                <option key={shift.id} value={shift.nombre}>
+                <option
+                  key={shift.id}
+                  value={shift.nombre}
+                  className="bg-popover text-popover-foreground"
+                >
                   {formatShiftOptionLabel(shift)}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           </div>
         </div>
 
         {/* Cargo */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-400 font-medium">Cargo</span>
+          <span className="text-xs text-muted-foreground font-medium">Cargo</span>
           <div className="relative">
             <select
               value={filtroCargo}
               onChange={(e) => onCargoChange(e.target.value)}
-              className="appearance-none bg-[#0c142b] border border-[#1e293b] rounded-xl pl-3 pr-8 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+              className="appearance-none bg-card dark:bg-input/30 border border-border rounded-xl pl-3 pr-8 py-1.5 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30 cursor-pointer"
             >
-              <option value="TODOS">Todos</option>
-              <option value="Encargada">Encargada</option>
-              <option value="Recepcionista">Recepcionista</option>
-              <option value="Mucama">Mucama</option>
+              <option value="TODOS" className="bg-popover text-popover-foreground">
+                Todos
+              </option>
+              <option value="Encargada" className="bg-popover text-popover-foreground">
+                Encargada
+              </option>
+              <option value="Recepcionista" className="bg-popover text-popover-foreground">
+                Recepcionista
+              </option>
+              <option value="Mucama" className="bg-popover text-popover-foreground">
+                Mucama
+              </option>
             </select>
-            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           </div>
         </div>
       </div>
 
       {/* Right Search Input */}
       <div className="relative w-full sm:w-64">
-        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-        <input
+        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <Input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Buscar por nombre o DNI..."
-          className="w-full bg-[#0c142b] border border-[#1e293b] rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+          className="h-8 rounded-xl bg-card pl-9 pr-3 text-xs md:text-xs text-foreground"
         />
       </div>
     </div>

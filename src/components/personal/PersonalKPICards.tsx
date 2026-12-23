@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Users, ShieldCheck, Headset, Sparkles } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import type { PersonalKPIData } from '@/types';
 
 interface PersonalKPICardsProps {
@@ -14,33 +15,29 @@ export function PersonalKPICards({ kpis }: PersonalKPICardsProps) {
       title: 'Personal total',
       value: kpis.total,
       icon: Users,
-      cardBg: 'bg-[#0e2124] border-[#163a3d]',
-      iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
-      valueColor: 'text-white',
+      iconBg:
+        'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
     },
     {
       title: 'Encargada',
       value: kpis.encargadas,
       icon: ShieldCheck,
-      cardBg: 'bg-[#101c38] border-[#1d3161]',
-      iconBg: 'bg-blue-500/15 border-blue-500/30 text-blue-400',
-      valueColor: 'text-white',
+      iconBg:
+        'bg-blue-500/10 border-blue-500/25 text-blue-700 dark:text-blue-400',
     },
     {
       title: 'Recepcionistas',
       value: kpis.recepcionistas,
       icon: Headset,
-      cardBg: 'bg-[#0e2124] border-[#163a3d]',
-      iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
-      valueColor: 'text-white',
+      iconBg:
+        'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
     },
     {
       title: 'Mucamas',
       value: kpis.mucamas,
       icon: Sparkles,
-      cardBg: 'bg-[#26151f] border-[#491f34]',
-      iconBg: 'bg-pink-500/15 border-pink-500/30 text-pink-400',
-      valueColor: 'text-white',
+      iconBg:
+        'bg-pink-500/10 border-pink-500/25 text-pink-700 dark:text-pink-400',
     },
   ];
 
@@ -49,9 +46,9 @@ export function PersonalKPICards({ kpis }: PersonalKPICardsProps) {
       {cards.map((c, i) => {
         const Icon = c.icon;
         return (
-          <div
+          <Card
             key={i}
-            className={`p-4 rounded-2xl border ${c.cardBg} flex items-center gap-3.5 transition-all hover:scale-[1.01] shadow-lg`}
+            className="p-4 rounded-2xl border border-border bg-card flex-row items-center gap-3.5 transition-all hover:scale-[1.01] shadow-sm ring-0"
           >
             <div
               className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${c.iconBg}`}
@@ -59,14 +56,14 @@ export function PersonalKPICards({ kpis }: PersonalKPICardsProps) {
               <Icon className="w-5 h-5" />
             </div>
             <div>
-              <div className={`text-2xl font-extrabold tracking-tight ${c.valueColor}`}>
+              <div className="text-2xl font-extrabold tracking-tight text-card-foreground">
                 {c.value}
               </div>
-              <div className="text-[11px] font-medium text-zinc-400 mt-0.5">
+              <div className="text-[11px] font-medium text-muted-foreground mt-0.5">
                 {c.title}
               </div>
             </div>
-          </div>
+          </Card>
         );
       })}
     </div>

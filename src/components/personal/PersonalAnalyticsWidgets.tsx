@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Card } from '@/components/ui/card';
 import type {
   PersonalPorCargoItem,
   PersonalPorTurnoItem,
@@ -48,8 +49,8 @@ export function PersonalAnalyticsWidgets({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* 1. Personal por cargo */}
-      <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl flex flex-col justify-between">
-        <h4 className="text-sm font-bold text-white tracking-tight">
+      <Card className="rounded-2xl border border-border bg-card p-5 shadow-sm flex flex-col justify-between gap-0 ring-0">
+        <h4 className="text-sm font-bold text-foreground tracking-tight">
           Personal por cargo
         </h4>
 
@@ -69,10 +70,10 @@ export function PersonalAnalyticsWidgets({
               ))}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-base font-extrabold text-white">
+              <span className="text-base font-extrabold text-foreground">
                 {totalPersonal}
               </span>
-              <span className="text-[9px] uppercase font-semibold text-zinc-400">
+              <span className="text-[9px] uppercase font-semibold text-muted-foreground">
                 TOTAL
               </span>
             </div>
@@ -87,22 +88,22 @@ export function PersonalAnalyticsWidgets({
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-zinc-300 truncate max-w-[140px]">
+                  <span className="text-foreground/85 truncate max-w-[140px]">
                     {item.cargo}
                   </span>
                 </div>
-                <span className="font-mono text-zinc-400 font-medium">
+                <span className="font-mono text-muted-foreground font-medium">
                   {item.cantidad} ({item.porcentaje}%)
                 </span>
               </div>
             ))}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* 2. Personal por turno */}
-      <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl flex flex-col justify-between">
-        <h4 className="text-sm font-bold text-white tracking-tight">
+      <Card className="rounded-2xl border border-border bg-card p-5 shadow-sm flex flex-col justify-between gap-0 ring-0">
+        <h4 className="text-sm font-bold text-foreground tracking-tight">
           Personal por turno
         </h4>
 
@@ -114,11 +115,11 @@ export function PersonalAnalyticsWidgets({
 
             return (
               <div key={idx} className="flex flex-col items-center gap-1.5 flex-1">
-                <span className="font-mono text-xs font-bold text-white">
+                <span className="font-mono text-xs font-bold text-foreground">
                   {turno.cantidad}
                 </span>
 
-                <div className="w-12 sm:w-14 h-20 bg-slate-800/80 rounded-xl overflow-hidden flex flex-col justify-end p-1">
+                <div className="w-12 sm:w-14 h-20 bg-muted rounded-xl overflow-hidden flex flex-col justify-end p-1">
                   <div
                     className="w-full rounded-lg transition-all duration-500"
                     style={{
@@ -128,17 +129,17 @@ export function PersonalAnalyticsWidgets({
                   />
                 </div>
 
-                <span className="text-xs font-semibold text-zinc-300">
+                <span className="text-xs font-semibold text-foreground/85">
                   {turno.turnoNombre}
                 </span>
-                <span className="text-[10px] font-mono text-zinc-500">
+                <span className="text-[10px] font-mono text-muted-foreground">
                   {turno.horario}
                 </span>
               </div>
             );
           })}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
