@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Sparkles, User, Clock, Check } from 'lucide-react';
+import { Sparkles, Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import type { HabitacionLimpiezaCardData, PersonalMucamaItem } from '@/types';
 
 interface AsignarLimpiezaModalProps {
@@ -36,8 +44,6 @@ export function AsignarLimpiezaModal({
   const [observaciones, setObservaciones] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -55,44 +61,39 @@ export function AsignarLimpiezaModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-[#0c142b] border border-[#1e293b] rounded-2xl shadow-2xl overflow-hidden">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-md bg-card text-card-foreground border border-border ring-0 rounded-2xl p-0 gap-0 overflow-hidden shadow-2xl">
         {/* Header */}
-        <div className="p-5 border-b border-[#1e293b] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white tracking-tight">
-                {isReasignar ? 'Reasignar personal de limpieza' : 'Asignar nueva limpieza'}
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Seleccioná la habitación y la mucama responsable.
-              </p>
-            </div>
+        <DialogHeader className="p-5 border-b border-border flex-row items-center gap-2.5 pr-10">
+          <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/25 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4" />
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+          <div className="space-y-0.5">
+            <DialogTitle className="text-base font-bold text-foreground tracking-tight">
+              {isReasignar ? 'Reasignar personal de limpieza' : 'Asignar nueva limpieza'}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Seleccioná la habitación y la mucama responsable.
+            </DialogDescription>
+          </div>
+        </DialogHeader>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Habitación selector */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-foreground">
               Habitación
             </label>
             <select
               value={habitacionId}
               onChange={(e) => setHabitacionId(e.target.value)}
-              className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+              className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
               {habitaciones.map((h) => (
                 <option key={h.id} value={h.id}>
@@ -104,13 +105,13 @@ export function AsignarLimpiezaModal({
 
           {/* Personal Mucama */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-foreground">
               Personal asignado
             </label>
             <select
               value={personalId}
               onChange={(e) => setPersonalId(e.target.value)}
-              className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+              className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 cursor-pointer"
             >
               {personalMucamas.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -122,30 +123,32 @@ export function AsignarLimpiezaModal({
 
           {/* Tiempo estimado */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-foreground">
               Tiempo estimado (minutos)
             </label>
             <div className="flex items-center gap-2">
               {[15, 20, 25, 30].map((mins) => (
-                <button
+                <Button
                   key={mins}
                   type="button"
+                  variant={tiempoMinutos === mins ? 'default' : 'outline'}
+                  size="sm"
                   onClick={() => setTiempoMinutos(mins)}
-                  className={`flex-1 py-1.5 rounded-xl text-xs font-mono font-medium border transition-all cursor-pointer ${
+                  className={`flex-1 h-auto py-1.5 rounded-xl text-xs font-mono font-medium cursor-pointer ${
                     tiempoMinutos === mins
-                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
-                      : 'bg-[#111a38] text-zinc-400 border-[#1e293b] hover:text-white'
+                      ? 'shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {mins} min
-                </button>
+                </Button>
               ))}
             </div>
           </div>
 
           {/* Observaciones */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-foreground">
               Instrucciones / Observaciones especiales
             </label>
             <textarea
@@ -153,30 +156,32 @@ export function AsignarLimpiezaModal({
               onChange={(e) => setObservaciones(e.target.value)}
               rows={2}
               placeholder="Ej: Reponer toallones extra, revisar frigobar..."
-              className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl p-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 resize-none transition-colors"
+              className="w-full bg-background border border-input rounded-xl p-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 resize-none transition-colors"
             />
           </div>
 
           {/* Submit Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1e293b]">
-            <button
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              className="px-4 py-2 h-auto rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold transition-all shadow-md shadow-blue-900/30 cursor-pointer"
+              className="h-auto gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold shadow-sm cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{isSubmitting ? 'Guardando...' : 'Confirmar asignación'}</span>
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -2,6 +2,17 @@
 
 import React from 'react';
 import { Eye, CheckCircle2, Play, MoreHorizontal } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import type { TareaLimpiezaItem } from '@/types';
 
 interface LimpiezaTasksTableProps {
@@ -16,119 +27,153 @@ export function LimpiezaTasksTable({
   onFinalizarDirecto,
 }: LimpiezaTasksTableProps) {
   return (
-    <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl space-y-4">
+    <Card className="rounded-2xl border border-border ring-0 bg-card p-5 shadow-sm space-y-4 gap-0">
       <div>
-        <h3 className="text-base font-bold text-white tracking-tight">
+        <h3 className="text-base font-bold text-foreground tracking-tight">
           Tareas de limpieza pendientes y en proceso
         </h3>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-zinc-300">
-          <thead className="bg-[#111a38] text-zinc-400 font-semibold uppercase text-[10px] tracking-wider border-b border-[#1e293b]">
-            <tr>
-              <th className="py-3 px-4">Habitación</th>
-              <th className="py-3 px-4">Categoría</th>
-              <th className="py-3 px-4">Estado</th>
-              <th className="py-3 px-4">Salida huésped</th>
-              <th className="py-3 px-4">Inicio limpieza</th>
-              <th className="py-3 px-4">Tiempo estimado</th>
-              <th className="py-3 px-4">Personal asignado</th>
-              <th className="py-3 px-4 text-center">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#1e293b]">
-            {tareas.map((t) => {
-              const isEnProceso = t.estado === 'EN_PROCESO';
+      <Table className="text-xs text-foreground">
+        <TableHeader className="bg-muted/50">
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead className="py-3 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Habitación
+            </TableHead>
+            <TableHead className="py-3 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Categoría
+            </TableHead>
+            <TableHead className="py-3 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Estado
+            </TableHead>
+            <TableHead className="py-3 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Salida huésped
+            </TableHead>
+            <TableHead className="py-3 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Inicio limpieza
+            </TableHead>
+            <TableHead className="py-3 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Tiempo estimado
+            </TableHead>
+            <TableHead className="py-3 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Personal asignado
+            </TableHead>
+            <TableHead className="py-3 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider text-center">
+              Acciones
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-border">
+          {tareas.map((t) => {
+            const isEnProceso = t.estado === 'EN_PROCESO';
 
-              return (
-                <tr
-                  key={t.id}
-                  className="hover:bg-slate-800/40 transition-colors cursor-pointer group"
-                  onClick={() => onSelectTarea(t)}
-                >
-                  <td className="py-3 px-4 font-bold text-white">{t.numero}</td>
-                  <td className="py-3 px-4">{t.categoria}</td>
-                  <td className="py-3 px-4">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                        isEnProceso
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          : 'bg-pink-500/20 text-pink-300 border border-pink-500/30'
-                      }`}
-                    >
-                      {isEnProceso ? 'En proceso' : 'Pendiente'}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 font-mono">{t.horaSalidaHuesped}</td>
-                  <td className="py-3 px-4 font-mono text-zinc-400">
-                    {t.horaInicioLimpieza || '—'}
-                  </td>
-                  <td className="py-3 px-4">{t.tiempoEstimadoMinutos} min</td>
-                  <td className="py-3 px-4 font-medium text-white">
-                    {t.personalAsignadoNombre || '—'}
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center justify-end gap-3">
-                      {/* Mini progress bar */}
-                      <div className="flex items-center gap-1.5 w-24">
-                        <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-blue-500 rounded-full"
-                            style={{ width: `${t.porcentajeAvance}%` }}
-                          />
-                        </div>
-                        <span className="text-[10px] font-bold text-zinc-400 w-6 text-right">
-                          {t.porcentajeAvance}%
-                        </span>
+            return (
+              <TableRow
+                key={t.id}
+                className="border-border hover:bg-muted/50 transition-colors cursor-pointer group"
+                onClick={() => onSelectTarea(t)}
+              >
+                <TableCell className="py-3 px-4 font-bold text-foreground">
+                  {t.numero}
+                </TableCell>
+                <TableCell className="py-3 px-4 text-muted-foreground">
+                  {t.categoria}
+                </TableCell>
+                <TableCell className="py-3 px-4">
+                  <Badge
+                    variant="outline"
+                    className={`h-auto px-2.5 py-1 text-[11px] font-semibold ${
+                      isEnProceso
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25'
+                        : 'bg-pink-500/10 text-pink-700 dark:text-pink-400 border-pink-500/25'
+                    }`}
+                  >
+                    {isEnProceso ? 'En proceso' : 'Pendiente'}
+                  </Badge>
+                </TableCell>
+                <TableCell className="py-3 px-4 font-mono text-foreground">
+                  {t.horaSalidaHuesped}
+                </TableCell>
+                <TableCell className="py-3 px-4 font-mono text-muted-foreground">
+                  {t.horaInicioLimpieza || '—'}
+                </TableCell>
+                <TableCell className="py-3 px-4 text-muted-foreground">
+                  {t.tiempoEstimadoMinutos} min
+                </TableCell>
+                <TableCell className="py-3 px-4 font-medium text-foreground">
+                  {t.personalAsignadoNombre || '—'}
+                </TableCell>
+                <TableCell className="py-3 px-4">
+                  <div className="flex items-center justify-end gap-3">
+                    {/* Mini progress bar */}
+                    <div className="flex items-center gap-1.5 w-24">
+                      <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-primary rounded-full"
+                          style={{ width: `${t.porcentajeAvance}%` }}
+                        />
                       </div>
-
-                      {/* Action buttons */}
-                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => onSelectTarea(t)}
-                          title="Ver detalle"
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-slate-800 transition-colors"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-
-                        {isEnProceso && onFinalizarDirecto ? (
-                          <button
-                            type="button"
-                            onClick={() => onFinalizarDirecto(t.habitacionId)}
-                            title="Marcar como finalizada"
-                            className="p-1.5 rounded-lg text-emerald-400 hover:text-white hover:bg-emerald-600 transition-colors"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => onSelectTarea(t)}
-                            title="Iniciar o asignar"
-                            className="p-1.5 rounded-lg text-blue-400 hover:text-white hover:bg-blue-600 transition-colors"
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-slate-800 transition-colors"
-                        >
-                          <MoreHorizontal className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      <span className="text-[10px] font-bold text-muted-foreground w-6 text-right">
+                        {t.porcentajeAvance}%
+                      </span>
                     </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+
+                    {/* Action buttons */}
+                    <div
+                      className="flex items-center gap-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => onSelectTarea(t)}
+                        title="Ver detalle"
+                        className="rounded-lg text-muted-foreground hover:text-foreground"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </Button>
+
+                      {isEnProceso && onFinalizarDirecto ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() => onFinalizarDirecto(t.habitacionId)}
+                          title="Marcar como finalizada"
+                          className="rounded-lg text-emerald-600 dark:text-emerald-400 hover:text-white hover:bg-emerald-600 dark:hover:bg-emerald-600"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() => onSelectTarea(t)}
+                          title="Iniciar o asignar"
+                          className="rounded-lg text-blue-600 dark:text-blue-400 hover:text-white hover:bg-blue-600 dark:hover:bg-blue-600"
+                        >
+                          <Play className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        className="rounded-lg text-muted-foreground hover:text-foreground"
+                      >
+                        <MoreHorizontal className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </Card>
   );
 }
