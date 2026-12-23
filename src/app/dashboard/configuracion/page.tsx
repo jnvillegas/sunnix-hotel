@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import { ConfiguracionView } from '@/components/configuracion/ConfiguracionView';
+import { Card, CardContent } from '@/components/ui/card';
+import { buttonVariants } from '@/components/ui/button';
 
 export default async function ConfiguracionPage() {
   const session = await getEstadoSesionOperativa();
@@ -17,29 +19,31 @@ export default async function ConfiguracionPage() {
   if (session.usuario.rol !== 'ADMIN') {
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-[#121217] border border-red-500/40 rounded-2xl p-6 shadow-2xl text-center space-y-4">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-red-950/50 border border-red-500/40 text-red-400 flex items-center justify-center">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="font-mono font-bold text-base text-white uppercase tracking-wider">
-              Acceso Restringido (403)
-            </h1>
-            <p className="text-xs text-zinc-400 font-mono mt-1 leading-relaxed">
-              La configuración del sistema, la matriz de tarifas y el catálogo de kiosco están restringidos exclusivamente a usuarios con rol{' '}
-              <strong className="text-amber-400">ADMIN</strong>.
-            </p>
-          </div>
-          <div className="pt-2">
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-mono transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Volver al Panel Principal</span>
-            </Link>
-          </div>
-        </div>
+        <Card className="max-w-md w-full border-red-500/30 shadow-xl text-center p-0">
+          <CardContent className="p-6 space-y-4">
+            <div className="w-12 h-12 mx-auto rounded-xl bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 flex items-center justify-center">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="font-mono font-bold text-base text-foreground uppercase tracking-wider">
+                Acceso Restringido (403)
+              </h1>
+              <p className="text-xs text-muted-foreground font-mono mt-1 leading-relaxed">
+                La configuración del sistema, la matriz de tarifas y el catálogo de kiosco están restringidos exclusivamente a usuarios con rol{' '}
+                <strong className="text-amber-600 dark:text-amber-400">ADMIN</strong>.
+              </p>
+            </div>
+            <div className="pt-2">
+              <Link
+                href="/dashboard"
+                className={`${buttonVariants({ variant: 'secondary', size: 'sm' })} gap-2 font-mono text-xs`}
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Volver al Panel Principal</span>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }

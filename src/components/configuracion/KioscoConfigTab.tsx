@@ -15,6 +15,18 @@ import {
   Layers,
   DollarSign,
 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface KioscoConfigTabProps {
   initialProductos: ProductoKioskoResumen[];
@@ -215,8 +227,8 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
         <div
           className={`p-3.5 rounded-xl border flex items-center gap-2.5 text-xs font-semibold ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+              : 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-400'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -230,414 +242,420 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
 
       {/* Resumen operativo del Kiosco */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#0b1329] border border-[#1e293b] rounded-2xl p-4 shadow-lg">
-          <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+        <Card className="p-4 gap-0 shadow-sm">
+          <div className="flex items-center justify-between text-muted-foreground text-[11px] font-semibold uppercase tracking-wider">
             <span>Productos Activos</span>
-            <Package className="w-4 h-4 text-blue-400" />
+            <Package className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl font-mono font-bold text-white">{resumen.activos}</span>
-            <span className="text-xs text-zinc-400 font-mono">de {resumen.total} en catálogo</span>
+            <span className="text-xl font-mono font-bold text-foreground">{resumen.activos}</span>
+            <span className="text-xs text-muted-foreground font-mono">
+              de {resumen.total} en catálogo
+            </span>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-[#0b1329] border border-[#1e293b] rounded-2xl p-4 shadow-lg">
-          <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+        <Card className="p-4 gap-0 shadow-sm">
+          <div className="flex items-center justify-between text-muted-foreground text-[11px] font-semibold uppercase tracking-wider">
             <span>Unidades Vendidas</span>
-            <ShoppingBag className="w-4 h-4 text-amber-400" />
+            <ShoppingBag className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-xl font-mono font-bold text-white">
+            <span className="text-xl font-mono font-bold text-foreground">
               {resumen.totalVendidos}
             </span>
-            <span className="text-xs text-zinc-400">en consumos registrados</span>
+            <span className="text-xs text-muted-foreground">en consumos registrados</span>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-[#0b1329] border border-[#1e293b] rounded-2xl p-4 shadow-lg">
-          <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+        <Card className="p-4 gap-0 shadow-sm">
+          <div className="flex items-center justify-between text-muted-foreground text-[11px] font-semibold uppercase tracking-wider">
             <span>Stock Valorizado</span>
-            <Layers className="w-4 h-4 text-sky-400" />
+            <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400" />
           </div>
           <div className="mt-2 space-y-0.5">
-            <div className="text-sm font-mono font-bold text-white">
+            <div className="text-sm font-mono font-bold text-foreground">
               Venta: {formatMoney(resumen.stockValorVenta)}
             </div>
-            <div className="text-[11px] font-mono text-zinc-400">
+            <div className="text-[11px] font-mono text-muted-foreground">
               Costo: {formatMoney(resumen.stockValorCosto)} ({resumen.totalStockUnidades} u.)
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-[#0b1329] border border-[#1e293b] rounded-2xl p-4 shadow-lg">
-          <div className="flex items-center justify-between text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+        <Card className="p-4 gap-0 shadow-sm">
+          <div className="flex items-center justify-between text-muted-foreground text-[11px] font-semibold uppercase tracking-wider">
             <span>Ganancia Acumulada</span>
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span
               className={`text-xl font-mono font-bold ${
                 resumen.gananciaAcumuladaTotal > 0
-                  ? 'text-emerald-400'
+                  ? 'text-emerald-600 dark:text-emerald-400'
                   : resumen.gananciaAcumuladaTotal < 0
-                    ? 'text-rose-400'
-                    : 'text-zinc-200'
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-foreground'
               }`}
             >
               {formatMoney(resumen.gananciaAcumuladaTotal)}
             </span>
-            <span className="text-xs text-zinc-400">neto en ventas</span>
+            <span className="text-xs text-muted-foreground">neto en ventas</span>
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Alta rápida de producto */}
-      <form
-        onSubmit={handleCreateProduct}
-        className="bg-[#0b1329] border border-[#1e293b] rounded-2xl p-5 shadow-xl space-y-4"
-      >
-        <div className="border-b border-[#1e293b] pb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Plus className="w-4 h-4 text-emerald-400" />
-            <span>Agregar producto al catálogo de Kiosco</span>
-          </h3>
-          <div className="flex items-center gap-2 text-xs font-mono">
-            <DollarSign className="w-3.5 h-3.5 text-zinc-400" />
-            <span className="text-zinc-400">Margen unitario estimado:</span>
-            <span
-              className={`font-bold ${
-                nuevoMargenUnitario > 0
-                  ? 'text-emerald-400'
-                  : nuevoMargenUnitario < 0
-                    ? 'text-rose-400'
-                    : 'text-zinc-300'
-              }`}
-            >
-              {formatMoney(nuevoMargenUnitario)}
-              {nuevoMargenPct !== null ? ` (${nuevoMargenPct}%)` : ''}
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          <div className="sm:col-span-3">
-            <label className="block text-[11px] text-zinc-400 mb-1">Nombre del producto</label>
-            <input
-              type="text"
-              value={nuevoNombre}
-              onChange={(e) => setNuevoNombre(e.target.value)}
-              placeholder="Ej: Agua Mineral 500ml"
-              required
-              className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
-            />
+      <Card className="p-5 gap-0 shadow-sm">
+        <form onSubmit={handleCreateProduct} className="space-y-4">
+          <div className="border-b border-border pb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <Plus className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Agregar producto al catálogo de Kiosco</span>
+            </h3>
+            <div className="flex items-center gap-2 text-xs font-mono">
+              <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
+              <span className="text-muted-foreground">Margen unitario estimado:</span>
+              <span
+                className={`font-bold ${
+                  nuevoMargenUnitario > 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : nuevoMargenUnitario < 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-foreground'
+                }`}
+              >
+                {formatMoney(nuevoMargenUnitario)}
+                {nuevoMargenPct !== null ? ` (${nuevoMargenPct}%)` : ''}
+              </span>
+            </div>
           </div>
 
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] text-zinc-400 mb-1">Categoría</label>
-            <select
-              value={nuevaCategoria}
-              onChange={(e) => setNuevaCategoria(e.target.value as CategoriaProducto)}
-              className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
-            >
-              {CATEGORIAS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div className="sm:col-span-3">
+              <label className="block text-[11px] text-muted-foreground mb-1">
+                Nombre del producto
+              </label>
+              <Input
+                type="text"
+                value={nuevoNombre}
+                onChange={(e) => setNuevoNombre(e.target.value)}
+                placeholder="Ej: Agua Mineral 500ml"
+                required
+                className="h-9 bg-background px-3 text-xs"
+              />
+            </div>
 
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] text-zinc-400 mb-1">Precio Costo ($)</label>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              value={nuevoPrecioCosto}
-              onChange={(e) => setNuevoPrecioCosto(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-blue-500"
-            />
-          </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] text-muted-foreground mb-1">Categoría</label>
+              <select
+                value={nuevaCategoria}
+                onChange={(e) => setNuevaCategoria(e.target.value as CategoriaProducto)}
+                className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+              >
+                {CATEGORIAS.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] text-zinc-400 mb-1">Precio Venta ($)</label>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              value={nuevoPrecioVenta}
-              onChange={(e) => setNuevoPrecioVenta(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-blue-500"
-            />
-          </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] text-muted-foreground mb-1">
+                Precio Costo ($)
+              </label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                value={nuevoPrecioCosto}
+                onChange={(e) => setNuevoPrecioCosto(Math.max(0, Number(e.target.value) || 0))}
+                className="h-9 bg-background px-3 text-xs font-mono"
+              />
+            </div>
 
-          <div className="sm:col-span-1">
-            <label className="block text-[11px] text-zinc-400 mb-1">Stock</label>
-            <input
-              type="number"
-              min="0"
-              value={nuevoStock}
-              onChange={(e) => setNuevoStock(Math.max(0, Number(e.target.value) || 0))}
-              className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-blue-500"
-            />
-          </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] text-muted-foreground mb-1">
+                Precio Venta ($)
+              </label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                value={nuevoPrecioVenta}
+                onChange={(e) => setNuevoPrecioVenta(Math.max(0, Number(e.target.value) || 0))}
+                className="h-9 bg-background px-3 text-xs font-mono"
+              />
+            </div>
 
-          <div className="sm:col-span-2">
-            <button
-              type="submit"
-              disabled={isPending || !nuevoNombre.trim()}
-              className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Agregar</span>
-            </button>
+            <div className="sm:col-span-1">
+              <label className="block text-[11px] text-muted-foreground mb-1">Stock</label>
+              <Input
+                type="number"
+                min="0"
+                value={nuevoStock}
+                onChange={(e) => setNuevoStock(Math.max(0, Number(e.target.value) || 0))}
+                className="h-9 bg-background px-2.5 text-xs font-mono"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <Button
+                type="submit"
+                disabled={isPending || !nuevoNombre.trim()}
+                className="w-full h-9 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Agregar</span>
+              </Button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </Card>
 
       {/* Tabla editable del catálogo */}
-      <div className="bg-[#0b1329] border border-[#1e293b] rounded-2xl p-6 shadow-xl space-y-5">
-        <div className="border-b border-[#1e293b] pb-4 flex items-center justify-between">
+      <Card className="p-6 gap-0 shadow-sm space-y-5">
+        <div className="border-b border-border pb-4 flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <ShoppingBag className="w-5 h-5 text-amber-400" />
+            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+              <ShoppingBag className="w-5 h-5 text-amber-600 dark:text-amber-400" />
               <span>Catálogo de Kiosco y Rentabilidad ({productos.length})</span>
             </h3>
-            <p className="text-xs text-zinc-400 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Edite precio de costo, precio de venta y stock disponible. La ganancia acumulada utiliza el costo registrado al momento de cada venta.
             </p>
           </div>
         </div>
 
-        <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-slate-800">
-          <table className="w-full text-left text-xs text-zinc-300">
-            <thead className="bg-[#080d1d] text-zinc-400 border-b border-[#1e293b] text-[11px] font-semibold uppercase tracking-wider">
-              <tr>
-                <th className="px-3 py-3">Producto</th>
-                <th className="px-3 py-3 text-center">
-                  <div>Cantidad</div>
-                  <div className="text-[10px] font-normal normal-case text-zinc-500">Vendidos</div>
-                </th>
-                <th className="px-3 py-3">Precio Costo</th>
-                <th className="px-3 py-3">Precio Venta</th>
-                <th className="px-3 py-3">Stock</th>
-                <th className="px-3 py-3">
-                  <div>Ganancia</div>
-                  <div className="text-[10px] font-normal normal-case text-zinc-500">
-                    Unit. / Acumulada
-                  </div>
-                </th>
-                <th className="px-3 py-3 text-center">Estado</th>
-                <th className="px-3 py-3 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1e293b]/60">
-              {productos.map((prod) => {
-                const margenUnitario = (Number(prod.precio) || 0) - (Number(prod.precio_costo) || 0);
-                const margenPct = getMarginPercent(
-                  Number(prod.precio) || 0,
-                  Number(prod.precio_costo) || 0
-                );
+        <Table className="text-left text-xs">
+          <TableHeader>
+            <TableRow className="bg-muted/50 hover:bg-muted/50 border-border text-[11px] font-semibold uppercase tracking-wider">
+              <TableHead className="px-3 py-3 text-muted-foreground">Producto</TableHead>
+              <TableHead className="px-3 py-3 text-center text-muted-foreground">
+                <div>Cantidad</div>
+                <div className="text-[10px] font-normal normal-case text-muted-foreground/80">
+                  Vendidos
+                </div>
+              </TableHead>
+              <TableHead className="px-3 py-3 text-muted-foreground">Precio Costo</TableHead>
+              <TableHead className="px-3 py-3 text-muted-foreground">Precio Venta</TableHead>
+              <TableHead className="px-3 py-3 text-muted-foreground">Stock</TableHead>
+              <TableHead className="px-3 py-3 text-muted-foreground">
+                <div>Ganancia</div>
+                <div className="text-[10px] font-normal normal-case text-muted-foreground/80">
+                  Unit. / Acumulada
+                </div>
+              </TableHead>
+              <TableHead className="px-3 py-3 text-center text-muted-foreground">Estado</TableHead>
+              <TableHead className="px-3 py-3 text-right text-muted-foreground">Acciones</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {productos.map((prod) => {
+              const margenUnitario = (Number(prod.precio) || 0) - (Number(prod.precio_costo) || 0);
+              const margenPct = getMarginPercent(
+                Number(prod.precio) || 0,
+                Number(prod.precio_costo) || 0
+              );
 
-                return (
-                  <tr
-                    key={prod.id}
-                    className={`hover:bg-slate-800/30 transition-colors ${
-                      !prod.activo ? 'opacity-60' : ''
-                    }`}
-                  >
-                    <td className="px-3 py-3">
-                      <div className="space-y-1.5 min-w-[200px]">
-                        <input
-                          type="text"
-                          value={prod.nombre}
-                          onChange={(e) => handleFieldChange(prod.id, 'nombre', e.target.value)}
-                          className="w-full bg-[#080d1d] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-blue-500"
-                        />
-                        <select
-                          value={prod.categoria}
-                          onChange={(e) =>
-                            handleFieldChange(
-                              prod.id,
-                              'categoria',
-                              e.target.value as CategoriaProducto
-                            )
-                          }
-                          className="w-full bg-[#080d1d] border border-[#1e293b]/80 rounded-lg px-2 py-1 text-[11px] text-zinc-400 focus:outline-none focus:border-blue-500"
-                        >
-                          {CATEGORIAS.map((c) => (
-                            <option key={c.value} value={c.value}>
-                              {c.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </td>
-
-                    <td className="px-3 py-3 text-center whitespace-nowrap">
-                      <span className="inline-flex items-center justify-center min-w-[36px] px-2 py-1 rounded-lg bg-[#080d1d] border border-[#1e293b] font-mono font-bold text-xs text-zinc-200">
-                        {prod.cantidad_vendida}
-                      </span>
-                    </td>
-
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1">
-                        <span className="text-zinc-500 font-mono">$</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={prod.precio_costo}
-                          onChange={(e) =>
-                            handleFieldChange(
-                              prod.id,
-                              'precio_costo',
-                              Math.max(0, Number(e.target.value) || 0)
-                            )
-                          }
-                          className="w-24 bg-[#080d1d] border border-[#1e293b] rounded-lg px-2 py-1.5 text-xs font-mono text-zinc-200 focus:outline-none focus:border-blue-500"
-                        />
-                      </div>
-                    </td>
-
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1">
-                        <span className="text-zinc-500 font-mono">$</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={prod.precio}
-                          onChange={(e) =>
-                            handleFieldChange(
-                              prod.id,
-                              'precio',
-                              Math.max(0, Number(e.target.value) || 0)
-                            )
-                          }
-                          className="w-24 bg-[#080d1d] border border-[#1e293b] rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-white focus:outline-none focus:border-blue-500"
-                        />
-                      </div>
-                    </td>
-
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <input
-                        type="number"
-                        min="0"
-                        value={prod.stock}
+              return (
+                <TableRow
+                  key={prod.id}
+                  className={`border-border transition-colors ${!prod.activo ? 'opacity-60' : ''}`}
+                >
+                  <TableCell className="px-3 py-3">
+                    <div className="space-y-1.5 min-w-[200px]">
+                      <Input
+                        type="text"
+                        value={prod.nombre}
+                        onChange={(e) => handleFieldChange(prod.id, 'nombre', e.target.value)}
+                        className="h-8 bg-background px-2.5 text-xs font-semibold"
+                      />
+                      <select
+                        value={prod.categoria}
                         onChange={(e) =>
                           handleFieldChange(
                             prod.id,
-                            'stock',
+                            'categoria',
+                            e.target.value as CategoriaProducto
+                          )
+                        }
+                        className="h-7 w-full rounded-lg border border-input bg-background px-2 text-[11px] text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-input/30"
+                      >
+                        {CATEGORIAS.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </TableCell>
+
+                  <TableCell className="px-3 py-3 text-center whitespace-nowrap">
+                    <span className="inline-flex items-center justify-center min-w-[36px] px-2 py-1 rounded-lg bg-muted border border-border font-mono font-bold text-xs text-foreground">
+                      {prod.cantidad_vendida}
+                    </span>
+                  </TableCell>
+
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
+                    <div className="flex items-center gap-1">
+                      <span className="text-muted-foreground font-mono">$</span>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={prod.precio_costo}
+                        onChange={(e) =>
+                          handleFieldChange(
+                            prod.id,
+                            'precio_costo',
                             Math.max(0, Number(e.target.value) || 0)
                           )
                         }
-                        className="w-20 bg-[#080d1d] border border-[#1e293b] rounded-lg px-2 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-blue-500"
+                        className="w-24 h-8 bg-background px-2 text-xs font-mono"
                       />
-                    </td>
+                    </div>
+                  </TableCell>
 
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <div className="space-y-0.5 font-mono">
-                        <div
-                          className={`text-xs font-bold ${
-                            margenUnitario > 0
-                              ? 'text-emerald-400'
-                              : margenUnitario < 0
-                                ? 'text-rose-400'
-                                : 'text-zinc-400'
-                          }`}
-                        >
-                          {formatMoney(margenUnitario)}
-                          {margenPct !== null && (
-                            <span className="ml-1 text-[10px] font-semibold opacity-80">
-                              ({margenPct}%)
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-zinc-400">
-                          Acum:{' '}
-                          <span
-                            className={
-                              prod.ganancia_acumulada > 0
-                                ? 'text-emerald-300 font-semibold'
-                                : prod.ganancia_acumulada < 0
-                                  ? 'text-rose-300 font-semibold'
-                                  : 'text-zinc-400'
-                            }
-                          >
-                            {formatMoney(prod.ganancia_acumulada)}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
+                    <div className="flex items-center gap-1">
+                      <span className="text-muted-foreground font-mono">$</span>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={prod.precio}
+                        onChange={(e) =>
+                          handleFieldChange(
+                            prod.id,
+                            'precio',
+                            Math.max(0, Number(e.target.value) || 0)
+                          )
+                        }
+                        className="w-24 h-8 bg-background px-2 text-xs font-mono font-bold"
+                      />
+                    </div>
+                  </TableCell>
 
-                    <td className="px-3 py-3 text-center whitespace-nowrap">
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleToggleActivo(prod)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border cursor-pointer transition-colors ${
-                          prod.activo
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/25'
-                            : 'bg-zinc-800 text-zinc-400 border-zinc-700 hover:text-white'
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
+                    <Input
+                      type="number"
+                      min="0"
+                      value={prod.stock}
+                      onChange={(e) =>
+                        handleFieldChange(
+                          prod.id,
+                          'stock',
+                          Math.max(0, Number(e.target.value) || 0)
+                        )
+                      }
+                      className="w-20 h-8 bg-background px-2 text-xs font-mono"
+                    />
+                  </TableCell>
+
+                  <TableCell className="px-3 py-3 whitespace-nowrap">
+                    <div className="space-y-0.5 font-mono">
+                      <div
+                        className={`text-xs font-bold ${
+                          margenUnitario > 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : margenUnitario < 0
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-muted-foreground'
                         }`}
                       >
-                        <Power className="w-3 h-3" />
-                        <span>{prod.activo ? 'ACTIVO' : 'PAUSADO'}</span>
-                      </button>
-                    </td>
+                        {formatMoney(margenUnitario)}
+                        {margenPct !== null && (
+                          <span className="ml-1 text-[10px] font-semibold opacity-80">
+                            ({margenPct}%)
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Acum:{' '}
+                        <span
+                          className={
+                            prod.ganancia_acumulada > 0
+                              ? 'text-emerald-600 dark:text-emerald-300 font-semibold'
+                              : prod.ganancia_acumulada < 0
+                                ? 'text-rose-600 dark:text-rose-300 font-semibold'
+                                : 'text-muted-foreground'
+                          }
+                        >
+                          {formatMoney(prod.ganancia_acumulada)}
+                        </span>
+                      </div>
+                    </div>
+                  </TableCell>
 
-                    <td className="px-3 py-3 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleSaveRow(prod)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-blue-600 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Guardar</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot className="bg-[#080d1d] border-t border-[#1e293b] text-xs font-mono">
-              <tr>
-                <td className="px-3 py-3 font-bold text-white">
-                  Totales ({resumen.activos} activos / {resumen.total})
-                </td>
-                <td className="px-3 py-3 text-center font-bold text-amber-300">
-                  {resumen.totalVendidos}
-                </td>
-                <td className="px-3 py-3 text-zinc-400">
-                  {formatMoney(resumen.stockValorCosto)}
-                </td>
-                <td className="px-3 py-3 font-bold text-white">
-                  {formatMoney(resumen.stockValorVenta)}
-                </td>
-                <td className="px-3 py-3 font-bold text-zinc-200">
-                  {resumen.totalStockUnidades}
-                </td>
-                <td
-                  className={`px-3 py-3 font-bold ${
-                    resumen.gananciaAcumuladaTotal > 0
-                      ? 'text-emerald-400'
-                      : resumen.gananciaAcumuladaTotal < 0
-                        ? 'text-rose-400'
-                        : 'text-zinc-200'
-                  }`}
-                >
-                  {formatMoney(resumen.gananciaAcumuladaTotal)}
-                </td>
-                <td colSpan={2} className="px-3 py-3 text-right text-[11px] text-zinc-500">
-                  Stock valorizado y ganancia neta en ventas
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
+                  <TableCell className="px-3 py-3 text-center whitespace-nowrap">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleToggleActivo(prod)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border cursor-pointer transition-colors ${
+                        prod.activo
+                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
+                          : 'bg-muted text-muted-foreground border-border hover:text-foreground'
+                      }`}
+                    >
+                      <Power className="w-3 h-3" />
+                      <span>{prod.activo ? 'ACTIVO' : 'PAUSADO'}</span>
+                    </button>
+                  </TableCell>
+
+                  <TableCell className="px-3 py-3 text-right whitespace-nowrap">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => handleSaveRow(prod)}
+                      className="gap-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Guardar</span>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+          <TableFooter className="bg-muted/50 border-t border-border text-xs font-mono">
+            <TableRow className="hover:bg-transparent">
+              <TableCell className="px-3 py-3 font-bold text-foreground">
+                Totales ({resumen.activos} activos / {resumen.total})
+              </TableCell>
+              <TableCell className="px-3 py-3 text-center font-bold text-amber-600 dark:text-amber-300">
+                {resumen.totalVendidos}
+              </TableCell>
+              <TableCell className="px-3 py-3 text-muted-foreground">
+                {formatMoney(resumen.stockValorCosto)}
+              </TableCell>
+              <TableCell className="px-3 py-3 font-bold text-foreground">
+                {formatMoney(resumen.stockValorVenta)}
+              </TableCell>
+              <TableCell className="px-3 py-3 font-bold text-foreground">
+                {resumen.totalStockUnidades}
+              </TableCell>
+              <TableCell
+                className={`px-3 py-3 font-bold ${
+                  resumen.gananciaAcumuladaTotal > 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : resumen.gananciaAcumuladaTotal < 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-foreground'
+                }`}
+              >
+                {formatMoney(resumen.gananciaAcumuladaTotal)}
+              </TableCell>
+              <TableCell colSpan={2} className="px-3 py-3 text-right text-[11px] text-muted-foreground">
+                Stock valorizado y ganancia neta en ventas
+              </TableCell>
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </Card>
     </div>
   );
 }
