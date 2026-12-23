@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   Banknote,
   BedDouble,
@@ -21,6 +20,28 @@ import {
 import Link from 'next/link';
 import { cerrarCajaCiegaAction } from '@/actions/caja';
 import type { ConteoDenominacion, PasePostaItem } from '@/types';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { ThemeToggle } from '@/components/theme/ThemeToggle';
 
 interface CierreCajaFormProps {
   cajaSesionId: string;
@@ -39,8 +60,6 @@ export function CierreCajaForm({
   fechaApertura,
   pasePosta = [],
 }: CierreCajaFormProps) {
-  const router = useRouter();
-
   // Estado de conteo por denominación
   const [cantidades, setCantidades] = useState<Record<number, number>>({
     20000: 0,
@@ -129,25 +148,25 @@ export function CierreCajaForm({
   return (
     <div className="space-y-6">
       {/* Top Header & Alert Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#27272a]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+              className="p-1.5 rounded-lg bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               title="Volver al Rack"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-red-950/40 border border-red-500/40 text-red-400">
+              <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-400">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-lg font-bold font-mono uppercase tracking-wide text-white">
+                <h1 className="text-lg font-bold font-mono uppercase tracking-wide text-foreground">
                   Arqueo Ciego y Cierre de Turno
                 </h1>
-                <p className="text-xs text-zinc-400 font-mono">
+                <p className="text-xs text-muted-foreground font-mono">
                   PROTOCOLO FINANCIERO [CAJA-03] / [CAJA-05]
                 </p>
               </div>
@@ -157,66 +176,67 @@ export function CierreCajaForm({
 
         <div className="flex items-center gap-3 text-right">
           <div className="text-right">
-            <p className="text-xs font-mono text-zinc-300">{cajeroNombre}</p>
-            <p className="text-[11px] font-mono text-zinc-500">
+            <p className="text-xs font-mono text-foreground">{cajeroNombre}</p>
+            <p className="text-[11px] font-mono text-muted-foreground">
               Turno iniciado a las {fechaFormateada} hs
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-amber-400 font-mono text-xs uppercase">
+          <Badge className="px-2.5 py-1 h-auto rounded-md bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400 font-mono text-xs uppercase">
             {rol}
-          </span>
+          </Badge>
+          <ThemeToggle />
         </div>
       </div>
 
       {/* Regla Crítica Antifraude */}
-      <div className="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30 text-amber-300 flex items-start gap-3 backdrop-blur-sm">
-        <CircleAlert className="w-5 h-5 shrink-0 mt-0.5 text-amber-400" />
+      <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400 flex items-start gap-3 backdrop-blur-sm">
+        <CircleAlert className="w-5 h-5 shrink-0 mt-0.5" />
         <div className="text-xs space-y-1">
           <p className="font-semibold uppercase tracking-wider font-mono">
             Auditoría Ciega Estricta (Anti-Fraude)
           </p>
-          <p className="text-amber-200/80 leading-relaxed">
+          <p className="opacity-85 leading-relaxed">
             Por normativa de seguridad financiera, el sistema <strong>no exhibe el saldo teórico esperado</strong> bajo ninguna circunstancia. Declare el recuento físico exacto de billetes y comprobantes. La validación matemática de diferencias se procesará de forma atómica en el backend al sellar el turno.
           </p>
         </div>
       </div>
 
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-950/40 border border-red-500/50 text-red-200 text-xs font-mono flex items-center gap-2">
-          <CircleAlert className="w-4 h-4 text-red-400 shrink-0" />
+        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-400 text-xs font-mono flex items-center gap-2">
+          <CircleAlert className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {/* Pase de Posta — Habitaciones ocupadas traspasadas al turno siguiente */}
-      <div className="bg-[#121217] border border-[#27272a] rounded-xl p-5 shadow-xl space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
-          <div className="flex items-center gap-2 text-zinc-200 font-mono text-sm font-semibold">
-            <BedDouble className="w-4 h-4 text-blue-400" />
-            <span>PASE DE POSTA — HABITACIONES OCUPADAS QUE PASAN AL TURNO SIGUIENTE</span>
+      <Card className="border border-border shadow-xl py-0">
+        <CardContent className="p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border">
+            <div className="flex items-center gap-2 text-foreground font-mono text-sm font-semibold">
+              <BedDouble className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>PASE DE POSTA — HABITACIONES OCUPADAS QUE PASAN AL TURNO SIGUIENTE</span>
+            </div>
+            <Badge className="px-2.5 py-0.5 text-[11px] font-mono font-bold bg-blue-500/10 border-blue-500/25 text-blue-700 dark:text-blue-400 self-start sm:self-auto">
+              {pasePosta.length} habitación(es)
+            </Badge>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-blue-950/60 border border-blue-500/40 text-blue-300 self-start sm:self-auto">
-            {pasePosta.length} habitación(es)
-          </span>
-        </div>
 
-        {pasePosta.length === 0 ? (
-          <p className="text-xs font-mono text-zinc-500 py-1">
-            No hay habitaciones ocupadas activas al momento del cierre. El siguiente turno inicia sin traspasos pendientes.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-zinc-950/80 text-zinc-400 border-b border-zinc-800 text-[11px] uppercase">
-                <tr>
-                  <th className="py-2 px-3">Habitación</th>
-                  <th className="py-2 px-3">Categoría</th>
-                  <th className="py-2 px-3">Ingreso</th>
-                  <th className="py-2 px-3">Vencimiento est.</th>
-                  <th className="py-2 px-3 text-right">Saldo acumulado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+          {pasePosta.length === 0 ? (
+            <p className="text-xs font-mono text-muted-foreground py-1">
+              No hay habitaciones ocupadas activas al momento del cierre. El siguiente turno inicia sin traspasos pendientes.
+            </p>
+          ) : (
+            <Table className="text-xs font-mono">
+              <TableHeader className="bg-muted/50 text-[11px] uppercase">
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="py-2 px-3 h-auto text-muted-foreground">Habitación</TableHead>
+                  <TableHead className="py-2 px-3 h-auto text-muted-foreground">Categoría</TableHead>
+                  <TableHead className="py-2 px-3 h-auto text-muted-foreground">Ingreso</TableHead>
+                  <TableHead className="py-2 px-3 h-auto text-muted-foreground">Vencimiento est.</TableHead>
+                  <TableHead className="py-2 px-3 h-auto text-right text-muted-foreground">Saldo acumulado</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {pasePosta.map((item) => {
                   const ingresoStr = new Date(item.fecha_ingreso).toLocaleTimeString([], {
                     hour: '2-digit',
@@ -227,298 +247,329 @@ export function CierreCajaForm({
                     minute: '2-digit',
                   });
                   return (
-                    <tr key={item.estadia_id} className="hover:bg-zinc-900/40">
-                      <td className="py-2 px-3 font-bold text-white">Hab. {item.habitacion_numero}</td>
-                      <td className="py-2 px-3 text-zinc-300">{item.categoria}</td>
-                      <td className="py-2 px-3 text-zinc-400">
+                    <TableRow key={item.estadia_id} className="border-border">
+                      <TableCell className="py-2 px-3 font-bold text-foreground">
+                        Hab. {item.habitacion_numero}
+                      </TableCell>
+                      <TableCell className="py-2 px-3 text-foreground/80">{item.categoria}</TableCell>
+                      <TableCell className="py-2 px-3 text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-blue-400" />
+                          <Clock className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                           {ingresoStr} hs
                         </span>
-                      </td>
-                      <td className="py-2 px-3 text-zinc-400">{vencStr} hs</td>
-                      <td className="py-2 px-3 text-right font-semibold text-amber-300">
+                      </TableCell>
+                      <TableCell className="py-2 px-3 text-muted-foreground">{vencStr} hs</TableCell>
+                      <TableCell className="py-2 px-3 text-right font-semibold text-amber-700 dark:text-amber-400">
                         ${item.saldo_pendiente.toLocaleString('es-AR')}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Grid: Planilla de Billetes (Izquierda) + Comprobantes y Totales (Derecha) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Planilla de Conteo Físico por Denominación */}
-        <div className="lg:col-span-7 bg-[#121217] border border-[#27272a] rounded-xl p-5 sm:p-6 shadow-xl">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-800/80">
-            <div className="flex items-center gap-2 text-zinc-200 font-mono text-sm font-semibold">
-              <Banknote className="w-4 h-4 text-emerald-400" />
-              <span>DESGLOSE FÍSICO DE BILLETES</span>
+        <Card className="lg:col-span-7 border border-border shadow-xl py-0">
+          <CardContent className="p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
+              <div className="flex items-center gap-2 text-foreground font-mono text-sm font-semibold">
+                <Banknote className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span>DESGLOSE FÍSICO DE BILLETES</span>
+              </div>
+              <span className="text-xs font-mono text-muted-foreground">Moneda: ARS ($)</span>
             </div>
-            <span className="text-xs font-mono text-zinc-500">Moneda: ARS ($)</span>
-          </div>
 
-          <div className="space-y-3">
-            {DENOMINACIONES.map((denom) => {
-              const cantidad = cantidades[denom] || 0;
-              const subtotal = cantidad * denom;
+            <div className="space-y-3">
+              {DENOMINACIONES.map((denom) => {
+                const cantidad = cantidades[denom] || 0;
+                const subtotal = cantidad * denom;
 
-              return (
-                <div
-                  key={denom}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-zinc-900/60 border border-zinc-800 hover:border-zinc-700 transition-colors"
-                >
-                  {/* Denominación Badge */}
-                  <div className="w-32 flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded bg-zinc-800 border border-zinc-700 text-emerald-400 font-mono font-bold text-sm">
-                      ${denom.toLocaleString('es-AR')}
-                    </span>
+                return (
+                  <div
+                    key={denom}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-muted/40 border border-border hover:border-ring/40 transition-colors"
+                  >
+                    {/* Denominación Badge */}
+                    <div className="w-32 flex items-center gap-2">
+                      <Badge className="px-2.5 py-1 h-auto rounded-md bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400 font-mono font-bold text-sm">
+                        ${denom.toLocaleString('es-AR')}
+                      </Badge>
+                    </div>
+
+                    {/* Controles de Cantidad */}
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => updateCantidad(denom, -10)}
+                        className="font-mono text-xs h-8 px-2 cursor-pointer"
+                        title="Restar 10"
+                      >
+                        -10
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => updateCantidad(denom, -1)}
+                        className="h-8 w-8 cursor-pointer"
+                        title="Restar 1"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </Button>
+
+                      <Input
+                        type="number"
+                        min="0"
+                        value={cantidad === 0 ? '' : cantidad}
+                        placeholder="0"
+                        onChange={(e) => setCantidadDirecta(denom, e.target.value)}
+                        className="w-20 h-8 px-2 text-center font-mono font-bold text-base bg-background focus-visible:border-emerald-500 focus-visible:ring-emerald-500/30"
+                      />
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => updateCantidad(denom, 1)}
+                        className="h-8 w-8 cursor-pointer"
+                        title="Sumar 1"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => updateCantidad(denom, 10)}
+                        className="font-mono text-xs h-8 px-2 cursor-pointer"
+                        title="Sumar 10"
+                      >
+                        +10
+                      </Button>
+                    </div>
+
+                    {/* Subtotal Denominación */}
+                    <div className="sm:w-32 text-right">
+                      <span className="text-[11px] font-mono text-muted-foreground block sm:hidden">
+                        Subtotal:
+                      </span>
+                      <span className="font-mono text-sm font-semibold text-foreground">
+                        ${subtotal.toLocaleString('es-AR')}
+                      </span>
+                    </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  {/* Controles de Cantidad */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => updateCantidad(denom, -10)}
-                      className="px-2 py-1 text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700 transition-colors"
-                      title="Restar 10"
-                    >
-                      -10
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateCantidad(denom, -1)}
-                      className="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700 transition-colors"
-                      title="Restar 1"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-
-                    <input
-                      type="number"
-                      min="0"
-                      value={cantidad === 0 ? '' : cantidad}
-                      placeholder="0"
-                      onChange={(e) => setCantidadDirecta(denom, e.target.value)}
-                      className="w-20 px-2 py-1.5 text-center font-mono font-bold text-base bg-zinc-950 border border-zinc-700 rounded text-white focus:outline-none focus:border-emerald-500 transition-colors"
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => updateCantidad(denom, 1)}
-                      className="p-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700 transition-colors"
-                      title="Sumar 1"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateCantidad(denom, 10)}
-                      className="px-2 py-1 text-xs font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700 transition-colors"
-                      title="Sumar 10"
-                    >
-                      +10
-                    </button>
-                  </div>
-
-                  {/* Subtotal Denominación */}
-                  <div className="sm:w-32 text-right">
-                    <span className="text-[11px] font-mono text-zinc-500 block sm:hidden">
-                      Subtotal:
-                    </span>
-                    <span className="font-mono text-sm font-semibold text-zinc-200">
-                      ${subtotal.toLocaleString('es-AR')}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Subtotal Efectivo Bar */}
-          <div className="mt-5 p-4 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-            <span className="text-xs font-mono text-zinc-400 uppercase tracking-wide">
-              Subtotal Efectivo Físico:
-            </span>
-            <span className="text-xl font-mono font-bold text-emerald-400">
-              ${totalBilletesDeclarado.toLocaleString('es-AR')}
-            </span>
-          </div>
-        </div>
+            {/* Subtotal Efectivo Bar */}
+            <div className="mt-5 p-4 rounded-lg bg-muted/50 border border-border flex items-center justify-between">
+              <span className="text-xs font-mono text-muted-foreground uppercase tracking-wide">
+                Subtotal Efectivo Físico:
+              </span>
+              <span className="text-xl font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                ${totalBilletesDeclarado.toLocaleString('es-AR')}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Right Column: Vouchers, Observaciones & Gran Total */}
         <div className="lg:col-span-5 space-y-6">
           {/* Card Comprobantes Digitales */}
-          <div className="bg-[#121217] border border-[#27272a] rounded-xl p-5 sm:p-6 shadow-xl space-y-4">
-            <div className="flex items-center gap-2 text-zinc-200 font-mono text-sm font-semibold pb-3 border-b border-zinc-800/80">
-              <Calculator className="w-4 h-4 text-cyan-400" />
-              <span>COMPROBANTES NO EFECTIVO</span>
-            </div>
+          <Card className="border border-border shadow-xl py-0">
+            <CardContent className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-center gap-2 text-foreground font-mono text-sm font-semibold pb-3 border-b border-border">
+                <Calculator className="w-4 h-4 text-cyan-700 dark:text-cyan-400" />
+                <span>COMPROBANTES NO EFECTIVO</span>
+              </div>
 
-            {/* Vouchers Tarjetas */}
-            <div>
-              <label className="flex items-center gap-2 text-xs font-mono text-zinc-300 mb-1.5">
-                <CreditCard className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Total Vouchers / Tarjeta:</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-2.5 font-mono text-sm text-zinc-500">$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
-                  value={vouchersTarjetas === 0 ? '' : vouchersTarjetas}
-                  placeholder="0"
-                  onChange={(e) => setVouchersTarjetas(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full pl-8 pr-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg font-mono text-white text-sm focus:outline-none focus:border-cyan-500 transition-colors"
+              {/* Vouchers Tarjetas */}
+              <div>
+                <label className="flex items-center gap-2 text-xs font-mono text-foreground/80 mb-1.5">
+                  <CreditCard className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-400" />
+                  <span>Total Vouchers / Tarjeta:</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-muted-foreground pointer-events-none">
+                    $
+                  </span>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="100"
+                    value={vouchersTarjetas === 0 ? '' : vouchersTarjetas}
+                    placeholder="0"
+                    onChange={(e) => setVouchersTarjetas(Math.max(0, Number(e.target.value) || 0))}
+                    className="h-9 pl-8 pr-3 bg-background font-mono text-sm focus-visible:border-cyan-500 focus-visible:ring-cyan-500/30"
+                  />
+                </div>
+                <p className="text-[11px] font-mono text-muted-foreground mt-1">
+                  Suma total de cupones de posnet físico impresos en el turno.
+                </p>
+              </div>
+
+              {/* Observaciones de Cierre */}
+              <div className="pt-2">
+                <label className="flex items-center gap-2 text-xs font-mono text-foreground/80 mb-1.5">
+                  <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Observaciones del Turno (Opcional):</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={observaciones}
+                  placeholder="Indique cualquier incidente, cambio entregado de más o aclaración..."
+                  onChange={(e) => setObservaciones(e.target.value)}
+                  className="w-full p-2.5 bg-background border border-input rounded-lg font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 transition-colors resize-none"
                 />
               </div>
-              <p className="text-[11px] font-mono text-zinc-500 mt-1">
-                Suma total de cupones de posnet físico impresos en el turno.
-              </p>
-            </div>
-
-            {/* Observaciones de Cierre */}
-            <div className="pt-2">
-              <label className="flex items-center gap-2 text-xs font-mono text-zinc-300 mb-1.5">
-                <MessageSquare className="w-3.5 h-3.5 text-zinc-400" />
-                <span>Observaciones del Turno (Opcional):</span>
-              </label>
-              <textarea
-                rows={3}
-                value={observaciones}
-                placeholder="Indique cualquier incidente, cambio entregado de más o aclaración..."
-                onChange={(e) => setObservaciones(e.target.value)}
-                className="w-full p-2.5 bg-zinc-950 border border-zinc-800 rounded-lg font-mono text-xs text-white focus:outline-none focus:border-zinc-600 transition-colors resize-none"
-              />
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Card Consolidado & Acción */}
-          <div className="bg-[#121217] border border-[#27272a] rounded-xl p-5 sm:p-6 shadow-xl space-y-4">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-              Resumen Declarado de Turno
-            </h3>
+          <Card className="border border-border shadow-xl py-0">
+            <CardContent className="p-5 sm:p-6 space-y-4">
+              <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                Resumen Declarado de Turno
+              </h3>
 
-            <div className="space-y-2 text-xs font-mono border-y border-zinc-800 py-3">
-              <div className="flex justify-between text-zinc-300">
-                <span>Efectivo Físico:</span>
-                <span className="font-semibold text-emerald-400">
-                  ${totalBilletesDeclarado.toLocaleString('es-AR')}
+              <Separator />
+
+              <div className="space-y-2 text-xs font-mono">
+                <div className="flex justify-between text-foreground/80">
+                  <span>Efectivo Físico:</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    ${totalBilletesDeclarado.toLocaleString('es-AR')}
+                  </span>
+                </div>
+                <div className="flex justify-between text-foreground/80">
+                  <span>Vouchers / Tarjeta:</span>
+                  <span className="font-semibold text-cyan-700 dark:text-cyan-400">
+                    ${vouchersTarjetas.toLocaleString('es-AR')}
+                  </span>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="flex justify-between items-baseline pt-1">
+                <span className="text-sm font-mono font-bold uppercase text-foreground/80">
+                  Total Declarado:
+                </span>
+                <span className="text-2xl font-mono font-black text-foreground">
+                  ${totalConsolidado.toLocaleString('es-AR')}
                 </span>
               </div>
-              <div className="flex justify-between text-zinc-300">
-                <span>Vouchers / Tarjeta:</span>
-                <span className="font-semibold text-cyan-400">
-                  ${vouchersTarjetas.toLocaleString('es-AR')}
-                </span>
-              </div>
-            </div>
 
-            <div className="flex justify-between items-baseline pt-1">
-              <span className="text-sm font-mono font-bold uppercase text-zinc-300">
-                Total Declarado:
-              </span>
-              <span className="text-2xl font-mono font-black text-white">
-                ${totalConsolidado.toLocaleString('es-AR')}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsConfirmModalOpen(true)}
-              className="w-full py-3.5 px-4 rounded-xl font-mono font-bold text-sm uppercase tracking-wide bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-lg shadow-red-950/40 border border-red-500/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Lock className="w-4 h-4" />
-              <span>Sellar Caja y Finalizar Turno</span>
-            </button>
-          </div>
+              <Button
+                type="button"
+                onClick={() => setIsConfirmModalOpen(true)}
+                className="w-full h-11 rounded-xl font-mono font-bold text-sm uppercase tracking-wide bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-lg shadow-red-500/20 border border-red-500/40 cursor-pointer"
+              >
+                <Lock className="w-4 h-4" />
+                <span>Sellar Caja y Finalizar Turno</span>
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
       {/* Modal de Confirmación Irreversible */}
-      {isConfirmModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="bg-[#121217] border border-red-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
-            <div className="flex items-center gap-3 text-red-400">
-              <div className="p-2.5 rounded-xl bg-red-950/50 border border-red-500/40">
+      <Dialog
+        open={isConfirmModalOpen}
+        onOpenChange={(open) => {
+          if (!isSubmitting) setIsConfirmModalOpen(open);
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-md border border-red-500/30 p-6 gap-5"
+          showCloseButton={!isSubmitting}
+        >
+          <DialogHeader>
+            <div className="flex items-center gap-3 text-red-700 dark:text-red-400">
+              <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/25">
                 <ShieldAlert className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="font-mono font-bold text-base text-white uppercase tracking-tight">
+                <DialogTitle className="font-mono font-bold text-base text-foreground uppercase tracking-tight">
                   Confirmación Irreversible
-                </h3>
-                <p className="text-xs font-mono text-zinc-400">
+                </DialogTitle>
+                <DialogDescription className="text-xs font-mono text-muted-foreground mt-0.5">
                   Sellado Inmutable de Turno
-                </p>
+                </DialogDescription>
               </div>
             </div>
+          </DialogHeader>
 
-            <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2 text-xs font-mono">
-              <div className="flex justify-between">
-                <span className="text-zinc-400">Efectivo declarado:</span>
-                <span className="text-emerald-400 font-bold">
-                  ${totalBilletesDeclarado.toLocaleString('es-AR')}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-zinc-400">Tarjeta declarada:</span>
-                <span className="text-cyan-400 font-bold">
-                  ${vouchersTarjetas.toLocaleString('es-AR')}
-                </span>
-              </div>
-              <div className="border-t border-zinc-800 pt-2 flex justify-between font-bold text-sm">
-                <span className="text-white uppercase">Gran Total:</span>
-                <span className="text-white">
-                  ${totalConsolidado.toLocaleString('es-AR')}
-                </span>
-              </div>
-              {pasePosta.length > 0 && (
-                <div className="border-t border-zinc-800 pt-2 flex justify-between text-blue-300">
-                  <span>Pase de Posta (ocupadas):</span>
-                  <span className="font-bold">{pasePosta.length} habitación(es)</span>
-                </div>
-              )}
+          <div className="p-4 rounded-xl bg-muted/50 border border-border space-y-2 text-xs font-mono">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Efectivo declarado:</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                ${totalBilletesDeclarado.toLocaleString('es-AR')}
+              </span>
             </div>
-
-            <div className="p-3.5 rounded-xl bg-red-950/20 border border-red-500/30 text-red-300 text-xs font-mono leading-relaxed">
-              <strong>ADVERTENCIA:</strong> Esta acción no se puede deshacer. Una vez confirmado el arqueo, la caja pasará a estado <strong>CERRADA</strong>, se registrará el evento en la auditoría inalterable y su sesión de operador se cerrará de forma automática.
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Tarjeta declarada:</span>
+              <span className="text-cyan-700 dark:text-cyan-400 font-bold">
+                ${vouchersTarjetas.toLocaleString('es-AR')}
+              </span>
             </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => setIsConfirmModalOpen(false)}
-                className="px-4 py-2.5 rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 font-mono text-xs hover:bg-zinc-700 transition-colors"
-              >
-                Cancelar y Revisar
-              </button>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={handleConfirmarCierre}
-                className="px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-colors flex items-center gap-2"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Sellando Caja...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Confirmar Sellado</span>
-                  </>
-                )}
-              </button>
+            <div className="border-t border-border pt-2 flex justify-between font-bold text-sm">
+              <span className="text-foreground uppercase">Gran Total:</span>
+              <span className="text-foreground">
+                ${totalConsolidado.toLocaleString('es-AR')}
+              </span>
             </div>
+            {pasePosta.length > 0 && (
+              <div className="border-t border-border pt-2 flex justify-between text-blue-700 dark:text-blue-400">
+                <span>Pase de Posta (ocupadas):</span>
+                <span className="font-bold">{pasePosta.length} habitación(es)</span>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+
+          <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-400 text-xs font-mono leading-relaxed">
+            <strong>ADVERTENCIA:</strong> Esta acción no se puede deshacer. Una vez confirmado el arqueo, la caja pasará a estado <strong>CERRADA</strong>, se registrará el evento en la auditoría inalterable y su sesión de operador se cerrará de forma automática.
+          </div>
+
+          <DialogFooter className="bg-transparent border-t-0 mx-0 mb-0 p-0 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => setIsConfirmModalOpen(false)}
+              className="font-mono text-xs h-9 px-4 cursor-pointer"
+            >
+              Cancelar y Revisar
+            </Button>
+            <Button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleConfirmarCierre}
+              className="bg-red-600 hover:bg-red-700 dark:hover:bg-red-500 text-white font-mono font-bold text-xs uppercase tracking-wider h-9 px-5 cursor-pointer"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Sellando Caja...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Confirmar Sellado</span>
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

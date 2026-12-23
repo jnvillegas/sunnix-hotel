@@ -4,25 +4,41 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  Calendar,
   CheckCircle,
   CircleAlert,
-  Clock,
   Coins,
   FileSpreadsheet,
   FileText,
   Filter,
   History,
-  Lock,
   Search,
-  ShieldAlert,
   ShieldCheck,
   TrendingDown,
   TrendingUp,
   User,
   X,
 } from 'lucide-react';
-import type { CierreCajaAuditoriaRow, LogAuditoria, Json } from '@/types';
+import type { CierreCajaAuditoriaRow, LogAuditoria } from '@/types';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface AuditoriaViewProps {
   cajas: CierreCajaAuditoriaRow[];
@@ -68,25 +84,25 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
   return (
     <div className="space-y-6">
       {/* Header Command Center */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#27272a]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard"
-            className="p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-2 rounded-lg bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             title="Volver al Rack"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <span className="p-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-400">
+              <span className="p-1 rounded bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400">
                 <ShieldCheck className="w-4 h-4" />
               </span>
-              <h1 className="text-lg font-bold font-mono uppercase tracking-wider text-white">
+              <h1 className="text-lg font-bold font-mono uppercase tracking-wider text-foreground">
                 Módulo de Auditoría y Seguridad Financiera
               </h1>
             </div>
-            <p className="text-xs text-zinc-400 font-mono mt-0.5">
+            <p className="text-xs text-muted-foreground font-mono mt-0.5">
               Control gerencial de cierres de caja [CAJA-03/05] y bitácora de eventos inmutables
             </p>
           </div>
@@ -94,132 +110,139 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <span className="text-[11px] font-mono text-zinc-400 block">
+            <span className="text-[11px] font-mono text-muted-foreground block">
               Auditor: {adminNombre}
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/40 border border-amber-500/40 text-amber-300 font-bold uppercase">
+            <Badge className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400 font-bold uppercase mt-0.5">
               Acceso Exclusivo ADMIN
-            </span>
+            </Badge>
           </div>
         </div>
       </div>
 
       {/* KPI Stats Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-[#121217] border border-[#27272a] flex items-center justify-between">
-          <div>
-            <p className="text-xs font-mono text-zinc-400 uppercase">Total Cierres de Turno</p>
-            <p className="text-2xl font-mono font-bold text-white mt-1">{totalCierres}</p>
-          </div>
-          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400">
-            <History className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-[#121217] border border-[#27272a] flex items-center justify-between">
-          <div>
-            <p className="text-xs font-mono text-zinc-400 uppercase">Cierres con Discrepancia</p>
-            <p className="text-2xl font-mono font-bold text-amber-400 mt-1">
-              {cierresConDiscrepancia}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-500/30 text-amber-400">
-            <CircleAlert className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-[#121217] border border-[#27272a] flex items-center justify-between">
-          <div>
-            <p className="text-xs font-mono text-zinc-400 uppercase">Neto Discrepancias Caja</p>
-            <p
-              className={`text-2xl font-mono font-bold mt-1 ${
-                sumaDiferencias < 0
-                  ? 'text-red-400'
-                  : sumaDiferencias > 0
-                  ? 'text-cyan-400'
-                  : 'text-emerald-400'
-              }`}
-            >
-              {sumaDiferencias === 0
-                ? '$0'
-                : `${sumaDiferencias > 0 ? '+' : ''}$${sumaDiferencias.toLocaleString('es-AR')}`}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400">
-            {sumaDiferencias < 0 ? (
-              <TrendingDown className="w-5 h-5 text-red-400" />
-            ) : (
-              <TrendingUp className="w-5 h-5 text-emerald-400" />
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-[#27272a]">
-        <button
-          type="button"
-          onClick={() => setActiveTab('cajas')}
-          className={`flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
-            activeTab === 'cajas'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/10'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50'
-          }`}
-        >
-          <Coins className="w-4 h-4" />
-          <span>Historial de Arqueos y Cierres ({cajas.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('logs')}
-          className={`flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
-            activeTab === 'logs'
-              ? 'border-amber-500 text-amber-400 bg-amber-500/10'
-              : 'border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50'
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Bitácora de Auditoría Logs ({logs.length})</span>
-        </button>
-      </div>
-
-      {/* TAB 1: HISTORIAL DE ARQUEOS Y CIERRES DE CAJA */}
-      {activeTab === 'cajas' && (
-        <div className="bg-[#121217] border border-[#27272a] rounded-xl overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-zinc-800 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-              <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-200">
-                Detalle Histórico de Turnos y Diferencias de Efectivo
-              </h2>
+        <Card className="border border-border py-0">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-mono text-muted-foreground uppercase">
+                Total Cierres de Turno
+              </p>
+              <p className="text-2xl font-mono font-bold text-foreground mt-1">
+                {totalCierres}
+              </p>
             </div>
-            <span className="text-[11px] font-mono text-zinc-500">
-              Cálculo en backend: Declarado - Sistema
-            </span>
-          </div>
+            <div className="p-3 rounded-lg bg-muted border border-border text-muted-foreground">
+              <History className="w-5 h-5" />
+            </div>
+          </CardContent>
+        </Card>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-zinc-950/80 text-zinc-400 border-b border-zinc-800 uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="py-3 px-4">Apertura / Cierre</th>
-                  <th className="py-3 px-4">Cajero / Operador</th>
-                  <th className="py-3 px-4 text-right">Monto Inicial</th>
-                  <th className="py-3 px-4 text-right">Efectivo Sistema</th>
-                  <th className="py-3 px-4 text-right">Efectivo Declarado</th>
-                  <th className="py-3 px-4 text-right">Diferencia</th>
-                  <th className="py-3 px-4 text-center">Pase de Posta</th>
-                  <th className="py-3 px-4 text-center">Estado</th>
-                  <th className="py-3 px-4">Observaciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
+        <Card className="border border-border py-0">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-mono text-muted-foreground uppercase">
+                Cierres con Discrepancia
+              </p>
+              <p className="text-2xl font-mono font-bold text-amber-700 dark:text-amber-400 mt-1">
+                {cierresConDiscrepancia}
+              </p>
+            </div>
+            <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400">
+              <CircleAlert className="w-5 h-5" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border border-border py-0">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-mono text-muted-foreground uppercase">
+                Neto Discrepancias Caja
+              </p>
+              <p
+                className={`text-2xl font-mono font-bold mt-1 ${
+                  sumaDiferencias < 0
+                    ? 'text-red-700 dark:text-red-400'
+                    : sumaDiferencias > 0
+                    ? 'text-cyan-700 dark:text-cyan-400'
+                    : 'text-emerald-700 dark:text-emerald-400'
+                }`}
+              >
+                {sumaDiferencias === 0
+                  ? '$0'
+                  : `${sumaDiferencias > 0 ? '+' : ''}$${sumaDiferencias.toLocaleString('es-AR')}`}
+              </p>
+            </div>
+            <div className="p-3 rounded-lg bg-muted border border-border text-muted-foreground">
+              {sumaDiferencias < 0 ? (
+                <TrendingDown className="w-5 h-5 text-red-700 dark:text-red-400" />
+              ) : (
+                <TrendingUp className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tabs Navigation & Content */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(val) => setActiveTab(val as 'cajas' | 'logs')}
+        className="space-y-4"
+      >
+        <TabsList variant="line" className="w-full justify-start border-b border-border rounded-none p-0 h-auto gap-2">
+          <TabsTrigger
+            value="cajas"
+            className="flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider rounded-none cursor-pointer data-active:text-amber-700 dark:data-active:text-amber-400 data-active:bg-amber-500/10 after:bg-amber-500"
+          >
+            <Coins className="w-4 h-4" />
+            <span>Historial de Arqueos y Cierres ({cajas.length})</span>
+          </TabsTrigger>
+
+          <TabsTrigger
+            value="logs"
+            className="flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider rounded-none cursor-pointer data-active:text-amber-700 dark:data-active:text-amber-400 data-active:bg-amber-500/10 after:bg-amber-500"
+          >
+            <FileText className="w-4 h-4" />
+            <span>Bitácora de Auditoría Logs ({logs.length})</span>
+          </TabsTrigger>
+        </TabsList>
+
+        {/* TAB 1: HISTORIAL DE ARQUEOS Y CIERRES DE CAJA */}
+        <TabsContent value="cajas">
+          <Card className="border border-border overflow-hidden shadow-xl py-0">
+            <div className="p-4 border-b border-border flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">
+                  Detalle Histórico de Turnos y Diferencias de Efectivo
+                </h2>
+              </div>
+              <span className="text-[11px] font-mono text-muted-foreground">
+                Cálculo en backend: Declarado - Sistema
+              </span>
+            </div>
+
+            <Table className="text-xs font-mono">
+              <TableHeader className="bg-muted/50 uppercase tracking-wider text-[11px]">
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="py-3 px-4 h-auto text-muted-foreground">Apertura / Cierre</TableHead>
+                  <TableHead className="py-3 px-4 h-auto text-muted-foreground">Cajero / Operador</TableHead>
+                  <TableHead className="py-3 px-4 h-auto text-right text-muted-foreground">Monto Inicial</TableHead>
+                  <TableHead className="py-3 px-4 h-auto text-right text-muted-foreground">Efectivo Sistema</TableHead>
+                  <TableHead className="py-3 px-4 h-auto text-right text-muted-foreground">Efectivo Declarado</TableHead>
+                  <TableHead className="py-3 px-4 h-auto text-right text-muted-foreground">Diferencia</TableHead>
+                  <TableHead className="py-3 px-4 h-auto text-center text-muted-foreground">Pase de Posta</TableHead>
+                  <TableHead className="py-3 px-4 h-auto text-center text-muted-foreground">Estado</TableHead>
+                  <TableHead className="py-3 px-4 h-auto text-muted-foreground">Observaciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {cajas.map((caja) => {
                   const dif = caja.diferencia_efectivo;
                   const tieneDiferencia = dif !== null && dif !== 0;
                   const esFaltante = tieneDiferencia && (dif || 0) < 0;
-                  const esSobrante = tieneDiferencia && (dif || 0) > 0;
 
                   const horaApertura = new Date(caja.fecha_apertura).toLocaleDateString([], {
                     month: 'short',
@@ -238,281 +261,290 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
                     : 'En curso';
 
                   return (
-                    <tr
+                    <TableRow
                       key={caja.id}
-                      className={`hover:bg-zinc-900/50 transition-colors ${
-                        esFaltante ? 'bg-red-950/10' : ''
-                      }`}
+                      className={`border-border ${esFaltante ? 'bg-red-500/5 hover:bg-red-500/10' : ''}`}
                     >
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <TableCell className="py-3 px-4">
                         <div className="flex flex-col">
-                          <span className="text-zinc-200">{horaCierre}</span>
-                          <span className="text-[10px] text-zinc-500">
+                          <span className="text-foreground">{horaCierre}</span>
+                          <span className="text-[10px] text-muted-foreground">
                             Apertura: {horaApertura}
                           </span>
                         </div>
-                      </td>
+                      </TableCell>
 
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <TableCell className="py-3 px-4">
                         <div className="flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-zinc-500" />
-                          <span className="font-semibold text-zinc-200">
+                          <User className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span className="font-semibold text-foreground">
                             {caja.cajero_nombre}
                           </span>
                         </div>
-                      </td>
+                      </TableCell>
 
-                      <td className="py-3 px-4 text-right whitespace-nowrap text-zinc-400">
+                      <TableCell className="py-3 px-4 text-right text-muted-foreground">
                         ${caja.monto_inicial.toLocaleString('es-AR')}
-                      </td>
+                      </TableCell>
 
-                      <td className="py-3 px-4 text-right whitespace-nowrap font-medium text-zinc-300">
+                      <TableCell className="py-3 px-4 text-right font-medium text-foreground/80">
                         {caja.total_sistema_efectivo !== null
                           ? `$${caja.total_sistema_efectivo.toLocaleString('es-AR')}`
                           : '--'}
-                      </td>
+                      </TableCell>
 
-                      <td className="py-3 px-4 text-right whitespace-nowrap font-semibold text-zinc-100">
+                      <TableCell className="py-3 px-4 text-right font-semibold text-foreground">
                         {caja.monto_declarado_efectivo !== null
                           ? `$${caja.monto_declarado_efectivo.toLocaleString('es-AR')}`
                           : '--'}
-                      </td>
+                      </TableCell>
 
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <TableCell className="py-3 px-4 text-right">
                         {dif === null ? (
-                          <span className="text-zinc-600">--</span>
+                          <span className="text-muted-foreground/60">--</span>
                         ) : dif === 0 ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/30">
+                          <Badge className="rounded px-2 py-0.5 h-auto text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25">
                             <CheckCircle className="w-3 h-3" />
                             $0 (Exacto)
-                          </span>
+                          </Badge>
                         ) : esFaltante ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-bold bg-red-950/60 text-red-400 border border-red-500/50 shadow-sm shadow-red-950">
+                          <Badge className="rounded px-2.5 py-0.5 h-auto text-[11px] font-bold bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/25">
                             <TrendingDown className="w-3 h-3" />
                             -${Math.abs(dif).toLocaleString('es-AR')} (FALTANTE)
-                          </span>
+                          </Badge>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-bold bg-cyan-950/40 text-cyan-400 border border-cyan-500/30">
+                          <Badge className="rounded px-2.5 py-0.5 h-auto text-[11px] font-bold bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/25">
                             <TrendingUp className="w-3 h-3" />
                             +${dif.toLocaleString('es-AR')} (Sobrante)
-                          </span>
+                          </Badge>
                         )}
-                      </td>
+                      </TableCell>
 
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <TableCell className="py-3 px-4 text-center">
                         {caja.pase_posta && caja.pase_posta.length > 0 ? (
-                          <span
+                          <Badge
                             title={caja.pase_posta
                               .map((p) => `Hab. ${p.habitacion_numero} ($${p.saldo_pendiente.toLocaleString('es-AR')})`)
                               .join(', ')}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-950/60 text-blue-300 border border-blue-500/40"
+                            className="rounded px-2 py-0.5 h-auto text-[10px] font-mono font-bold bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25"
                           >
                             {caja.pase_posta.length} hab.
-                          </span>
+                          </Badge>
                         ) : (
-                          <span className="text-zinc-600 text-[10px]">Sin traspaso</span>
+                          <span className="text-muted-foreground/60 text-[10px]">Sin traspaso</span>
                         )}
-                      </td>
+                      </TableCell>
 
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider ${
-                            caja.estado === 'CERRADA'
-                              ? 'bg-zinc-800 text-zinc-300 border border-zinc-700'
-                              : 'bg-emerald-950/50 text-emerald-400 border border-emerald-500/40 animate-pulse'
-                          }`}
-                        >
-                          {caja.estado}
-                        </span>
-                      </td>
+                      <TableCell className="py-3 px-4 text-center">
+                        {caja.estado === 'CERRADA' ? (
+                          <Badge
+                            variant="secondary"
+                            className="rounded px-2 py-0.5 h-auto text-[10px] font-mono font-bold uppercase tracking-wider"
+                          >
+                            {caja.estado}
+                          </Badge>
+                        ) : (
+                          <Badge className="rounded px-2 py-0.5 h-auto text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 animate-pulse">
+                            {caja.estado}
+                          </Badge>
+                        )}
+                      </TableCell>
 
-                      <td className="py-3 px-4 text-xs text-zinc-400 max-w-xs truncate">
+                      <TableCell className="py-3 px-4 text-xs text-muted-foreground max-w-xs truncate">
                         {caja.observaciones || '--'}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
 
-      {/* TAB 2: BITÁCORA DE AUDITORÍA (LOGS INMUTABLES) */}
-      {activeTab === 'logs' && (
-        <div className="bg-[#121217] border border-[#27272a] rounded-xl overflow-hidden shadow-xl space-y-4 p-4">
-          {/* Filters Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800">
-            <div className="flex items-center gap-2 flex-1 max-w-md bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5">
-              <Search className="w-4 h-4 text-zinc-500 shrink-0" />
-              <input
-                type="text"
-                placeholder="Buscar por acción, registro o detalles..."
-                value={logSearchQuery}
-                onChange={(e) => setLogSearchQuery(e.target.value)}
-                className="w-full bg-transparent text-xs font-mono text-white focus:outline-none placeholder:text-zinc-600"
-              />
-              {logSearchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setLogSearchQuery('')}
-                  className="text-zinc-500 hover:text-white"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+        {/* TAB 2: BITÁCORA DE AUDITORÍA (LOGS INMUTABLES) */}
+        <TabsContent value="logs">
+          <Card className="border border-border overflow-hidden shadow-xl py-0">
+            <CardContent className="p-4 space-y-4">
+              {/* Filters Bar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pb-3 border-b border-border">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    type="text"
+                    placeholder="Buscar por acción, registro o detalles..."
+                    value={logSearchQuery}
+                    onChange={(e) => setLogSearchQuery(e.target.value)}
+                    className="h-8 pl-9 pr-8 text-xs font-mono bg-background"
+                  />
+                  {logSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setLogSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
 
-            <div className="flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5 text-zinc-400" />
-              <select
-                value={logFilterAction}
-                onChange={(e) => setLogFilterAction(e.target.value)}
-                className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-300 focus:outline-none focus:border-zinc-700"
-              >
-                <option value="TODAS">Todas las Acciones</option>
-                {uniqueActions.map((act) => (
-                  <option key={act} value={act}>
-                    {act}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+                <div className="flex items-center gap-2">
+                  <Filter className="w-3.5 h-3.5 text-muted-foreground" />
+                  <select
+                    value={logFilterAction}
+                    onChange={(e) => setLogFilterAction(e.target.value)}
+                    className="h-8 bg-background border border-input rounded-lg px-2.5 py-1 text-xs font-mono text-foreground focus:outline-none focus:border-ring"
+                  >
+                    <option value="TODAS">Todas las Acciones</option>
+                    {uniqueActions.map((act) => (
+                      <option key={act} value={act}>
+                        {act}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-zinc-950/80 text-zinc-400 border-b border-zinc-800 uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="py-2.5 px-3">Timestamp</th>
-                  <th className="py-2.5 px-3">Acción Registrada</th>
-                  <th className="py-2.5 px-3">Tabla Afectada</th>
-                  <th className="py-2.5 px-3">Registro ID</th>
-                  <th className="py-2.5 px-3 text-center">Detalles</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
-                {logsFiltrados.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-zinc-500">
-                      No se encontraron registros de auditoría coincidentes.
-                    </td>
-                  </tr>
-                ) : (
-                  logsFiltrados.map((log) => {
-                    const timestamp = new Date(log.created_at).toLocaleString([], {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      second: '2-digit',
-                    });
+              {/* Table */}
+              <Table className="text-xs font-mono">
+                <TableHeader className="bg-muted/50 uppercase tracking-wider text-[11px]">
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Timestamp</TableHead>
+                    <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Acción Registrada</TableHead>
+                    <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Tabla Afectada</TableHead>
+                    <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Registro ID</TableHead>
+                    <TableHead className="py-2.5 px-3 h-auto text-center text-muted-foreground">Detalles</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {logsFiltrados.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                        No se encontraron registros de auditoría coincidentes.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    logsFiltrados.map((log) => {
+                      const timestamp = new Date(log.created_at).toLocaleString([], {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      });
 
-                    const esAlertaCritica =
-                      log.accion.includes('DISCREPANCIA') ||
-                      log.accion.includes('ANULACION') ||
-                      log.accion.includes('CANCELADA');
+                      const esAlertaCritica =
+                        log.accion.includes('DISCREPANCIA') ||
+                        log.accion.includes('ANULACION') ||
+                        log.accion.includes('CANCELADA');
 
-                    return (
-                      <tr key={log.id} className="hover:bg-zinc-900/40 transition-colors">
-                        <td className="py-2.5 px-3 whitespace-nowrap text-zinc-400">
-                          {timestamp}
-                        </td>
+                      return (
+                        <TableRow key={log.id} className="border-border">
+                          <TableCell className="py-2.5 px-3 text-muted-foreground">
+                            {timestamp}
+                          </TableCell>
 
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                              esAlertaCritica
-                                ? 'bg-red-950/50 text-red-400 border border-red-500/40'
-                                : 'bg-zinc-800 text-zinc-200 border border-zinc-700'
-                            }`}
-                          >
-                            {log.accion}
-                          </span>
-                        </td>
+                          <TableCell className="py-2.5 px-3">
+                            {esAlertaCritica ? (
+                              <Badge className="rounded px-2 py-0.5 h-auto text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/25">
+                                {log.accion}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="secondary"
+                                className="rounded px-2 py-0.5 h-auto text-[10px] font-bold uppercase tracking-wider"
+                              >
+                                {log.accion}
+                              </Badge>
+                            )}
+                          </TableCell>
 
-                        <td className="py-2.5 px-3 whitespace-nowrap text-zinc-400">
-                          {log.tabla_afectada}
-                        </td>
+                          <TableCell className="py-2.5 px-3 text-muted-foreground">
+                            {log.tabla_afectada}
+                          </TableCell>
 
-                        <td className="py-2.5 px-3 whitespace-nowrap text-zinc-500">
-                          {log.registro_id || '--'}
-                        </td>
+                          <TableCell className="py-2.5 px-3 text-muted-foreground/70">
+                            {log.registro_id || '--'}
+                          </TableCell>
 
-                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedLogDetail(log)}
-                            className="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer text-[11px]"
-                          >
-                            Inspeccionar JSON
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                          <TableCell className="py-2.5 px-3 text-center">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onClick={() => setSelectedLogDetail(log)}
+                              className="font-mono text-[11px] cursor-pointer"
+                            >
+                              Inspeccionar JSON
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Modal Visor de JSON de Log */}
-      {selectedLogDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="bg-[#121217] border border-zinc-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-amber-400" />
-                <h3 className="font-mono font-bold text-sm text-white uppercase">
-                  Detalles del Log: {selectedLogDetail.accion}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedLogDetail(null)}
-                className="p-1 rounded bg-zinc-800 text-zinc-400 hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      <Dialog
+        open={!!selectedLogDetail}
+        onOpenChange={(open) => {
+          if (!open) setSelectedLogDetail(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-xl p-6 gap-4">
+          <DialogHeader className="pb-3 border-b border-border">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+              <DialogTitle className="font-mono font-bold text-sm text-foreground uppercase">
+                Detalles del Log: {selectedLogDetail?.accion}
+              </DialogTitle>
             </div>
+          </DialogHeader>
 
-            <div className="space-y-2 text-xs font-mono">
-              <div className="flex justify-between text-zinc-400">
-                <span>Registro ID:</span>
-                <span className="text-zinc-200">{selectedLogDetail.registro_id || '--'}</span>
+          {selectedLogDetail && (
+            <>
+              <div className="space-y-2 text-xs font-mono">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Registro ID:</span>
+                  <span className="text-foreground">{selectedLogDetail.registro_id || '--'}</span>
+                </div>
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Timestamp:</span>
+                  <span className="text-foreground">{selectedLogDetail.created_at}</span>
+                </div>
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Tabla:</span>
+                  <span className="text-foreground">{selectedLogDetail.tabla_afectada}</span>
+                </div>
               </div>
-              <div className="flex justify-between text-zinc-400">
-                <span>Timestamp:</span>
-                <span className="text-zinc-200">{selectedLogDetail.created_at}</span>
-              </div>
-              <div className="flex justify-between text-zinc-400">
-                <span>Tabla:</span>
-                <span className="text-zinc-200">{selectedLogDetail.tabla_afectada}</span>
-              </div>
-            </div>
 
-            <div>
-              <p className="text-[11px] font-mono text-zinc-400 mb-1">Payload JSON Inmutable:</p>
-              <pre className="p-3 bg-zinc-950 border border-zinc-800 rounded-lg text-emerald-400 text-xs font-mono overflow-x-auto max-h-64">
-                {JSON.stringify(selectedLogDetail.detalles, null, 2)}
-              </pre>
-            </div>
+              <div>
+                <p className="text-[11px] font-mono text-muted-foreground mb-1">
+                  Payload JSON Inmutable:
+                </p>
+                <pre className="p-3 bg-muted/60 border border-border rounded-lg text-emerald-700 dark:text-emerald-400 text-xs font-mono overflow-x-auto max-h-64">
+                  {JSON.stringify(selectedLogDetail.detalles, null, 2)}
+                </pre>
+              </div>
+            </>
+          )}
 
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setSelectedLogDetail(null)}
-                className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-mono text-xs uppercase"
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          <DialogFooter className="bg-transparent border-t-0 mx-0 mb-0 p-0 pt-1">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setSelectedLogDetail(null)}
+              className="font-mono text-xs uppercase cursor-pointer"
+            >
+              Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

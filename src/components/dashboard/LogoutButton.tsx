@@ -3,6 +3,7 @@
 import { useTransition } from 'react';
 import { logoutAction } from '@/actions/auth';
 import { LogOut } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export function LogoutButton() {
   const [isPending, startTransition] = useTransition();
@@ -14,14 +15,17 @@ export function LogoutButton() {
   };
 
   return (
-    <button
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
       onClick={handleLogout}
       disabled={isPending}
       title="Cerrar Sesión Operativa"
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-[#27272a] hover:border-red-500/50 hover:bg-red-950/20 text-zinc-400 hover:text-red-300 text-xs font-mono transition-colors disabled:opacity-50 cursor-pointer"
+      className="gap-1.5 font-mono text-xs text-muted-foreground hover:text-red-700 dark:hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 cursor-pointer"
     >
-      <LogOut className="w-3.5 h-3.5 text-zinc-400 group-hover:text-red-400" />
+      <LogOut className="w-3.5 h-3.5" />
       <span>{isPending ? 'Saliendo...' : 'Salir'}</span>
-    </button>
+    </Button>
   );
 }
