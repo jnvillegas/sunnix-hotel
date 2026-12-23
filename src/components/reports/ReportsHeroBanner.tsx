@@ -4,6 +4,9 @@ import React from 'react';
 import { Search, Calendar, Download, Loader2 } from 'lucide-react';
 import type { ReporteFiltroInput } from '@/types';
 import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 
 type TurnoFiltroValue = NonNullable<ReporteFiltroInput['turno']>;
 
@@ -33,65 +36,71 @@ export function ReportsHeroBanner({
   onTurnoChange,
 }: ReportsHeroBannerProps) {
   return (
-    <div className="relative rounded-2xl overflow-hidden bg-[#0c142b] border border-[#1e293b] p-6 shadow-xl flex flex-col justify-between min-h-[140px]">
-      {/* Background Suite Photo on the right with dark gradient blending */}
+    <Card className="relative rounded-2xl overflow-hidden bg-card border border-border ring-0 p-6 shadow-sm flex flex-col justify-between min-h-[140px] gap-0">
+      {/* Background Suite Photo on the right with theme-aware gradient blending */}
       <div
-        className="absolute right-0 top-0 bottom-0 w-1/2 sm:w-2/5 bg-cover bg-center pointer-events-none opacity-40 mix-blend-luminosity"
+        className="absolute right-0 top-0 bottom-0 w-1/2 sm:w-2/5 bg-cover bg-center pointer-events-none opacity-15 dark:opacity-35 mix-blend-luminosity"
         style={{
           backgroundImage: `url('https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80')`,
         }}
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0c142b] via-[#0c142b]/95 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-r from-card via-card/95 to-transparent pointer-events-none" />
 
       {/* Top Filter Controls Bar */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border">
         {/* Search */}
         <div className="relative w-64 sm:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-          <input
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar reporte..."
-            className="w-full bg-[#131d3d] border border-[#202f5c] rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full h-9 rounded-xl pl-9 pr-3 text-xs bg-background/80 dark:bg-input/30 border-input"
           />
         </div>
 
         {/* Date Picker, Turn Selector & Export Button */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Date Range Picker */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131d3d] border border-[#202f5c] text-xs font-mono text-zinc-200">
-            <Calendar className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-background/80 dark:bg-input/30 border border-input text-xs font-mono text-foreground">
+            <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
             <input
               type="date"
               aria-label="Fecha desde"
               value={fechaDesde}
               onChange={(e) => onFechaDesdeChange(e.target.value)}
-              className="bg-transparent text-xs text-white focus:outline-none cursor-pointer [color-scheme:dark]"
+              className="bg-transparent text-xs text-foreground focus:outline-none cursor-pointer dark:[color-scheme:dark]"
             />
-            <span className="text-zinc-500">-</span>
+            <span className="text-muted-foreground">-</span>
             <input
               type="date"
               aria-label="Fecha hasta"
               value={fechaHasta}
               onChange={(e) => onFechaHastaChange(e.target.value)}
-              className="bg-transparent text-xs text-white focus:outline-none cursor-pointer [color-scheme:dark]"
+              className="bg-transparent text-xs text-foreground focus:outline-none cursor-pointer dark:[color-scheme:dark]"
             />
             {isLoading && (
-              <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin shrink-0" />
+              <Loader2 className="w-3.5 h-3.5 text-primary animate-spin shrink-0" />
             )}
           </div>
 
           {/* Turn Filter */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131d3d] border border-[#202f5c] text-xs font-mono text-zinc-200">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-background/80 dark:bg-input/30 border border-input text-xs font-mono text-foreground">
             <select
               value={turnoFiltro}
               onChange={(e) => onTurnoChange(e.target.value as TurnoFiltroValue)}
-              className="bg-transparent text-xs text-white focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs text-foreground focus:outline-none cursor-pointer"
             >
-              <option value="TODOS" className="bg-[#0f172a]">Todos los turnos</option>
+              <option value="TODOS" className="bg-popover text-popover-foreground">
+                Todos los turnos
+              </option>
               {WORK_SHIFTS.map((shift) => (
-                <option key={shift.id} value={shift.id} className="bg-[#0f172a]">
+                <option
+                  key={shift.id}
+                  value={shift.id}
+                  className="bg-popover text-popover-foreground"
+                >
                   {formatShiftOptionLabel(shift)}
                 </option>
               ))}
@@ -99,26 +108,27 @@ export function ReportsHeroBanner({
           </div>
 
           {/* Export Button */}
-          <button
+          <Button
             type="button"
             onClick={onExport}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white hover:bg-zinc-100 text-[#0c142b] font-bold text-xs font-sans shadow-md transition-colors cursor-pointer"
+            size="sm"
+            className="h-9 px-3.5 rounded-xl gap-1.5 font-semibold text-xs shadow-sm cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-[#0c142b]" />
+            <Download className="w-3.5 h-3.5" />
             <span>Exportar</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Main Title & Subtitle */}
       <div className="relative z-10 pt-4">
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
           Reportes gerenciales
         </h1>
-        <p className="text-xs text-zinc-300 mt-1 max-w-xl">
+        <p className="text-xs text-muted-foreground mt-1 max-w-xl">
           Toda la información de tu hotel en un solo lugar para tomar mejores decisiones.
         </p>
       </div>
-    </div>
+    </Card>
   );
 }
