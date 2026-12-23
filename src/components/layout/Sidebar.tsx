@@ -86,7 +86,7 @@ export function Sidebar() {
   ];
 
   return (
-    <aside className="w-64 shrink-0 bg-[#0b1329] text-zinc-300 h-screen sticky top-0 flex flex-col justify-between p-5 border-r border-[#172242] z-40 select-none">
+    <aside className="w-64 shrink-0 bg-sidebar text-sidebar-foreground h-screen sticky top-0 flex flex-col justify-between p-5 border-r border-sidebar-border z-40 select-none transition-colors">
       {/* Top: Logo & Nav List */}
       <div className="space-y-7">
         {/* Brand Header */}
@@ -104,15 +104,17 @@ export function Sidebar() {
               <Link
                 key={item.label}
                 href={item.href}
-                className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
+                className={`group flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-[#1d4ed8] text-white font-semibold shadow-lg shadow-blue-900/30'
-                    : 'text-zinc-400 hover:text-white hover:bg-slate-800/40'
+                    ? 'bg-sidebar-primary text-sidebar-primary-foreground font-semibold shadow-sm'
+                    : 'text-muted-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent'
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-white' : 'text-zinc-400 group-hover:text-white'
+                    isActive
+                      ? 'text-sidebar-primary-foreground'
+                      : 'text-muted-foreground group-hover:text-sidebar-accent-foreground'
                   }`}
                 />
                 <span className="truncate">{item.label}</span>
@@ -123,14 +125,14 @@ export function Sidebar() {
       </div>
 
       {/* Bottom: Logout Button */}
-      <div className="pt-4 border-t border-[#172242]">
+      <div className="pt-4 border-t border-sidebar-border">
         <button
           type="button"
           onClick={handleLogout}
           disabled={isPending}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-red-300 hover:bg-red-950/20 transition-colors cursor-pointer"
+          className="group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
         >
-          <LogOut className="w-4 h-4 text-zinc-400 group-hover:text-red-400" />
+          <LogOut className="w-4 h-4 text-muted-foreground group-hover:text-destructive" />
           <span>{isPending ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
         </button>
       </div>

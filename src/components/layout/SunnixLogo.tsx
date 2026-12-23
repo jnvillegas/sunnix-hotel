@@ -31,7 +31,7 @@ export function SunnixLogo({ className = '', size = 'md' }: SunnixLogoProps) {
           {/* Primer diamante inclinado */}
           <path
             d="M8 14L22 4L32 16L18 26L8 14Z"
-            stroke="#00f5d4"
+            className="stroke-teal-600 dark:stroke-[#00f5d4]"
             strokeWidth="3.5"
             strokeLinejoin="round"
           />
@@ -48,13 +48,13 @@ export function SunnixLogo({ className = '', size = 'md' }: SunnixLogoProps) {
       {/* Logotipo Tipográfico */}
       <div className="flex flex-col leading-none">
         <span
-          className={`font-black tracking-wider text-white font-sans ${textSizes[size]}`}
+          className={`font-black tracking-wider text-foreground font-sans ${textSizes[size]}`}
           style={{ letterSpacing: '0.08em' }}
         >
           SUNNIX
         </span>
         <span
-          className="text-[10px] font-bold text-[#00f5d4] uppercase tracking-[0.28em] mt-0.5"
+          className="text-[10px] font-bold text-teal-600 dark:text-[#00f5d4] uppercase tracking-[0.28em] mt-0.5"
         >
           HOTEL
         </span>

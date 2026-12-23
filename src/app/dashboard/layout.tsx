@@ -22,7 +22,7 @@ export default async function DashboardLayout({
     session.usuario.rol === 'ADMIN' ? 'Encargada' : 'Recepcionista';
 
   return (
-    <div className="min-h-screen bg-[#0a0f1d] text-[#f4f4f5] flex font-sans">
+    <div className="min-h-screen bg-background text-foreground flex font-sans transition-colors">
       {/* 1. Left Sidebar Oficial (9 Módulos + Logo Neon) */}
       <Sidebar />
 
