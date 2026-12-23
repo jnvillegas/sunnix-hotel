@@ -3,6 +3,8 @@
 import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, Scale, TrendingUp } from 'lucide-react';
 import type { IngresosEgresosKPIData } from '@/types';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 interface IngresosEgresosKPICardsProps {
   kpis: IngresosEgresosKPIData;
@@ -22,37 +24,49 @@ export function IngresosEgresosKPICards({ kpis }: IngresosEgresosKPICardsProps) 
       title: 'Total Ingresos',
       value: formatMonto(kpis.totalIngresos),
       badge: '+18.4% vs mes ant.',
-      badgeColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+      badgeColor:
+        'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25',
       icon: ArrowDownLeft,
-      cardBg: 'bg-[#0b221d] border-[#13493b]',
-      iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
+      cardBg:
+        'bg-emerald-500/[0.04] dark:bg-emerald-500/[0.08] border-emerald-500/25 dark:border-emerald-500/30',
+      iconBg:
+        'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
     },
     {
       title: 'Total Egresos',
       value: formatMonto(kpis.totalEgresos),
       badge: '-4.2% controlado',
-      badgeColor: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
+      badgeColor:
+        'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25',
       icon: ArrowUpRight,
-      cardBg: 'bg-[#291319] border-[#531f2d]',
-      iconBg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
+      cardBg:
+        'bg-rose-500/[0.04] dark:bg-rose-500/[0.08] border-rose-500/25 dark:border-rose-500/30',
+      iconBg:
+        'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-400',
     },
     {
       title: 'Balance Neto',
       value: formatMonto(kpis.balanceNeto),
       badge: 'Superávit operativo',
-      badgeColor: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+      badgeColor:
+        'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25',
       icon: Scale,
-      cardBg: 'bg-[#101c38] border-[#1d3161]',
-      iconBg: 'bg-blue-500/15 border-blue-500/30 text-blue-400',
+      cardBg:
+        'bg-blue-500/[0.04] dark:bg-blue-500/[0.08] border-blue-500/25 dark:border-blue-500/30',
+      iconBg:
+        'bg-blue-500/10 border-blue-500/25 text-blue-700 dark:text-blue-400',
     },
     {
       title: 'Margen Operativo',
       value: `${kpis.margenOperativo.toFixed(1)}%`,
       badge: 'Objetivo > 65%',
-      badgeColor: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
+      badgeColor:
+        'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/25',
       icon: TrendingUp,
-      cardBg: 'bg-[#1b1328] border-[#3b1d5c]',
-      iconBg: 'bg-purple-500/15 border-purple-500/30 text-purple-400',
+      cardBg:
+        'bg-violet-500/[0.04] dark:bg-violet-500/[0.08] border-violet-500/25 dark:border-violet-500/30',
+      iconBg:
+        'bg-violet-500/10 border-violet-500/25 text-violet-700 dark:text-violet-400',
     },
   ];
 
@@ -61,12 +75,12 @@ export function IngresosEgresosKPICards({ kpis }: IngresosEgresosKPICardsProps) 
       {cards.map((c, i) => {
         const Icon = c.icon;
         return (
-          <div
+          <Card
             key={i}
-            className={`p-4 rounded-2xl border ${c.cardBg} flex flex-col justify-between transition-all hover:scale-[1.01] shadow-lg`}
+            className={`p-4 rounded-2xl border ring-0 gap-0 justify-between transition-all hover:scale-[1.01] shadow-sm ${c.cardBg}`}
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold text-zinc-300">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {c.title}
               </span>
               <div
@@ -77,18 +91,19 @@ export function IngresosEgresosKPICards({ kpis }: IngresosEgresosKPICardsProps) 
             </div>
 
             <div className="mt-3">
-              <div className="text-2xl font-extrabold tracking-tight text-white font-mono">
+              <div className="text-2xl font-extrabold tracking-tight text-foreground font-mono">
                 {c.value}
               </div>
               <div className="mt-2 flex items-center">
-                <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${c.badgeColor}`}
+                <Badge
+                  variant="outline"
+                  className={`h-auto text-[10px] font-semibold px-2 py-0.5 ${c.badgeColor}`}
                 >
                   {c.badge}
-                </span>
+                </Badge>
               </div>
             </div>
-          </div>
+          </Card>
         );
       })}
     </div>

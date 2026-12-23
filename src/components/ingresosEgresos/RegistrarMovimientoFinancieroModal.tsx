@@ -1,9 +1,18 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
-import { X, ArrowDownLeft, ArrowUpRight, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { registrarMovimientoExtraordinarioAction } from '@/actions/ingresosEgresos';
 import type { MovimientoFinancieroItem } from '@/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface RegistrarMovimientoFinancieroModalProps {
   isOpen: boolean;
@@ -25,8 +34,6 @@ export function RegistrarMovimientoFinancieroModal({
   const [comprobanteNumero, setComprobanteNumero] = useState<string>('');
   const [habitacionNumero, setHabitacionNumero] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,191 +101,196 @@ export function RegistrarMovimientoFinancieroModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#0b1329] border border-[#1e293b] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !isPending) {
+          onClose();
+        }
+      }}
+    >
+      <DialogContent className="sm:max-w-lg p-0 gap-0 rounded-2xl border border-border bg-card text-card-foreground ring-0 shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1e293b] bg-[#080d1d]">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
+        <DialogHeader className="px-6 py-4 border-b border-border bg-muted/40">
+          <DialogTitle className="text-base font-bold text-foreground flex items-center gap-2">
             Registrar movimiento de tesorería
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+        <form onSubmit={handleSubmit}>
+          <div className="p-6 space-y-4">
+            {errorMsg && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-700 dark:text-rose-400 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
 
-          {/* Tipo Selector */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              Tipo de movimiento
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setTipo('INGRESO');
-                  setCategoria('ESTADIAS');
-                }}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
-                  tipo === 'INGRESO'
-                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 shadow-sm'
-                    : 'bg-[#080d1d] text-zinc-400 border-[#1e293b] hover:text-white'
-                }`}
-              >
-                <ArrowDownLeft className="w-4 h-4" />
-                <span>INGRESO (+)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setTipo('EGRESO');
-                  setCategoria('INSUMOS');
-                }}
-                className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
-                  tipo === 'EGRESO'
-                    ? 'bg-rose-500/20 text-rose-400 border-rose-500/40 shadow-sm'
-                    : 'bg-[#080d1d] text-zinc-400 border-[#1e293b] hover:text-white'
-                }`}
-              >
-                <ArrowUpRight className="w-4 h-4" />
-                <span>EGRESO (-)</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Categoría & Medio de Pago */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Tipo Selector */}
             <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                Categoría
+              <label className="block text-xs font-semibold text-foreground mb-1.5">
+                Tipo de movimiento
               </label>
-              <select
-                value={categoria}
-                onChange={(e) => setCategoria(e.target.value)}
-                className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
-              >
-                {tipo === 'INGRESO' ? (
-                  <>
-                    <option value="ESTADIAS">Estadías</option>
-                    <option value="BAR_ROOM_SERVICE">Bar & Room Service</option>
-                    <option value="OTROS">Otros Ingresos / Anticipos</option>
-                  </>
-                ) : (
-                  <>
-                    <option value="INSUMOS">Insumos & Limpieza</option>
-                    <option value="MANTENIMIENTO">Mantenimiento & Obras</option>
-                    <option value="SERVICIOS">Servicios Públicos / Impuestos</option>
-                    <option value="RETIRO_CAJA">Retiro de Tesorería</option>
-                    <option value="OTROS">Otros Egresos</option>
-                  </>
-                )}
-              </select>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTipo('INGRESO');
+                    setCategoria('ESTADIAS');
+                  }}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                    tipo === 'INGRESO'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/35 shadow-xs'
+                      : 'bg-muted/40 text-muted-foreground border-border hover:text-foreground hover:bg-muted'
+                  }`}
+                >
+                  <ArrowDownLeft className="w-4 h-4" />
+                  <span>INGRESO (+)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTipo('EGRESO');
+                    setCategoria('INSUMOS');
+                  }}
+                  className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                    tipo === 'EGRESO'
+                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/35 shadow-xs'
+                      : 'bg-muted/40 text-muted-foreground border-border hover:text-foreground hover:bg-muted'
+                  }`}
+                >
+                  <ArrowUpRight className="w-4 h-4" />
+                  <span>EGRESO (-)</span>
+                </button>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                Medio de pago
-              </label>
-              <select
-                value={medioPago}
-                onChange={(e) => setMedioPago(e.target.value as 'Efectivo' | 'Tarjeta')}
-                className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
-              >
-                <option value="Efectivo">Efectivo</option>
-                <option value="Tarjeta">Tarjeta</option>
-              </select>
-            </div>
-          </div>
+            {/* Categoría & Medio de Pago */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1.5">
+                  Categoría
+                </label>
+                <select
+                  value={categoria}
+                  onChange={(e) => setCategoria(e.target.value)}
+                  className="w-full h-9 bg-background border border-input rounded-xl px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring transition-colors"
+                >
+                  {tipo === 'INGRESO' ? (
+                    <>
+                      <option value="ESTADIAS">Estadías</option>
+                      <option value="BAR_ROOM_SERVICE">Bar & Room Service</option>
+                      <option value="OTROS">Otros Ingresos / Anticipos</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="INSUMOS">Insumos & Limpieza</option>
+                      <option value="MANTENIMIENTO">Mantenimiento & Obras</option>
+                      <option value="SERVICIOS">Servicios Públicos / Impuestos</option>
+                      <option value="RETIRO_CAJA">Retiro de Tesorería</option>
+                      <option value="OTROS">Otros Egresos</option>
+                    </>
+                  )}
+                </select>
+              </div>
 
-          {/* Concepto */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              Concepto / Detalle
-            </label>
-            <input
-              type="text"
-              value={concepto}
-              onChange={(e) => setConcepto(e.target.value)}
-              placeholder="Ej: Pago de reparaciones de plomería habitación 22"
-              className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
-            />
-          </div>
-
-          {/* Monto & Comprobante */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                Monto ($ ARS)
-              </label>
-              <input
-                type="number"
-                min="1"
-                step="any"
-                value={monto}
-                onChange={(e) => setMonto(e.target.value)}
-                placeholder="0"
-                className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white font-mono font-bold placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
-              />
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1.5">
+                  Medio de pago
+                </label>
+                <select
+                  value={medioPago}
+                  onChange={(e) => setMedioPago(e.target.value as 'Efectivo' | 'Tarjeta')}
+                  className="w-full h-9 bg-background border border-input rounded-xl px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring transition-colors"
+                >
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Tarjeta">Tarjeta</option>
+                </select>
+              </div>
             </div>
 
+            {/* Concepto */}
             <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                N° de Comprobante / Recibo <span className="text-zinc-500 font-normal">(opcional)</span>
+              <label className="block text-xs font-semibold text-foreground mb-1.5">
+                Concepto / Detalle
               </label>
-              <input
+              <Input
                 type="text"
-                value={comprobanteNumero}
-                onChange={(e) => setComprobanteNumero(e.target.value)}
-                placeholder="Ej: FACT-A-9921"
-                className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white font-mono placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+                value={concepto}
+                onChange={(e) => setConcepto(e.target.value)}
+                placeholder="Ej: Pago de reparaciones de plomería habitación 22"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs bg-background dark:bg-input/30"
               />
             </div>
-          </div>
 
-          {/* Habitación Vinculada */}
-          <div>
-            <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              Habitación / Suite vinculada <span className="text-zinc-500 font-normal">(opcional)</span>
-            </label>
-            <input
-              type="text"
-              value={habitacionNumero}
-              onChange={(e) => setHabitacionNumero(e.target.value)}
-              placeholder="Ej: 12, 22 o dejar vacío si es gasto general"
-              className="w-full bg-[#080d1d] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
-            />
+            {/* Monto & Comprobante */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1.5">
+                  Monto ($ ARS)
+                </label>
+                <Input
+                  type="number"
+                  min="1"
+                  step="any"
+                  value={monto}
+                  onChange={(e) => setMonto(e.target.value)}
+                  placeholder="0"
+                  className="h-9 rounded-xl px-3 text-xs md:text-xs font-mono font-bold bg-background dark:bg-input/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1.5">
+                  N° de Comprobante / Recibo{' '}
+                  <span className="text-muted-foreground font-normal">(opcional)</span>
+                </label>
+                <Input
+                  type="text"
+                  value={comprobanteNumero}
+                  onChange={(e) => setComprobanteNumero(e.target.value)}
+                  placeholder="Ej: FACT-A-9921"
+                  className="h-9 rounded-xl px-3 text-xs md:text-xs font-mono bg-background dark:bg-input/30"
+                />
+              </div>
+            </div>
+
+            {/* Habitación Vinculada */}
+            <div>
+              <label className="block text-xs font-semibold text-foreground mb-1.5">
+                Habitación / Suite vinculada{' '}
+                <span className="text-muted-foreground font-normal">(opcional)</span>
+              </label>
+              <Input
+                type="text"
+                value={habitacionNumero}
+                onChange={(e) => setHabitacionNumero(e.target.value)}
+                placeholder="Ej: 12, 22 o dejar vacío si es gasto general"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs bg-background dark:bg-input/30"
+              />
+            </div>
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#1e293b]">
-            <button
+          <DialogFooter className="mx-0 mb-0 px-6 py-4 border-t border-border bg-muted/40 rounded-b-2xl">
+            <Button
               type="button"
+              variant="ghost"
               onClick={onClose}
               disabled={isPending}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              className="rounded-xl text-xs font-semibold cursor-pointer"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={isPending}
-              className={`px-5 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-2 shadow-lg transition-all cursor-pointer ${
+              className={`rounded-xl px-5 text-xs font-bold text-white shadow-sm cursor-pointer ${
                 tipo === 'INGRESO'
-                  ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/30'
-                  : 'bg-rose-600 hover:bg-rose-500 shadow-rose-900/30'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500'
+                  : 'bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500'
               }`}
             >
               {isPending ? (
@@ -292,10 +304,10 @@ export function RegistrarMovimientoFinancieroModal({
                   <span>Confirmar {tipo.toLowerCase()}</span>
                 </>
               )}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

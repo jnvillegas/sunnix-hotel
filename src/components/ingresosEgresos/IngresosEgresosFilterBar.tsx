@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Search, Filter } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface IngresosEgresosFilterBarProps {
   filtroTipo: string;
@@ -39,23 +41,27 @@ export function IngresosEgresosFilterBar({
       {/* Upper row: Date switcher, quick pills & payment method */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Date Switcher */}
-        <div className="flex items-center gap-1 bg-[#0c142b] border border-[#1e293b] p-1 rounded-xl">
-          <button
+        <div className="flex items-center gap-1 bg-card border border-border p-1 rounded-xl shadow-xs">
+          <Button
             type="button"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white transition-colors"
+            variant="ghost"
+            size="icon-xs"
+            className="rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-          <div className="flex items-center gap-2 px-2 text-xs font-mono font-semibold text-white">
-            <Calendar className="w-3.5 h-3.5 text-blue-400" />
+          </Button>
+          <div className="flex items-center gap-2 px-2 text-xs font-mono font-semibold text-foreground">
+            <Calendar className="w-3.5 h-3.5 text-primary" />
             <span>Octubre 2026</span>
           </div>
-          <button
+          <Button
             type="button"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white transition-colors"
+            variant="ghost"
+            size="icon-xs"
+            className="rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
 
         {/* Filter Pills */}
@@ -66,21 +72,23 @@ export function IngresosEgresosFilterBar({
               (p.type === filtroTipo && p.cat === filtroCategoria);
 
             return (
-              <button
+              <Button
                 key={p.id}
                 type="button"
+                size="sm"
+                variant={isActive ? 'default' : 'outline'}
                 onClick={() => {
                   onFiltroTipoChange(p.type);
                   onFiltroCategoriaChange(p.cat);
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer ${
+                className={`h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'bg-[#2563eb] text-white border-blue-500 shadow-sm'
-                    : 'bg-[#0c142b] text-zinc-400 border-[#1e293b] hover:text-white hover:bg-slate-800'
+                    ? 'shadow-xs'
+                    : 'bg-card text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {p.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -91,26 +99,26 @@ export function IngresosEgresosFilterBar({
             <select
               value={filtroMedioPago}
               onChange={(e) => onFiltroMedioPagoChange(e.target.value)}
-              className="bg-[#0c142b] border border-[#1e293b] rounded-xl px-3 py-1.5 text-xs text-zinc-300 font-medium focus:outline-none focus:border-blue-500 transition-colors cursor-pointer appearance-none pr-8"
+              className="h-8 bg-card border border-input rounded-xl px-3 py-1 text-xs text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring transition-colors cursor-pointer appearance-none pr-8"
             >
               <option value="ALL">Todos los medios</option>
               <option value="Efectivo">Efectivo</option>
               <option value="Tarjeta">Tarjeta</option>
             </select>
-            <Filter className="w-3 h-3 text-zinc-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Filter className="w-3 h-3 text-muted-foreground absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       </div>
 
       {/* Search Bar */}
       <div className="relative w-full">
-        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-        <input
+        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <Input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Buscar por concepto, comprobante, suite vinculada o responsable..."
-          className="w-full bg-[#0c142b] border border-[#1e293b] rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+          className="h-9 w-full bg-card border-input rounded-xl pl-9 pr-3 text-xs md:text-xs"
         />
       </div>
     </div>
