@@ -6,13 +6,22 @@ import {
   Clock,
   Car,
   Phone,
-  CheckCircle2,
   Play,
   Moon,
-  Sparkles,
 } from 'lucide-react';
 import type { ReservaTurnoItem } from '@/types';
 import Link from 'next/link';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface TurnosReservasTableProps {
   reservas: ReservaTurnoItem[];
@@ -26,162 +35,208 @@ export function TurnosReservasTable({
   onSelectReserva,
 }: TurnosReservasTableProps) {
   return (
-    <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] overflow-hidden shadow-xl">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-zinc-300">
-          <thead className="bg-[#111a38] text-zinc-400 font-semibold uppercase text-[10px] tracking-wider border-b border-[#1e293b]">
-            <tr>
-              <th className="py-3.5 px-4">Suite</th>
-              <th className="py-3.5 px-4">Huésped & Contacto</th>
-              <th className="py-3.5 px-4">Tipo de Turno</th>
-              <th className="py-3.5 px-4">Horario</th>
-              <th className="py-3.5 px-4">Vehículo</th>
-              <th className="py-3.5 px-4 text-right">Tarifa / Seña</th>
-              <th className="py-3.5 px-4">Estado</th>
-              <th className="py-3.5 px-4 text-center">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#1e293b]">
-            {reservas.map((res) => {
-              const isSelected = selectedReservaId === res.id;
-              const isPernocte = res.tipoTurno === 'PERNOCTE';
-              const isConfirmada = res.estado === 'CONFIRMADA';
-              const isEnCurso = res.estado === 'EN_CURSO';
+    <Card className="rounded-2xl border border-border bg-card ring-0 py-0 overflow-hidden shadow-sm">
+      <Table className="text-left text-xs text-card-foreground">
+        <TableHeader className="bg-muted/50 border-b border-border">
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead className="py-3.5 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Suite
+            </TableHead>
+            <TableHead className="py-3.5 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Huésped & Contacto
+            </TableHead>
+            <TableHead className="py-3.5 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Tipo de Turno
+            </TableHead>
+            <TableHead className="py-3.5 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Horario
+            </TableHead>
+            <TableHead className="py-3.5 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Vehículo
+            </TableHead>
+            <TableHead className="py-3.5 px-4 h-auto text-right text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Tarifa / Seña
+            </TableHead>
+            <TableHead className="py-3.5 px-4 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Estado
+            </TableHead>
+            <TableHead className="py-3.5 px-4 h-auto text-center text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Acciones
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-border">
+          {reservas.map((res) => {
+            const isSelected = selectedReservaId === res.id;
+            const isPernocte = res.tipoTurno === 'PERNOCTE';
+            const isConfirmada = res.estado === 'CONFIRMADA';
+            const isEnCurso = res.estado === 'EN_CURSO';
 
-              return (
-                <tr
-                  key={res.id}
-                  onClick={() => onSelectReserva(res)}
-                  className={`cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'bg-blue-950/40 border-l-2 border-l-blue-500'
-                      : 'hover:bg-slate-800/40'
-                  }`}
-                >
-                  {/* Suite */}
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-800 shrink-0 border border-slate-700">
-                        <img
-                          src={res.fotoUrl.replace(/([?&])w=\d+/, '$1w=120')}
-                          alt={res.habitacionNumero}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-cover"
-                        />
+            return (
+              <TableRow
+                key={res.id}
+                onClick={() => onSelectReserva(res)}
+                data-state={isSelected ? 'selected' : undefined}
+                className={`cursor-pointer border-border transition-colors ${
+                  isSelected
+                    ? 'bg-primary/10 border-l-2 border-l-primary hover:bg-primary/15'
+                    : 'hover:bg-muted/50'
+                }`}
+              >
+                {/* Suite */}
+                <TableCell className="py-3 px-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl overflow-hidden bg-muted shrink-0 border border-border">
+                      <img
+                        src={res.fotoUrl.replace(/([?&])w=\d+/, '$1w=120')}
+                        alt={res.habitacionNumero}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div>
+                      <div className="font-extrabold text-foreground text-sm">
+                        {res.habitacionNumero}
                       </div>
-                      <div>
-                        <div className="font-extrabold text-white text-sm">
-                          {res.habitacionNumero}
-                        </div>
-                        <div className="text-[11px] text-zinc-400">
-                          {res.categoria}
-                        </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {res.categoria}
                       </div>
                     </div>
-                  </td>
+                  </div>
+                </TableCell>
 
-                  {/* Huésped */}
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-white">
-                      {res.huespedNombre}
-                    </div>
-                    <div className="flex items-center gap-1 text-[11px] text-zinc-400 mt-0.5">
-                      <Phone className="w-3 h-3 text-zinc-500" />
-                      <span>{res.telefono}</span>
-                    </div>
-                  </td>
+                {/* Huésped */}
+                <TableCell className="py-3 px-4">
+                  <div className="font-semibold text-foreground">
+                    {res.huespedNombre}
+                  </div>
+                  <div className="flex items-center gap-1 text-[11px] text-muted-foreground mt-0.5">
+                    <Phone className="w-3 h-3 text-muted-foreground" />
+                    <span>{res.telefono}</span>
+                  </div>
+                </TableCell>
 
-                  {/* Tipo de Turno */}
-                  <td className="py-3 px-4">
-                    {isPernocte ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30">
-                        <Moon className="w-3 h-3 text-purple-400" />
-                        <span>Pernocte</span>
+                {/* Tipo de Turno */}
+                <TableCell className="py-3 px-4">
+                  {isPernocte ? (
+                    <Badge
+                      variant="outline"
+                      className="h-auto px-2.5 py-1 text-[11px] font-semibold bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/25"
+                    >
+                      <Moon className="w-3 h-3" />
+                      <span>Pernocte</span>
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="h-auto px-2.5 py-1 text-[11px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25"
+                    >
+                      <Clock className="w-3 h-3" />
+                      <span>
+                        {res.tipoTurno === 'TURNO_3H' ? 'Turno 3 hs' : 'Turno 2 hs'}
                       </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
-                        <Clock className="w-3 h-3 text-blue-400" />
-                        <span>
-                          {res.tipoTurno === 'TURNO_3H' ? 'Turno 3 hs' : 'Turno 2 hs'}
-                        </span>
-                      </span>
-                    )}
-                  </td>
+                    </Badge>
+                  )}
+                </TableCell>
 
-                  {/* Horario */}
-                  <td className="py-3 px-4 font-mono font-medium text-white">
-                    {res.horarioInicio} - {res.horarioFin}
-                  </td>
+                {/* Horario */}
+                <TableCell className="py-3 px-4 font-mono font-medium text-foreground">
+                  {res.horarioInicio} - {res.horarioFin}
+                </TableCell>
 
-                  {/* Vehículo */}
-                  <td className="py-3 px-4">
-                    {res.patenteVehiculo ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-slate-800 text-zinc-300 border border-slate-700">
-                        <Car className="w-3 h-3 text-zinc-400" />
-                        <span>{res.patenteVehiculo}</span>
-                      </span>
-                    ) : (
-                      <span className="text-zinc-500 font-mono">—</span>
-                    )}
-                  </td>
+                {/* Vehículo */}
+                <TableCell className="py-3 px-4">
+                  {res.patenteVehiculo ? (
+                    <Badge
+                      variant="secondary"
+                      className="h-auto rounded px-2 py-0.5 font-mono text-[11px] font-bold bg-secondary text-secondary-foreground border border-border"
+                    >
+                      <Car className="w-3 h-3 text-muted-foreground" />
+                      <span>{res.patenteVehiculo}</span>
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground font-mono">—</span>
+                  )}
+                </TableCell>
 
-                  {/* Tarifa / Seña */}
-                  <td className="py-3 px-4 text-right">
-                    <div className="font-mono font-bold text-white">
-                      $ {res.montoTotal.toLocaleString('es-AR')}
-                    </div>
-                    <div className="text-[11px] font-mono text-emerald-400">
-                      Seña: $ {res.montoSena.toLocaleString('es-AR')}
-                    </div>
-                  </td>
+                {/* Tarifa / Seña */}
+                <TableCell className="py-3 px-4 text-right">
+                  <div className="font-mono font-bold text-foreground">
+                    $ {res.montoTotal.toLocaleString('es-AR')}
+                  </div>
+                  <div className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+                    Seña: $ {res.montoSena.toLocaleString('es-AR')}
+                  </div>
+                </TableCell>
 
-                  {/* Estado */}
-                  <td className="py-3 px-4">
+                {/* Estado */}
+                <TableCell className="py-3 px-4">
+                  {isConfirmada && (
+                    <Badge
+                      variant="outline"
+                      className="h-auto px-2.5 py-1 text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                    >
+                      Confirmada
+                    </Badge>
+                  )}
+                  {isEnCurso && (
+                    <Badge
+                      variant="outline"
+                      className="h-auto px-2.5 py-1 text-[11px] font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25"
+                    >
+                      En curso
+                    </Badge>
+                  )}
+                  {res.estado === 'COMPLETADA' && (
+                    <Badge
+                      variant="outline"
+                      className="h-auto px-2.5 py-1 text-[11px] font-semibold bg-muted text-muted-foreground border-border"
+                    >
+                      Completada
+                    </Badge>
+                  )}
+                  {res.estado === 'CANCELADA' && (
+                    <Badge
+                      variant="outline"
+                      className="h-auto px-2.5 py-1 text-[11px] font-semibold bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/25"
+                    >
+                      Cancelada
+                    </Badge>
+                  )}
+                </TableCell>
+
+                {/* Acciones */}
+                <TableCell className="py-3 px-4 text-center">
+                  <div
+                    className="flex items-center justify-center gap-1.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {isConfirmada && (
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                        Confirmada
-                      </span>
-                    )}
-                    {isEnCurso && (
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
-                        En curso
-                      </span>
-                    )}
-                    {res.estado === 'COMPLETADA' && (
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-zinc-400 border border-slate-700">
-                        Completada
-                      </span>
-                    )}
-                  </td>
-
-                  {/* Acciones */}
-                  <td className="py-3 px-4 text-center">
-                    <div className="flex items-center justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      {isConfirmada && (
-                        <Link
-                          href="/dashboard"
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] transition-colors flex items-center gap-1 shadow-sm"
-                        >
-                          <Play className="w-3 h-3" />
-                          <span>Check-in</span>
-                        </Link>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onSelectReserva(res)}
-                        className="p-1 rounded-lg text-zinc-500 hover:text-white hover:bg-slate-800 transition-colors"
+                      <Link
+                        href="/dashboard"
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] transition-colors flex items-center gap-1 shadow-sm"
                       >
-                        <MoreHorizontal className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                        <Play className="w-3 h-3" />
+                        <span>Check-in</span>
+                      </Link>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => onSelectReserva(res)}
+                      className="text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </Card>
   );
 }

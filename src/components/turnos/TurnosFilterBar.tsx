@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface TurnosFilterBarProps {
   filtroTipo: string;
@@ -33,23 +35,27 @@ export function TurnosFilterBar({
       {/* Date Switcher + Filter Pills */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Date Switcher */}
-        <div className="flex items-center gap-1 bg-[#0c142b] border border-[#1e293b] p-1 rounded-xl">
-          <button
+        <div className="flex items-center gap-1 bg-card border border-border p-1 rounded-xl shadow-xs">
+          <Button
             type="button"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white transition-colors"
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-          <div className="flex items-center gap-2 px-2 text-xs font-mono font-semibold text-white">
-            <Calendar className="w-3.5 h-3.5 text-blue-400" />
+          </Button>
+          <div className="flex items-center gap-2 px-2 text-xs font-mono font-semibold text-foreground">
+            <Calendar className="w-3.5 h-3.5 text-primary" />
             <span>Hoy, 22 de Octubre</span>
           </div>
-          <button
+          <Button
             type="button"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white transition-colors"
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
 
         {/* Filter Pills */}
@@ -61,9 +67,11 @@ export function TurnosFilterBar({
               p.id === filtroEstado;
 
             return (
-              <button
+              <Button
                 key={p.id}
                 type="button"
+                size="sm"
+                variant={isActive ? 'default' : 'outline'}
                 onClick={() => {
                   if (p.id === 'TODAS') {
                     onFiltroTipoChange('TODAS');
@@ -74,14 +82,14 @@ export function TurnosFilterBar({
                     onFiltroEstadoChange(p.id);
                   }
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer ${
+                className={`h-8 px-3 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? 'bg-[#2563eb] text-white border-blue-500 shadow-sm'
-                    : 'bg-[#0c142b] text-zinc-400 border-[#1e293b] hover:text-white hover:bg-slate-800'
+                    ? 'shadow-sm'
+                    : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-muted'
                 }`}
               >
                 {p.label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -89,13 +97,13 @@ export function TurnosFilterBar({
 
       {/* Search Input */}
       <div className="relative w-full sm:w-64">
-        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-        <input
+        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <Input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Buscar por huésped, suite o patente..."
-          className="w-full bg-[#0c142b] border border-[#1e293b] rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+          className="h-9 bg-card border-border rounded-xl pl-9 pr-3 text-xs md:text-xs text-foreground placeholder:text-muted-foreground"
         />
       </div>
     </div>

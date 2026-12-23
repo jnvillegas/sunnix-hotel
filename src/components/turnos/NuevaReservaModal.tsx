@@ -1,14 +1,26 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Calendar, Plus, Check } from 'lucide-react';
+import { X, Calendar, Check } from 'lucide-react';
 import type { NuevaReservaInput } from '@/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface NuevaReservaModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: (input: NuevaReservaInput) => Promise<void>;
 }
+
+const selectClasses =
+  'w-full h-9 bg-background dark:bg-card border border-input rounded-xl px-3 py-1.5 text-xs text-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 cursor-pointer transition-colors';
 
 export function NuevaReservaModal({
   isOpen,
@@ -27,8 +39,6 @@ export function NuevaReservaModal({
   const [montoSena, setMontoSena] = useState(9000);
   const [observaciones, setObservaciones] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,45 +66,55 @@ export function NuevaReservaModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-lg bg-[#0c142b] border border-[#1e293b] rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent
+        showCloseButton={false}
+        className="sm:max-w-lg p-0 gap-0 bg-card text-card-foreground border border-border ring-0 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto"
+      >
         {/* Header */}
-        <div className="p-5 border-b border-[#1e293b] flex items-center justify-between sticky top-0 bg-[#0c142b] z-10">
+        <DialogHeader className="p-5 border-b border-border flex-row items-center justify-between space-y-0 sticky top-0 bg-card z-10">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/25 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0">
               <Calendar className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white tracking-tight">
+              <DialogTitle className="text-base font-bold text-foreground tracking-tight">
                 Nueva reserva anticipada
-              </h3>
-              <p className="text-xs text-zinc-400">
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                 Registrá una reserva de turno express o pernocte.
-              </p>
+              </DialogDescription>
             </div>
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <X className="w-4 h-4" />
-          </button>
-        </div>
+          </Button>
+        </DialogHeader>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             {/* Habitación */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Suite / Habitación
               </label>
               <select
                 value={habitacionId}
                 onChange={(e) => setHabitacionId(e.target.value)}
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+                className={selectClasses}
               >
                 <option value="hab-1">1 - Superior</option>
                 <option value="hab-2">2 - Superior</option>
@@ -127,7 +147,7 @@ export function NuevaReservaModal({
 
             {/* Tipo de Turno */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Modalidad de Turno
               </label>
               <select
@@ -137,7 +157,7 @@ export function NuevaReservaModal({
                     e.target.value as NuevaReservaInput['tipoTurno']
                   )
                 }
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+                className={selectClasses}
               >
                 <option value="TURNO_2H">Turno Express (2 hs)</option>
                 <option value="TURNO_3H">Turno Estándar (3 hs)</option>
@@ -149,31 +169,31 @@ export function NuevaReservaModal({
           <div className="grid grid-cols-2 gap-3">
             {/* Huésped */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Nombre del huésped
               </label>
-              <input
+              <Input
                 type="text"
                 required
                 value={huespedNombre}
                 onChange={(e) => setHuespedNombre(e.target.value)}
                 placeholder="Ej: Sofía Martínez"
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs"
               />
             </div>
 
             {/* Teléfono */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Teléfono de contacto
               </label>
-              <input
+              <Input
                 type="tel"
                 required
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
                 placeholder="+54 9 11 ..."
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs"
               />
             </div>
           </div>
@@ -181,41 +201,41 @@ export function NuevaReservaModal({
           <div className="grid grid-cols-3 gap-3">
             {/* Horario Inicio */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Horario inicio
               </label>
-              <input
+              <Input
                 type="time"
                 value={horarioInicio}
                 onChange={(e) => setHorarioInicio(e.target.value)}
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs"
               />
             </div>
 
             {/* Horario Fin */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Horario fin
               </label>
-              <input
+              <Input
                 type="time"
                 value={horarioFin}
                 onChange={(e) => setHorarioFin(e.target.value)}
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs"
               />
             </div>
 
             {/* Patente */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Patente vehículo
               </label>
-              <input
+              <Input
                 type="text"
                 value={patenteVehiculo}
                 onChange={(e) => setPatenteVehiculo(e.target.value.toUpperCase())}
                 placeholder="AA-123-BB"
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs font-mono font-bold text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 uppercase"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs font-mono font-bold uppercase"
               />
             </div>
           </div>
@@ -223,38 +243,38 @@ export function NuevaReservaModal({
           <div className="grid grid-cols-2 gap-3">
             {/* Tarifa total */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Tarifa total ($ ARS)
               </label>
-              <input
+              <Input
                 type="number"
                 min={1000}
                 step={500}
                 value={montoTotal}
                 onChange={(e) => setMontoTotal(Number(e.target.value))}
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs font-mono font-bold text-white focus:outline-none focus:border-blue-500"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs font-mono font-bold"
               />
             </div>
 
             {/* Seña pagada */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground">
                 Seña anticipada ($ ARS)
               </label>
-              <input
+              <Input
                 type="number"
                 min={0}
                 step={500}
                 value={montoSena}
                 onChange={(e) => setMontoSena(Number(e.target.value))}
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs font-mono font-bold text-emerald-400 focus:outline-none focus:border-blue-500"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400"
               />
             </div>
           </div>
 
           {/* Observaciones */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-foreground">
               Peticiones especiales o notas
             </label>
             <textarea
@@ -262,30 +282,31 @@ export function NuevaReservaModal({
               onChange={(e) => setObservaciones(e.target.value)}
               rows={2}
               placeholder="Ej: Bebida fría en cubitera, ingreso discreto..."
-              className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl p-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 resize-none transition-colors"
+              className="w-full bg-background dark:bg-input/30 border border-input rounded-xl p-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 resize-none transition-colors"
             />
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1e293b]">
-            <button
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+            <Button
               type="button"
+              variant="ghost"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              className="rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={isSubmitting || !huespedNombre.trim()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-all shadow-md shadow-blue-900/30 cursor-pointer disabled:opacity-50"
+              className="h-9 px-5 rounded-xl font-semibold text-xs shadow-sm cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{isSubmitting ? 'Guardando...' : 'Confirmar reserva'}</span>
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
