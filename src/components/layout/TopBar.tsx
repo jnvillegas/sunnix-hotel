@@ -7,7 +7,6 @@ import {
   Search,
   Calendar,
   Clock,
-  Bell,
   ChevronDown,
   Wallet,
   Users,
@@ -15,9 +14,10 @@ import {
   LogOut,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
-import { Button } from '@/components/ui/button';
+import { NotificationsPopover } from '@/components/layout/NotificationsPopover';
 import { Input } from '@/components/ui/input';
 import { logoutAction } from '@/actions/auth';
+import type { NotificacionOperativa } from '@/actions/notificaciones';
 import type { TurnoCaja } from '@/types';
 
 interface TopBarProps {
@@ -27,6 +27,7 @@ interface TopBarProps {
   cajaAbierta?: boolean;
   cajaTurno?: TurnoCaja | null;
   cajaApertura?: string | null;
+  notificaciones?: NotificacionOperativa[];
 }
 
 const TURNO_LABEL: Record<TurnoCaja, string> = {
@@ -42,6 +43,7 @@ export function TopBar({
   cajaAbierta = false,
   cajaTurno = null,
   cajaApertura = null,
+  notificaciones = [],
 }: TopBarProps) {
   const router = useRouter();
   const [isLoggingOut, startLogoutTransition] = useTransition();
@@ -125,18 +127,8 @@ export function TopBar({
         {/* Theme Toggle */}
         <ThemeToggle />
 
-        {/* Notifications Bell */}
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="relative rounded-xl cursor-pointer"
-          title="Notificaciones del hotel"
-          aria-label="Notificaciones del hotel"
-        >
-          <Bell className="size-4" />
-          <span className="w-2 h-2 rounded-full bg-destructive absolute top-1.5 right-1.5 ring-2 ring-sidebar" />
-        </Button>
+        {/* Notifications Popover */}
+        <NotificationsPopover initialNotifications={notificaciones} />
 
         {/* User Capsule Dropdown */}
         <Menu.Root>

@@ -1,4 +1,5 @@
 import { getEstadoSesionOperativa } from '@/actions/caja';
+import { getNotificacionesOperativasAction } from '@/actions/notificaciones';
 import { redirect } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
@@ -18,6 +19,8 @@ export default async function DashboardLayout({
     redirect('/caja/apertura');
   }
 
+  const notificaciones = await getNotificacionesOperativasAction();
+
   const rolLabel =
     session.usuario.rol === 'ADMIN' ? 'Encargada' : 'Recepcionista';
 
@@ -35,6 +38,7 @@ export default async function DashboardLayout({
           cajaAbierta={session.caja_activa?.estado === 'ABIERTA'}
           cajaTurno={session.caja_activa?.turno ?? null}
           cajaApertura={session.caja_activa?.fecha_apertura ?? null}
+          notificaciones={notificaciones}
         />
 
         {/* Workspace Content */}
