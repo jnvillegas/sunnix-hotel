@@ -6,6 +6,7 @@ import { toUuidOrNull } from '@/lib/utils/uuid';
 import { getEstadoSesionOperativa } from './caja';
 import type {
   Producto,
+  ProductoKioskoResumen,
   CategoriaProducto,
   ConsumoDetallado,
   CargarComandaInput,
@@ -25,6 +26,7 @@ export interface UpsertProductoInput {
   nombre: string;
   categoria: CategoriaProducto;
   precio: number;
+  precio_costo?: number;
   stock: number;
   activo?: boolean;
 }
@@ -39,20 +41,20 @@ const nowIso = () => new Date().toISOString();
 
 // Catálogo real oficial del Kiosco del hotel (14 productos)
 const demoCatalog: Producto[] = [
-  { id: 'kio-1', nombre: 'Gaseosa Lata', categoria: 'BEBIDA', precio: 2000, stock: 40, activo: true, created_at: nowIso() },
-  { id: 'kio-2', nombre: 'Gaseosa Botella', categoria: 'BEBIDA', precio: 3000, stock: 30, activo: true, created_at: nowIso() },
-  { id: 'kio-3', nombre: 'Agua Mineral', categoria: 'BEBIDA', precio: 1000, stock: 50, activo: true, created_at: nowIso() },
-  { id: 'kio-4', nombre: 'Agua Saborizada', categoria: 'BEBIDA', precio: 1500, stock: 36, activo: true, created_at: nowIso() },
-  { id: 'kio-5', nombre: 'Rockstar', categoria: 'BEBIDA', precio: 2000, stock: 24, activo: true, created_at: nowIso() },
-  { id: 'kio-6', nombre: 'Monster', categoria: 'BEBIDA', precio: 3500, stock: 24, activo: true, created_at: nowIso() },
-  { id: 'kio-7', nombre: 'Soda', categoria: 'BEBIDA', precio: 1000, stock: 30, activo: true, created_at: nowIso() },
-  { id: 'kio-8', nombre: 'Speed', categoria: 'BEBIDA', precio: 3500, stock: 24, activo: true, created_at: nowIso() },
-  { id: 'kio-9', nombre: 'Mentoplus', categoria: 'KIOSCO', precio: 1500, stock: 40, activo: true, created_at: nowIso() },
-  { id: 'kio-10', nombre: 'Beldent', categoria: 'KIOSCO', precio: 1500, stock: 40, activo: true, created_at: nowIso() },
-  { id: 'kio-11', nombre: 'Encendedor', categoria: 'KIOSCO', precio: 1000, stock: 25, activo: true, created_at: nowIso() },
-  { id: 'kio-12', nombre: 'Sándwich', categoria: 'COCINA', precio: 3500, stock: 20, activo: true, created_at: nowIso() },
-  { id: 'kio-13', nombre: 'Promo Sándwich + Gaseosa', categoria: 'COCINA', precio: 5000, stock: 20, activo: true, created_at: nowIso() },
-  { id: 'kio-14', nombre: 'Preservativos', categoria: 'SEX_SHOP', precio: 3000, stock: 35, activo: true, created_at: nowIso() },
+  { id: 'kio-1', nombre: 'Gaseosa Lata', categoria: 'BEBIDA', precio: 2000, precio_costo: 0, stock: 40, activo: true, created_at: nowIso() },
+  { id: 'kio-2', nombre: 'Gaseosa Botella', categoria: 'BEBIDA', precio: 3000, precio_costo: 0, stock: 30, activo: true, created_at: nowIso() },
+  { id: 'kio-3', nombre: 'Agua Mineral', categoria: 'BEBIDA', precio: 1000, precio_costo: 0, stock: 50, activo: true, created_at: nowIso() },
+  { id: 'kio-4', nombre: 'Agua Saborizada', categoria: 'BEBIDA', precio: 1500, precio_costo: 0, stock: 36, activo: true, created_at: nowIso() },
+  { id: 'kio-5', nombre: 'Rockstar', categoria: 'BEBIDA', precio: 2000, precio_costo: 0, stock: 24, activo: true, created_at: nowIso() },
+  { id: 'kio-6', nombre: 'Monster', categoria: 'BEBIDA', precio: 3500, precio_costo: 0, stock: 24, activo: true, created_at: nowIso() },
+  { id: 'kio-7', nombre: 'Soda', categoria: 'BEBIDA', precio: 1000, precio_costo: 0, stock: 30, activo: true, created_at: nowIso() },
+  { id: 'kio-8', nombre: 'Speed', categoria: 'BEBIDA', precio: 3500, precio_costo: 0, stock: 24, activo: true, created_at: nowIso() },
+  { id: 'kio-9', nombre: 'Mentoplus', categoria: 'KIOSCO', precio: 1500, precio_costo: 0, stock: 40, activo: true, created_at: nowIso() },
+  { id: 'kio-10', nombre: 'Beldent', categoria: 'KIOSCO', precio: 1500, precio_costo: 0, stock: 40, activo: true, created_at: nowIso() },
+  { id: 'kio-11', nombre: 'Encendedor', categoria: 'KIOSCO', precio: 1000, precio_costo: 0, stock: 25, activo: true, created_at: nowIso() },
+  { id: 'kio-12', nombre: 'Sándwich', categoria: 'COCINA', precio: 3500, precio_costo: 0, stock: 20, activo: true, created_at: nowIso() },
+  { id: 'kio-13', nombre: 'Promo Sándwich + Gaseosa', categoria: 'COCINA', precio: 5000, precio_costo: 0, stock: 20, activo: true, created_at: nowIso() },
+  { id: 'kio-14', nombre: 'Preservativos', categoria: 'SEX_SHOP', precio: 3000, precio_costo: 0, stock: 35, activo: true, created_at: nowIso() },
 ];
 
 // Almacén en memoria para contingencia / entorno local
@@ -65,6 +67,7 @@ function normalizeProductoRow(row: Record<string, unknown>): Producto {
     nombre: String(row.nombre || 'Producto'),
     categoria: (row.categoria as CategoriaProducto) || 'KIOSCO',
     precio: Number(row.precio) || 0,
+    precio_costo: Number(row.precio_costo ?? 0),
     stock: Number(row.stock ?? 0),
     activo: row.activo !== false,
     created_at: String(row.created_at || nowIso()),
@@ -104,6 +107,125 @@ export async function getProductosAction(includeInactive = false): Promise<Produ
 }
 
 /**
+ * Obtiene el catálogo de productos del kiosco junto con métricas agregadas
+ * de unidades vendidas y ganancia acumulada a partir de consumos_estadia.
+ */
+export async function getProductosKioskoResumenAction(
+  includeInactive = true
+): Promise<ProductoKioskoResumen[]> {
+  const productos = await getProductosAction(includeInactive);
+  const ventasPorProducto = new Map<string, { cantidad: number; ganancia: number }>();
+
+  const acumular = (
+    productoId: string,
+    cantidad: number,
+    precioUnitario: number,
+    precioCostoUnitario: number
+  ) => {
+    const qty = Number(cantidad) || 0;
+    const profit = (Number(precioUnitario) - Number(precioCostoUnitario)) * qty;
+    const prev = ventasPorProducto.get(productoId) || { cantidad: 0, ganancia: 0 };
+    ventasPorProducto.set(productoId, {
+      cantidad: prev.cantidad + qty,
+      ganancia: prev.ganancia + profit,
+    });
+  };
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const PAGE_SIZE = 1000;
+      let includeCostColumn = true;
+      let from = 0;
+
+      while (true) {
+        if (includeCostColumn) {
+          const { data, error } = await supabase
+            .from('consumos_estadia')
+            .select('producto_id, cantidad, precio_unitario, precio_costo_unitario')
+            .order('id', { ascending: true })
+            .range(from, from + PAGE_SIZE - 1);
+
+          if (!error && data) {
+            for (const row of data) {
+              acumular(
+                String(row.producto_id),
+                Number(row.cantidad) || 0,
+                Number(row.precio_unitario) || 0,
+                Number(row.precio_costo_unitario ?? 0)
+              );
+            }
+            if (data.length < PAGE_SIZE) break;
+            from += PAGE_SIZE;
+            continue;
+          }
+
+          // Fallback seguro si la columna precio_costo_unitario aún no fue migrada en la DB remota
+          if (from === 0 && error) {
+            includeCostColumn = false;
+            continue;
+          }
+          break;
+        } else {
+          const { data: fallbackData, error: fallbackError } = await supabase
+            .from('consumos_estadia')
+            .select('producto_id, cantidad, precio_unitario')
+            .order('id', { ascending: true })
+            .range(from, from + PAGE_SIZE - 1);
+
+          if (fallbackError || !fallbackData) break;
+
+          for (const row of fallbackData) {
+            acumular(
+              String(row.producto_id),
+              Number(row.cantidad) || 0,
+              Number(row.precio_unitario) || 0,
+              0
+            );
+          }
+          if (fallbackData.length < PAGE_SIZE) break;
+          from += PAGE_SIZE;
+        }
+      }
+    } catch {
+      for (const consumos of memoryConsumos.values()) {
+        for (const item of consumos) {
+          acumular(
+            item.producto_id,
+            item.cantidad,
+            item.precio_unitario,
+            Number(item.precio_costo_unitario ?? 0)
+          );
+        }
+      }
+    }
+  } else {
+    for (const consumos of memoryConsumos.values()) {
+      for (const item of consumos) {
+        acumular(
+          item.producto_id,
+          item.cantidad,
+          item.precio_unitario,
+          Number(item.precio_costo_unitario ?? 0)
+        );
+      }
+    }
+  }
+
+  return productos.map((prod) => {
+    const stats = ventasPorProducto.get(prod.id) || { cantidad: 0, ganancia: 0 };
+    const precioVenta = Number(prod.precio) || 0;
+    const precioCosto = Number(prod.precio_costo ?? 0);
+    return {
+      ...prod,
+      cantidad_vendida: stats.cantidad,
+      ganancia_acumulada: stats.ganancia,
+      ganancia_unitaria: precioVenta - precioCosto,
+    };
+  });
+}
+
+/**
  * [ADMIN] Crea o actualiza un producto del catálogo de Kiosco.
  */
 export async function upsertProductoAction(
@@ -121,8 +243,24 @@ export async function upsertProductoAction(
     return { error: 'El nombre del producto es obligatorio.' };
   }
 
-  const precio = Math.max(0, Number(input.precio) || 0);
-  const stock = Math.max(0, Math.floor(Number(input.stock) || 0));
+  const rawPrecio = Number(input.precio);
+  if (!Number.isFinite(rawPrecio) || rawPrecio < 0) {
+    return { error: 'El precio de venta debe ser un número mayor o igual a 0.' };
+  }
+
+  const rawPrecioCosto = input.precio_costo === undefined ? 0 : Number(input.precio_costo);
+  if (!Number.isFinite(rawPrecioCosto) || rawPrecioCosto < 0) {
+    return { error: 'El precio de costo debe ser un número mayor o igual a 0.' };
+  }
+
+  const rawStock = Number(input.stock);
+  if (!Number.isFinite(rawStock) || rawStock < 0) {
+    return { error: 'El stock debe ser un número entero mayor o igual a 0.' };
+  }
+
+  const precio = rawPrecio;
+  const precioCosto = rawPrecioCosto;
+  const stock = Math.floor(rawStock);
   const activo = input.activo !== false;
   const timestamp = nowIso();
 
@@ -131,22 +269,11 @@ export async function upsertProductoAction(
     nombre,
     categoria: input.categoria,
     precio,
+    precio_costo: precioCosto,
     stock,
     activo,
     created_at: timestamp,
   };
-
-  // Actualizar almacén en memoria
-  const existingIdx = memoryCatalog.findIndex((p) => p.id === productoLocal.id);
-  if (existingIdx >= 0) {
-    memoryCatalog[existingIdx] = {
-      ...memoryCatalog[existingIdx],
-      ...productoLocal,
-      created_at: memoryCatalog[existingIdx].created_at,
-    };
-  } else {
-    memoryCatalog.push(productoLocal);
-  }
 
   if (isSupabaseConfigured()) {
     try {
@@ -159,13 +286,16 @@ export async function upsertProductoAction(
             nombre,
             categoria: input.categoria,
             precio,
+            precio_costo: precioCosto,
             stock,
             activo,
           })
           .eq('id', input.id);
 
         if (error) {
-          console.warn('Update producto warning:', error.message);
+          return {
+            error: `No se pudo actualizar el producto en base de datos: ${error.message}`,
+          };
         }
       } else {
         const { data, error } = await supabase
@@ -174,20 +304,26 @@ export async function upsertProductoAction(
             nombre,
             categoria: input.categoria,
             precio,
+            precio_costo: precioCosto,
             stock,
             activo,
           })
           .select('*')
           .maybeSingle();
 
-        if (!error && data) {
+        if (error) {
+          return {
+            error: `No se pudo registrar el producto en base de datos: ${error.message}`,
+          };
+        }
+
+        if (data) {
           productoLocal.id = data.id;
-        } else if (error) {
-          console.warn('Insert producto warning:', error.message);
+          productoLocal.created_at = String(data.created_at || timestamp);
         }
       }
 
-      await supabase.from('logs_auditoria').insert({
+      const { error: auditError } = await supabase.from('logs_auditoria').insert({
         usuario_id: sesion.usuario.id,
         accion: input.id ? 'ACTUALIZACION_PRODUCTO_KIOSCO' : 'ALTA_PRODUCTO_KIOSCO',
         tabla_afectada: 'productos',
@@ -197,14 +333,34 @@ export async function upsertProductoAction(
           nombre,
           categoria: input.categoria,
           precio,
+          precio_costo: precioCosto,
           stock,
           activo,
           operador: sesion.usuario.nombre_completo,
         } as unknown as Json,
       });
+
+      if (auditError) {
+        console.warn('Error no bloqueante al auditar producto:', auditError.message);
+      }
     } catch (err) {
-      console.warn('Error no bloqueante al persistir producto:', err);
+      console.error('Error al persistir producto:', err);
+      return {
+        error: 'Ocurrió un error inesperado al guardar el producto en base de datos.',
+      };
     }
+  }
+
+  // Sincronizar almacén en memoria solo tras persistencia exitosa
+  const existingIdx = memoryCatalog.findIndex((p) => p.id === productoLocal.id);
+  if (existingIdx >= 0) {
+    memoryCatalog[existingIdx] = {
+      ...memoryCatalog[existingIdx],
+      ...productoLocal,
+      created_at: memoryCatalog[existingIdx].created_at,
+    };
+  } else {
+    memoryCatalog.push(productoLocal);
   }
 
   revalidatePath('/dashboard/configuracion');
@@ -226,19 +382,21 @@ export async function toggleProductoActivoAction(
     };
   }
 
-  memoryCatalog = memoryCatalog.map((p) =>
-    p.id === productoId ? { ...p, activo } : p
-  );
-
   if (isSupabaseConfigured() && !productoId.startsWith('kio-')) {
     try {
       const supabase = await createClient();
-      await supabase
+      const { error } = await supabase
         .from('productos')
         .update({ activo })
         .eq('id', productoId);
 
-      await supabase.from('logs_auditoria').insert({
+      if (error) {
+        return {
+          error: `No se pudo actualizar el estado del producto en base de datos: ${error.message}`,
+        };
+      }
+
+      const { error: auditError } = await supabase.from('logs_auditoria').insert({
         usuario_id: sesion.usuario.id,
         accion: activo ? 'ACTIVACION_PRODUCTO_KIOSCO' : 'PAUSA_PRODUCTO_KIOSCO',
         tabla_afectada: 'productos',
@@ -249,10 +407,21 @@ export async function toggleProductoActivoAction(
           operador: sesion.usuario.nombre_completo,
         } as unknown as Json,
       });
+
+      if (auditError) {
+        console.warn('Error no bloqueante al auditar cambio de estado de producto:', auditError.message);
+      }
     } catch (err) {
-      console.warn('Error no bloqueante al cambiar estado de producto:', err);
+      console.error('Error al cambiar estado de producto:', err);
+      return {
+        error: 'Ocurrió un error inesperado al actualizar el estado del producto en base de datos.',
+      };
     }
   }
+
+  memoryCatalog = memoryCatalog.map((p) =>
+    p.id === productoId ? { ...p, activo } : p
+  );
 
   revalidatePath('/dashboard/configuracion');
   revalidatePath('/dashboard/habitaciones');
@@ -360,19 +529,47 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
 
     for (const item of items) {
       const prod = catalogoMap.get(item.productoId)!;
+      const precioCostoUnitario = Number(prod.precio_costo ?? 0);
       const subtotal = prod.precio * item.cantidad;
 
-      const { data: insertData } = await supabase
+      let insertResult = await supabase
         .from('consumos_estadia')
         .insert({
           estadia_id: estadiaId,
           producto_id: prod.id,
           cantidad: item.cantidad,
           precio_unitario: prod.precio,
+          precio_costo_unitario: precioCostoUnitario,
           subtotal,
         })
         .select('id')
         .maybeSingle();
+
+      if (
+        insertResult.error &&
+        (insertResult.error.code === '42703' ||
+          /precio_costo_unitario/i.test(insertResult.error.message || ''))
+      ) {
+        insertResult = await supabase
+          .from('consumos_estadia')
+          .insert({
+            estadia_id: estadiaId,
+            producto_id: prod.id,
+            cantidad: item.cantidad,
+            precio_unitario: prod.precio,
+            subtotal,
+          })
+          .select('id')
+          .maybeSingle();
+      }
+
+      if (insertResult.error) {
+        return {
+          error: `No se pudo registrar el consumo de "${prod.nombre}": ${insertResult.error.message}`,
+        };
+      }
+
+      const insertData = insertResult.data;
 
       await supabase
         .from('productos')
@@ -389,6 +586,7 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
         categoria: prod.categoria,
         cantidad: item.cantidad,
         precio_unitario: prod.precio,
+        precio_costo_unitario: precioCostoUnitario,
         subtotal,
         created_at: new Date().toISOString(),
       });
@@ -418,12 +616,14 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
 
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/habitaciones');
+    revalidatePath('/dashboard/configuracion');
     return { success: true, totalCargado: totalComanda };
   } catch (err) {
     console.error('Error al cargar comanda:', err);
     const anteriores = memoryConsumos.get(estadiaId) || [];
     const itemsMemoria: ConsumoDetallado[] = items.map((it) => {
       const prod = catalogoMap.get(it.productoId)!;
+      const precioCostoUnitario = Number(prod.precio_costo ?? 0);
       return {
         id: `c-${Date.now()}-${prod.id}`,
         estadia_id: estadiaId,
@@ -432,6 +632,7 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
         categoria: prod.categoria,
         cantidad: it.cantidad,
         precio_unitario: prod.precio,
+        precio_costo_unitario: precioCostoUnitario,
         subtotal: prod.precio * it.cantidad,
         created_at: new Date().toISOString(),
       };
@@ -440,6 +641,7 @@ export async function cargarComandaAction(input: CargarComandaInput): Promise<Ba
 
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/habitaciones');
+    revalidatePath('/dashboard/configuracion');
     return { success: true, totalCargado: totalComanda };
   }
 }
@@ -516,6 +718,7 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
 
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/habitaciones');
+    revalidatePath('/dashboard/configuracion');
     return { success: true };
   } catch (err) {
     console.error('Error al anular consumo:', err);
@@ -526,6 +729,7 @@ export async function anularConsumoAction(input: AnularConsumoInput): Promise<Ba
     );
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/habitaciones');
+    revalidatePath('/dashboard/configuracion');
     return { success: true };
   }
 }

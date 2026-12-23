@@ -130,8 +130,9 @@ CREATE TABLE IF NOT EXISTS productos (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   nombre TEXT NOT NULL,
   categoria categoria_producto NOT NULL,
-  precio NUMERIC(10,2) NOT NULL,
-  stock INTEGER NOT NULL DEFAULT 0,
+  precio NUMERIC(10,2) NOT NULL CONSTRAINT productos_precio_non_negative CHECK (precio >= 0),
+  precio_costo NUMERIC(10,2) NOT NULL DEFAULT 0 CONSTRAINT productos_precio_costo_non_negative CHECK (precio_costo >= 0),
+  stock INTEGER NOT NULL DEFAULT 0 CONSTRAINT productos_stock_non_negative CHECK (stock >= 0),
   activo BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -141,8 +142,9 @@ CREATE TABLE IF NOT EXISTS consumos_estadia (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   estadia_id UUID NOT NULL REFERENCES estadias(id) ON DELETE CASCADE,
   producto_id UUID NOT NULL REFERENCES productos(id),
-  cantidad INTEGER NOT NULL DEFAULT 1,
+  cantidad INTEGER NOT NULL DEFAULT 1 CONSTRAINT consumos_estadia_cantidad_positive CHECK (cantidad > 0),
   precio_unitario NUMERIC(10,2) NOT NULL,
+  precio_costo_unitario NUMERIC(10,2) NOT NULL DEFAULT 0 CONSTRAINT consumos_estadia_precio_costo_unitario_non_negative CHECK (precio_costo_unitario >= 0),
   subtotal NUMERIC(10,2) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -184,6 +186,9 @@ CREATE INDEX IF NOT EXISTS idx_estadias_caja_sesion_id
 
 CREATE INDEX IF NOT EXISTS idx_pagos_estadia_caja_sesion_id
   ON pagos_estadia (caja_sesion_id);
+
+CREATE INDEX IF NOT EXISTS idx_consumos_estadia_producto_id
+  ON consumos_estadia (producto_id);
 
 -- 4. REALTIME REPLICATION (Habilitar para Rack)
 ALTER PUBLICATION supabase_realtime ADD TABLE habitaciones;
@@ -234,27 +239,27 @@ FROM (
 JOIN public.categorias_habitacion c ON c.nombre = v.categoria
 ON CONFLICT (numero) DO NOTHING;
 
-INSERT INTO public.productos (nombre, categoria, precio, stock, activo)
-SELECT v.nombre, v.categoria::categoria_producto, v.precio, v.stock, true
+INSERT INTO public.productos (nombre, categoria, precio, precio_costo, stock, activo)
+SELECT v.nombre, v.categoria::categoria_producto, v.precio, v.precio_costo, v.stock, true
 FROM (
   VALUES
-    ('Gaseosa Lata', 'BEBIDA', 2000.00, 40),
-    ('Gaseosa Botella', 'BEBIDA', 3000.00, 30),
-    ('Agua Mineral', 'BEBIDA', 1000.00, 50),
-    ('Agua Saborizada', 'BEBIDA', 1500.00, 36),
-    ('Rockstar', 'BEBIDA', 2000.00, 24),
-    ('Monster', 'BEBIDA', 3500.00, 24),
-    ('Soda', 'BEBIDA', 1000.00, 30),
-    ('Speed', 'BEBIDA', 3500.00, 24),
-    ('Mentoplus', 'KIOSCO', 1500.00, 40),
-    ('Beldent', 'KIOSCO', 1500.00, 40),
-    ('Encendedor', 'KIOSCO', 1000.00, 25),
-    ('Sándwich', 'COCINA', 3500.00, 20),
-    ('Promo Sándwich + Gaseosa', 'COCINA', 5000.00, 20),
-    ('Preservativos', 'SEX_SHOP', 3000.00, 35)
-) AS v(nombre, categoria, precio, stock)
+    ('Gaseosa Lata', 'BEBIDA', 2000.00, 0.00, 40),
+    ('Gaseosa Botella', 'BEBIDA', 3000.00, 0.00, 30),
+    ('Agua Mineral', 'BEBIDA', 1000.00, 0.00, 50),
+    ('Agua Saborizada', 'BEBIDA', 1500.00, 0.00, 36),
+    ('Rockstar', 'BEBIDA', 2000.00, 0.00, 24),
+    ('Monster', 'BEBIDA', 3500.00, 0.00, 24),
+    ('Soda', 'BEBIDA', 1000.00, 0.00, 30),
+    ('Speed', 'BEBIDA', 3500.00, 0.00, 24),
+    ('Mentoplus', 'KIOSCO', 1500.00, 0.00, 40),
+    ('Beldent', 'KIOSCO', 1500.00, 0.00, 40),
+    ('Encendedor', 'KIOSCO', 1000.00, 0.00, 25),
+    ('Sándwich', 'COCINA', 3500.00, 0.00, 20),
+    ('Promo Sándwich + Gaseosa', 'COCINA', 5000.00, 0.00, 20),
+    ('Preservativos', 'SEX_SHOP', 3000.00, 0.00, 35)
+) AS v(nombre, categoria, precio, precio_costo, stock)
 WHERE NOT EXISTS (
-  SELECT 1 FROM public.productos p WHERE p.nombre = v.nombre
+  SELECT 1 FROM public.productos p WHERE lower(p.nombre) = lower(v.nombre)
 );
 
 -- 6. POLÍTICAS ROW LEVEL SECURITY (RLS)

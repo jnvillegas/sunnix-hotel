@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
-import type { HotelConfiguracionData, Producto } from '@/types';
+import type { HotelConfiguracionData, ProductoKioskoResumen } from '@/types';
 import { ConfiguracionHeroHeader } from './ConfiguracionHeroHeader';
 import { ConfiguracionTabs, TabKey } from './ConfiguracionTabs';
 import { GeneralConfigTab } from './GeneralConfigTab';
@@ -15,7 +15,7 @@ import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface ConfiguracionViewProps {
   initialConfig: HotelConfiguracionData;
-  initialProductos?: Producto[];
+  initialProductos?: ProductoKioskoResumen[];
 }
 
 export function ConfiguracionView({

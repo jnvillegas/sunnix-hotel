@@ -126,8 +126,15 @@ export interface ConsumoDetallado {
   categoria: CategoriaProducto;
   cantidad: number;
   precio_unitario: number;
+  precio_costo_unitario?: number;
   subtotal: number;
   created_at: string;
+}
+
+export interface ProductoKioskoResumen extends Producto {
+  cantidad_vendida: number;
+  ganancia_acumulada: number;
+  ganancia_unitaria: number;
 }
 
 // DTOs de Arqueo Ciego y Auditoría (Fase 6 - SPEC-006)

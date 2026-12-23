@@ -1,6 +1,6 @@
 import { getEstadoSesionOperativa } from '@/actions/caja';
 import { getConfiguracionAction } from '@/actions/configuracion';
-import { getProductosAction } from '@/actions/bar';
+import { getProductosKioskoResumenAction } from '@/actions/bar';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
@@ -46,7 +46,7 @@ export default async function ConfiguracionPage() {
 
   const [initialConfig, initialProductos] = await Promise.all([
     getConfiguracionAction(),
-    getProductosAction(true),
+    getProductosKioskoResumenAction(true),
   ]);
 
   return (

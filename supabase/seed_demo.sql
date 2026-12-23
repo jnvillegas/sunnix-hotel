@@ -74,27 +74,27 @@ VALUES (
 ON CONFLICT (id) DO NOTHING;
 
 -- 4. CATÁLOGO OFICIAL DE 14 PRODUCTOS DE KIOSCO
-INSERT INTO public.productos (nombre, categoria, precio, stock, activo)
-SELECT v.nombre, v.categoria::categoria_producto, v.precio, v.stock, true
+INSERT INTO public.productos (nombre, categoria, precio, precio_costo, stock, activo)
+SELECT v.nombre, v.categoria::categoria_producto, v.precio, v.precio_costo, v.stock, true
 FROM (
   VALUES
-    ('Gaseosa Lata', 'BEBIDA', 2000.00, 40),
-    ('Gaseosa Botella', 'BEBIDA', 3000.00, 30),
-    ('Agua Mineral', 'BEBIDA', 1000.00, 50),
-    ('Agua Saborizada', 'BEBIDA', 1500.00, 36),
-    ('Rockstar', 'BEBIDA', 2000.00, 24),
-    ('Monster', 'BEBIDA', 3500.00, 24),
-    ('Soda', 'BEBIDA', 1000.00, 30),
-    ('Speed', 'BEBIDA', 3500.00, 24),
-    ('Mentoplus', 'KIOSCO', 1500.00, 40),
-    ('Beldent', 'KIOSCO', 1500.00, 40),
-    ('Encendedor', 'KIOSCO', 1000.00, 25),
-    ('Sándwich', 'COCINA', 3500.00, 20),
-    ('Promo Sándwich + Gaseosa', 'COCINA', 5000.00, 20),
-    ('Preservativos', 'SEX_SHOP', 3000.00, 35)
-) AS v(nombre, categoria, precio, stock)
+    ('Gaseosa Lata', 'BEBIDA', 2000.00, 0.00, 40),
+    ('Gaseosa Botella', 'BEBIDA', 3000.00, 0.00, 30),
+    ('Agua Mineral', 'BEBIDA', 1000.00, 0.00, 50),
+    ('Agua Saborizada', 'BEBIDA', 1500.00, 0.00, 36),
+    ('Rockstar', 'BEBIDA', 2000.00, 0.00, 24),
+    ('Monster', 'BEBIDA', 3500.00, 0.00, 24),
+    ('Soda', 'BEBIDA', 1000.00, 0.00, 30),
+    ('Speed', 'BEBIDA', 3500.00, 0.00, 24),
+    ('Mentoplus', 'KIOSCO', 1500.00, 0.00, 40),
+    ('Beldent', 'KIOSCO', 1500.00, 0.00, 40),
+    ('Encendedor', 'KIOSCO', 1000.00, 0.00, 25),
+    ('Sándwich', 'COCINA', 3500.00, 0.00, 20),
+    ('Promo Sándwich + Gaseosa', 'COCINA', 5000.00, 0.00, 20),
+    ('Preservativos', 'SEX_SHOP', 3000.00, 0.00, 35)
+) AS v(nombre, categoria, precio, precio_costo, stock)
 WHERE NOT EXISTS (
-  SELECT 1 FROM public.productos p WHERE p.nombre = v.nombre
+  SELECT 1 FROM public.productos p WHERE lower(p.nombre) = lower(v.nombre)
 );
 
 -- 5. MATRIZ DE TARIFAS VIGENTES (6 CATEGORÍAS HM-1 / HM-3)
@@ -216,8 +216,8 @@ FROM public.habitaciones WHERE numero = '26'
 ON CONFLICT (id) DO NOTHING;
 
 -- 7. CONSUMOS ASOCIADOS A ESTADÍAS ACTIVAS (IDEMPOTENTES)
-INSERT INTO public.consumos_estadia (estadia_id, producto_id, cantidad, precio_unitario, subtotal)
-SELECT v.estadia_id::uuid, p.id, v.cantidad, p.precio, p.precio * v.cantidad
+INSERT INTO public.consumos_estadia (estadia_id, producto_id, cantidad, precio_unitario, precio_costo_unitario, subtotal)
+SELECT v.estadia_id::uuid, p.id, v.cantidad, p.precio, p.precio_costo, p.precio * v.cantidad
 FROM (
   VALUES
     ('e0000000-0000-0000-0000-000000000001', 'Gaseosa Botella', 1),

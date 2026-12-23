@@ -350,6 +350,7 @@ export interface Database {
           nombre: string;
           categoria: CategoriaProducto;
           precio: number;
+          precio_costo: number;
           stock: number;
           activo: boolean;
           created_at: string;
@@ -359,6 +360,7 @@ export interface Database {
           nombre: string;
           categoria: CategoriaProducto;
           precio: number;
+          precio_costo?: number;
           stock?: number;
           activo?: boolean;
           created_at?: string;
@@ -368,6 +370,7 @@ export interface Database {
           nombre?: string;
           categoria?: CategoriaProducto;
           precio?: number;
+          precio_costo?: number;
           stock?: number;
           activo?: boolean;
           created_at?: string;
@@ -381,6 +384,7 @@ export interface Database {
           producto_id: string;
           cantidad: number;
           precio_unitario: number;
+          precio_costo_unitario: number;
           subtotal: number;
           created_at: string;
         };
@@ -390,6 +394,7 @@ export interface Database {
           producto_id: string;
           cantidad?: number;
           precio_unitario: number;
+          precio_costo_unitario?: number;
           subtotal: number;
           created_at?: string;
         };
@@ -399,6 +404,7 @@ export interface Database {
           producto_id?: string;
           cantidad?: number;
           precio_unitario?: number;
+          precio_costo_unitario?: number;
           subtotal?: number;
           created_at?: string;
         };
