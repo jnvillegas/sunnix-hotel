@@ -14,6 +14,17 @@ import {
   Banknote,
 } from 'lucide-react';
 import type { MovimientoCajaItem } from '@/types';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 
 interface MovimientosTableProps {
   movimientos: MovimientoCajaItem[];
@@ -37,180 +48,205 @@ export function MovimientosTable({
   onOpenEgresoModal,
 }: MovimientosTableProps) {
   return (
-    <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl space-y-4">
+    <Card className="rounded-2xl border border-border ring-0 bg-card p-5 shadow-sm gap-4">
       {/* Header and Quick Buttons */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
         <div className="flex items-center gap-2.5">
-          <h3 className="text-base font-bold text-white tracking-tight">
+          <h3 className="text-base font-bold text-card-foreground tracking-tight">
             Detalle del {turnoNombre.toLowerCase()}
           </h3>
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border flex items-center gap-1 ${
+          <Badge
+            variant="outline"
+            className={`text-[11px] font-semibold gap-1 ${
               cajaAbierta
-                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                : 'bg-slate-800 text-zinc-400 border-slate-700'
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                : 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/25'
             }`}
           >
             <ArrowDownLeft className="w-3 h-3" />
             <span>{cajaAbierta ? 'Caja abierta' : 'Caja cerrada'}</span>
-          </span>
+          </Badge>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={onOpenIngresoModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold transition-all cursor-pointer"
+            className="h-8 gap-1.5 px-3 rounded-xl bg-emerald-500/10 border-emerald-500/25 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-semibold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Registrar ingreso</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={onOpenEgresoModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-500/15 border border-pink-500/30 hover:bg-pink-500/25 text-pink-300 text-xs font-semibold transition-all cursor-pointer"
+            className="h-8 gap-1.5 px-3 rounded-xl bg-red-500/10 border-red-500/25 hover:bg-red-500/20 text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 text-xs font-semibold cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
             <span>Registrar egreso</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
-            className="p-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-zinc-400 hover:text-white transition-colors"
+            variant="outline"
+            size="icon-sm"
+            className="h-8 w-8 rounded-xl text-muted-foreground hover:text-foreground"
           >
             <MoreHorizontal className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Info Strip */}
-      <div className="flex flex-wrap items-center gap-6 py-2 px-3.5 rounded-xl bg-[#111a38] border border-[#1e293b] text-xs text-zinc-300">
+      <div className="flex flex-wrap items-center gap-6 py-2.5 px-3.5 rounded-xl bg-muted/50 border border-border text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-blue-400" />
-          <span className="text-zinc-400">Apertura:</span>
-          <span className="font-mono text-white font-medium">{aperturaHora}</span>
+          <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+          <span>Apertura:</span>
+          <span className="font-mono text-foreground font-medium">{aperturaHora}</span>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <User className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="text-zinc-400">Responsable:</span>
-          <span className="text-white font-medium">{responsableNombre}</span>
+          <User className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <span>Responsable:</span>
+          <span className="text-foreground font-medium">{responsableNombre}</span>
         </div>
 
         <div className="flex items-center gap-1.5">
-          <FileText className="w-3.5 h-3.5 text-zinc-500" />
-          <span className="text-zinc-400">Observaciones:</span>
-          <span className="text-zinc-300 italic">{observaciones || '—'}</span>
+          <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+          <span>Observaciones:</span>
+          <span className="text-foreground/80 italic">{observaciones || '—'}</span>
         </div>
       </div>
 
       {/* Transactions Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-zinc-300">
-          <thead className="bg-[#111a38] text-zinc-400 font-semibold uppercase text-[10px] tracking-wider border-b border-[#1e293b]">
-            <tr>
-              <th className="py-3 px-3.5">Hora</th>
-              <th className="py-3 px-3.5">Tipo</th>
-              <th className="py-3 px-3.5">Concepto</th>
-              <th className="py-3 px-3.5">Habitación</th>
-              <th className="py-3 px-3.5">Medio de pago</th>
-              <th className="py-3 px-3.5 text-right">Importe</th>
-              <th className="py-3 px-3.5">Usuario</th>
-              <th className="py-3 px-3.5 text-center">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#1e293b]">
-            {movimientos.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="py-8 px-4 text-center text-xs text-zinc-400"
-                >
-                  No hay movimientos registrados en este turno.
-                </td>
-              </tr>
-            ) : (
-              movimientos.map((mov) => {
+      <Table className="text-xs">
+        <TableHeader className="bg-muted/60 [&_tr]:border-border">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="py-3 px-3.5 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Hora
+            </TableHead>
+            <TableHead className="py-3 px-3.5 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Tipo
+            </TableHead>
+            <TableHead className="py-3 px-3.5 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Concepto
+            </TableHead>
+            <TableHead className="py-3 px-3.5 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Habitación
+            </TableHead>
+            <TableHead className="py-3 px-3.5 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Medio de pago
+            </TableHead>
+            <TableHead className="py-3 px-3.5 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider text-right">
+              Importe
+            </TableHead>
+            <TableHead className="py-3 px-3.5 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+              Usuario
+            </TableHead>
+            <TableHead className="py-3 px-3.5 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider text-center">
+              Acciones
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {movimientos.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={8}
+                className="py-8 px-4 text-center text-xs text-muted-foreground"
+              >
+                No hay movimientos registrados en este turno.
+              </TableCell>
+            </TableRow>
+          ) : (
+            movimientos.map((mov) => {
               const isIngreso = mov.tipo === 'INGRESO';
 
               return (
-                <tr
+                <TableRow
                   key={mov.id}
-                  className="hover:bg-slate-800/40 transition-colors"
+                  className="border-border hover:bg-muted/40"
                 >
-                  <td className="py-3 px-3.5 font-mono text-zinc-400">
+                  <TableCell className="py-3 px-3.5 font-mono text-muted-foreground">
                     {mov.horaStr}
-                  </td>
+                  </TableCell>
 
                   {/* Tipo */}
-                  <td className="py-3 px-3.5">
+                  <TableCell className="py-3 px-3.5">
                     {isIngreso ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
                         <ArrowUpRight className="w-3.5 h-3.5" />
                         <span>Ingreso</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-pink-400 font-semibold">
+                      <span className="inline-flex items-center gap-1 text-red-700 dark:text-red-400 font-semibold">
                         <ArrowDownLeft className="w-3.5 h-3.5" />
                         <span>Egreso</span>
                       </span>
                     )}
-                  </td>
+                  </TableCell>
 
                   {/* Concepto */}
-                  <td className="py-3 px-3.5 font-medium text-white">
+                  <TableCell className="py-3 px-3.5 font-medium text-foreground">
                     {mov.concepto}
-                  </td>
+                  </TableCell>
 
                   {/* Habitación */}
-                  <td className="py-3 px-3.5 font-mono">
+                  <TableCell className="py-3 px-3.5 font-mono text-foreground/80">
                     {mov.habitacionNumero || '—'}
-                  </td>
+                  </TableCell>
 
                   {/* Medio de pago */}
-                  <td className="py-3 px-3.5">
-                    <div className="flex items-center gap-1.5 text-zinc-300">
+                  <TableCell className="py-3 px-3.5">
+                    <div className="flex items-center gap-1.5 text-foreground/80">
                       {mov.medioPago === 'Efectivo' && (
-                        <Banknote className="w-3.5 h-3.5 text-emerald-400" />
+                        <Banknote className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       )}
                       {mov.medioPago === 'Tarjeta' && (
-                        <CreditCard className="w-3.5 h-3.5 text-blue-400" />
+                        <CreditCard className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                       )}
                       <span>{mov.medioPago}</span>
                     </div>
-                  </td>
+                  </TableCell>
 
                   {/* Importe */}
-                  <td
+                  <TableCell
                     className={`py-3 px-3.5 font-mono font-bold text-right ${
-                      isIngreso ? 'text-white' : 'text-pink-400'
+                      isIngreso
+                        ? 'text-foreground'
+                        : 'text-red-700 dark:text-red-400'
                     }`}
                   >
                     $ {mov.importe.toLocaleString('es-AR')}
-                  </td>
+                  </TableCell>
 
                   {/* Usuario */}
-                  <td className="py-3 px-3.5 text-zinc-400">
+                  <TableCell className="py-3 px-3.5 text-muted-foreground">
                     {mov.usuarioNombre}
-                  </td>
+                  </TableCell>
 
                   {/* Acciones */}
-                  <td className="py-3 px-3.5 text-center">
-                    <button
+                  <TableCell className="py-3 px-3.5 text-center">
+                    <Button
                       type="button"
-                      className="p-1 rounded-lg text-zinc-500 hover:text-white transition-colors"
+                      variant="ghost"
+                      size="icon-xs"
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       <MoreHorizontal className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </TableCell>
+                </TableRow>
               );
             })
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          )}
+        </TableBody>
+      </Table>
+    </Card>
   );
 }

@@ -3,6 +3,8 @@
 import React from 'react';
 import { Sun, Moon } from 'lucide-react';
 import type { TurnoInfo } from '@/types';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 interface TurnoSelectorCardsProps {
   turnos: TurnoInfo[];
@@ -23,15 +25,15 @@ export function TurnoSelectorCards({
         const isCerrado = turno.estado === 'CERRADO';
 
         return (
-          <div
+          <Card
             key={turno.id}
             onClick={() => onSelectTurno(turno.id)}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 shadow-lg ${
+            className={`p-4 rounded-2xl border transition-all cursor-pointer flex-row items-center justify-between gap-4 shadow-sm ${
               isAbierto
-                ? 'bg-[#0e2124] border-emerald-500/50 ring-2 ring-emerald-500/20'
+                ? 'bg-emerald-500/10 border-emerald-500/40 ring-2 ring-emerald-500/20'
                 : isSelected
-                ? 'bg-[#101c38] border-blue-500'
-                : 'bg-[#0c142b] border-[#1e293b] hover:border-slate-700'
+                ? 'bg-primary/5 border-primary ring-1 ring-primary/30'
+                : 'bg-card border-border hover:border-foreground/25 ring-0'
             }`}
           >
             {/* Left: Icon + Info */}
@@ -39,10 +41,10 @@ export function TurnoSelectorCards({
               <div
                 className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border ${
                   turno.id === 'MANANA'
-                    ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                    ? 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400'
                     : turno.id === 'TARDE'
-                    ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                    : 'bg-purple-500/10 border-purple-500/20 text-purple-400'
+                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-violet-500/10 border-violet-500/25 text-violet-700 dark:text-violet-400'
                 }`}
               >
                 {turno.id === 'NOCHE' ? (
@@ -54,28 +56,37 @@ export function TurnoSelectorCards({
 
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-extrabold text-white">
+                  <h3 className="text-sm font-extrabold text-card-foreground">
                     {turno.nombre}
                   </h3>
                 </div>
-                <div className="text-xs font-mono text-zinc-400 mt-0.5">
+                <div className="text-xs font-mono text-muted-foreground mt-0.5">
                   {turno.horario}
                 </div>
                 <div className="mt-1.5">
                   {isAbierto && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white shadow-sm">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+                    >
                       Abierto
-                    </span>
+                    </Badge>
                   )}
                   {isCerrado && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-zinc-400 border border-slate-700">
+                    <Badge
+                      variant="secondary"
+                      className="text-[10px] font-semibold text-muted-foreground border-border"
+                    >
                       Cerrado
-                    </span>
+                    </Badge>
                   )}
                   {turno.estado === 'PENDIENTE' && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/25">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-semibold bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/25"
+                    >
                       Pendiente
-                    </span>
+                    </Badge>
                   )}
                 </div>
               </div>
@@ -83,14 +94,14 @@ export function TurnoSelectorCards({
 
             {/* Right: Responsable */}
             <div className="text-right">
-              <span className="text-[10px] uppercase font-semibold text-zinc-500 block">
+              <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
                 Responsable
               </span>
-              <span className="text-xs font-semibold text-zinc-200 mt-0.5 block truncate max-w-[110px]">
+              <span className="text-xs font-semibold text-card-foreground mt-0.5 block truncate max-w-[110px]">
                 {turno.responsable}
               </span>
             </div>
-          </div>
+          </Card>
         );
       })}
     </div>

@@ -1,8 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, ArrowUpRight, ArrowDownLeft, Check, DollarSign } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowUpRight, ArrowDownLeft, Check } from 'lucide-react';
 import type { RegistrarMovimientoManualInput } from '@/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface RegistrarMovimientoModalProps {
   isOpen: boolean;
@@ -26,7 +35,11 @@ export function RegistrarMovimientoModal({
   const [observaciones, setObservaciones] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (isOpen) {
+      setTipo(tipoDefault);
+    }
+  }, [isOpen, tipoDefault]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,98 +62,95 @@ export function RegistrarMovimientoModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-[#0c142b] border border-[#1e293b] rounded-2xl shadow-2xl overflow-hidden">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden rounded-2xl border border-border ring-0 bg-card text-card-foreground shadow-xl">
         {/* Header */}
-        <div className="p-5 border-b border-[#1e293b] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
-                tipo === 'INGRESO'
-                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                  : 'bg-pink-500/15 border-pink-500/30 text-pink-400'
-              }`}
-            >
-              {tipo === 'INGRESO' ? (
-                <ArrowUpRight className="w-4 h-4" />
-              ) : (
-                <ArrowDownLeft className="w-4 h-4" />
-              )}
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white tracking-tight">
-                Registrar {tipo === 'INGRESO' ? 'Ingreso' : 'Egreso'} de Caja
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Movimiento directo en el turno activo.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-slate-800 transition-colors"
+        <DialogHeader className="p-5 pr-12 border-b border-border flex-row items-center gap-2.5 text-left">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+              tipo === 'INGRESO'
+                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+                : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
+            }`}
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+            {tipo === 'INGRESO' ? (
+              <ArrowUpRight className="w-4 h-4" />
+            ) : (
+              <ArrowDownLeft className="w-4 h-4" />
+            )}
+          </div>
+          <div className="space-y-0.5">
+            <DialogTitle className="text-base font-bold text-card-foreground tracking-tight">
+              Registrar {tipo === 'INGRESO' ? 'Ingreso' : 'Egreso'} de Caja
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Movimiento directo en el turno activo.
+            </DialogDescription>
+          </div>
+        </DialogHeader>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Tipo Toggle */}
           <div className="grid grid-cols-2 gap-2">
-            <button
+            <Button
               type="button"
+              variant={tipo === 'INGRESO' ? 'default' : 'outline'}
               onClick={() => setTipo('INGRESO')}
-              className={`py-2 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`h-9 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer ${
                 tipo === 'INGRESO'
-                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
-                  : 'bg-[#111a38] text-zinc-400 border-[#1e293b] hover:text-white'
+                  ? 'bg-emerald-600 hover:bg-emerald-600/90 text-white border-emerald-600 shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <ArrowUpRight className="w-3.5 h-3.5" />
               <span>Ingreso</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant={tipo === 'EGRESO' ? 'default' : 'outline'}
               onClick={() => setTipo('EGRESO')}
-              className={`py-2 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`h-9 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer ${
                 tipo === 'EGRESO'
-                  ? 'bg-pink-600 text-white border-pink-500 shadow-sm'
-                  : 'bg-[#111a38] text-zinc-400 border-[#1e293b] hover:text-white'
+                  ? 'bg-red-600 hover:bg-red-600/90 text-white border-red-600 shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <ArrowDownLeft className="w-3.5 h-3.5" />
               <span>Egreso</span>
-            </button>
+            </Button>
           </div>
 
           {/* Concepto */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-foreground/90">
               Concepto / Motivo
             </label>
-            <input
+            <Input
               type="text"
               required
               value={concepto}
               onChange={(e) => setConcepto(e.target.value)}
               placeholder="Ej: Compra artículos limpieza, Consumo minibar..."
-              className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+              className="h-9 rounded-xl px-3 text-xs md:text-xs"
             />
           </div>
 
           {/* Importe */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-foreground/90">
               Importe ($ ARS)
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs font-mono">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-mono">
                 $
               </span>
-              <input
+              <Input
                 type="number"
                 required
                 min={1}
@@ -148,7 +158,7 @@ export function RegistrarMovimientoModal({
                 value={importe || ''}
                 onChange={(e) => setImporte(Number(e.target.value))}
                 placeholder="0"
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl pl-8 pr-3 py-2 text-xs font-mono font-bold text-white focus:outline-none focus:border-blue-500 transition-colors"
+                className="h-9 rounded-xl pl-8 pr-3 text-xs md:text-xs font-mono font-bold"
               />
             </div>
           </div>
@@ -156,7 +166,7 @@ export function RegistrarMovimientoModal({
           <div className="grid grid-cols-2 gap-3">
             {/* Medio de pago */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground/90">
                 Medio de pago
               </label>
               <select
@@ -166,66 +176,71 @@ export function RegistrarMovimientoModal({
                     e.target.value as RegistrarMovimientoManualInput['medioPago']
                   )
                 }
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer"
+                className="w-full h-9 bg-background dark:bg-input/30 border border-input rounded-xl px-3 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-3 focus:ring-ring/50 cursor-pointer"
               >
-                <option value="Efectivo">Efectivo</option>
-                <option value="Tarjeta">Tarjeta</option>
+                <option value="Efectivo" className="bg-popover text-popover-foreground">
+                  Efectivo
+                </option>
+                <option value="Tarjeta" className="bg-popover text-popover-foreground">
+                  Tarjeta
+                </option>
               </select>
             </div>
 
             {/* Habitación (opcional) */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300">
+              <label className="text-xs font-semibold text-foreground/90">
                 Habitación (opcional)
               </label>
-              <input
+              <Input
                 type="text"
                 value={habitacionNumero}
                 onChange={(e) => setHabitacionNumero(e.target.value)}
                 placeholder="Ej: 12"
-                className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs font-mono text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+                className="h-9 rounded-xl px-3 text-xs md:text-xs font-mono"
               />
             </div>
           </div>
 
           {/* Observaciones */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-foreground/90">
               Observaciones / Comprobante
             </label>
-            <input
+            <Input
               type="text"
               value={observaciones}
               onChange={(e) => setObservaciones(e.target.value)}
               placeholder="Número de ticket o factura..."
-              className="w-full bg-[#111a38] border border-[#1e293b] rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500 transition-colors"
+              className="h-9 rounded-xl px-3 text-xs md:text-xs"
             />
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1e293b]">
-            <button
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+            <Button
               type="button"
+              variant="ghost"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              className="rounded-xl text-xs font-semibold cursor-pointer"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={isSubmitting || importe <= 0 || !concepto.trim()}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs transition-all shadow-md cursor-pointer disabled:opacity-50 text-white ${
+              className={`h-9 gap-2 px-5 rounded-xl font-semibold text-xs shadow-sm cursor-pointer text-white ${
                 tipo === 'INGRESO'
-                  ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-950/30'
-                  : 'bg-pink-600 hover:bg-pink-500 shadow-pink-950/30'
+                  ? 'bg-emerald-600 hover:bg-emerald-600/90'
+                  : 'bg-red-600 hover:bg-red-600/90'
               }`}
             >
               <Check className="w-3.5 h-3.5" />
               <span>{isSubmitting ? 'Guardando...' : 'Confirmar movimiento'}</span>
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { MedioPagoResumenItem, ConceptoResumenItem } from '@/types';
+import { Card } from '@/components/ui/card';
 
 interface CajaAnalyticsWidgetsProps {
   resumenMediosPago: MedioPagoResumenItem[];
@@ -48,8 +49,8 @@ export function CajaAnalyticsWidgets({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {/* 1. Resumen por medio de pago (ingresos) */}
-      <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl flex flex-col justify-between">
-        <h4 className="text-sm font-bold text-white tracking-tight">
+      <Card className="rounded-2xl border border-border ring-0 bg-card p-5 shadow-sm gap-3 justify-between">
+        <h4 className="text-sm font-bold text-card-foreground tracking-tight">
           Resumen por medio de pago (ingresos)
         </h4>
 
@@ -63,7 +64,8 @@ export function CajaAnalyticsWidgets({
                   cy="60"
                   r="44"
                   fill="none"
-                  stroke="#1e293b"
+                  stroke="currentColor"
+                  className="text-muted"
                   strokeWidth="16"
                 />
               ) : (
@@ -80,10 +82,10 @@ export function CajaAnalyticsWidgets({
               )}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-xs font-mono font-bold text-white">
+              <span className="text-xs font-mono font-bold text-foreground">
                 {totalMedios > 0 ? '100%' : '0%'}
               </span>
-              <span className="text-[9px] uppercase font-semibold text-zinc-400">
+              <span className="text-[9px] uppercase font-semibold text-muted-foreground">
                 INGRESOS
               </span>
             </div>
@@ -98,11 +100,11 @@ export function CajaAnalyticsWidgets({
                     className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-zinc-300">{item.medio}</span>
+                  <span className="text-foreground/80">{item.medio}</span>
                 </div>
                 <div className="flex items-center gap-2 font-mono">
-                  <span className="text-zinc-400">{item.porcentaje}%</span>
-                  <span className="font-semibold text-white">
+                  <span className="text-muted-foreground">{item.porcentaje}%</span>
+                  <span className="font-semibold text-foreground">
                     $ {item.monto.toLocaleString('es-AR')}
                   </span>
                 </div>
@@ -110,11 +112,11 @@ export function CajaAnalyticsWidgets({
             ))}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* 2. Ingresos por concepto */}
-      <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl flex flex-col justify-between">
-        <h4 className="text-sm font-bold text-white tracking-tight">
+      <Card className="rounded-2xl border border-border ring-0 bg-card p-5 shadow-sm gap-3 justify-between">
+        <h4 className="text-sm font-bold text-card-foreground tracking-tight">
           Ingresos por concepto
         </h4>
 
@@ -122,17 +124,17 @@ export function CajaAnalyticsWidgets({
           {resumenConceptos.map((item, idx) => (
             <div key={idx} className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-300 font-medium">{item.concepto}</span>
+                <span className="text-foreground/80 font-medium">{item.concepto}</span>
                 <div className="flex items-center gap-2.5 font-mono">
-                  <span className="text-zinc-400">{item.porcentaje}%</span>
-                  <span className="font-bold text-white">
+                  <span className="text-muted-foreground">{item.porcentaje}%</span>
+                  <span className="font-bold text-foreground">
                     $ {item.monto.toLocaleString('es-AR')}
                   </span>
                 </div>
               </div>
 
               {/* Progress bar */}
-              <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-500"
                   style={{
@@ -144,7 +146,7 @@ export function CajaAnalyticsWidgets({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

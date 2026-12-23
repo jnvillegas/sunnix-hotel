@@ -15,6 +15,16 @@ import { EstadoCajaPanel } from './EstadoCajaPanel';
 import { CajaAnalyticsWidgets } from './CajaAnalyticsWidgets';
 import { RegistrarMovimientoModal } from './RegistrarMovimientoModal';
 import { registrarMovimientoManualAction } from '@/actions/cajaTurno';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 
 interface CajaTurnoViewProps {
   initialData: CajaPorTurnoData;
@@ -143,31 +153,32 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
           />
 
           {comprobantesResumen && (
-            <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+            <Card className="rounded-2xl border border-border ring-0 bg-card p-5 shadow-sm gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
                 <div className="flex items-center gap-2">
-                  <Receipt className="w-4 h-4 text-emerald-400" />
-                  <h4 className="text-sm font-bold text-white tracking-tight">
+                  <Receipt className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <h4 className="text-sm font-bold text-card-foreground tracking-tight">
                     Comprobantes emitidos (caja registradora externa)
                   </h4>
                 </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border ${
+                <Badge
+                  variant="outline"
+                  className={`text-[11px] font-mono font-bold ${
                     comprobantesResumen.porcentaje >= 80
-                      ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                      : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                      : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25'
                   }`}
                 >
                   {comprobantesResumen.porcentaje}% emitidos
-                </span>
+                </Badge>
               </div>
 
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="p-3 rounded-xl bg-[#0e2124] border border-[#163a3d]">
-                  <div className="text-lg font-extrabold font-mono text-emerald-400">
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                  <div className="text-lg font-extrabold font-mono text-emerald-700 dark:text-emerald-400">
                     {comprobantesResumen.emitidos}
                   </div>
-                  <div className="text-[11px] font-medium text-emerald-300 mt-0.5">
+                  <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 mt-0.5">
                     Emitidos
                   </div>
                 </div>
@@ -175,15 +186,15 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
                 <div
                   className={`p-3 rounded-xl border ${
                     comprobantesResumen.sinEmitir > 0
-                      ? 'bg-[#261e12] border-[#493718]'
-                      : 'bg-[#111a38] border-[#1e293b]'
+                      ? 'bg-amber-500/10 border-amber-500/25'
+                      : 'bg-muted/50 border-border'
                   }`}
                 >
                   <div
                     className={`text-lg font-extrabold font-mono ${
                       comprobantesResumen.sinEmitir > 0
-                        ? 'text-amber-400'
-                        : 'text-zinc-300'
+                        ? 'text-amber-700 dark:text-amber-400'
+                        : 'text-foreground'
                     }`}
                   >
                     {comprobantesResumen.sinEmitir}
@@ -191,145 +202,152 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
                   <div
                     className={`text-[11px] font-medium mt-0.5 ${
                       comprobantesResumen.sinEmitir > 0
-                        ? 'text-amber-300'
-                        : 'text-zinc-400'
+                        ? 'text-amber-700 dark:text-amber-400'
+                        : 'text-muted-foreground'
                     }`}
                   >
                     Sin emitir
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#101c38] border border-[#1d3161]">
-                  <div className="text-lg font-extrabold font-mono text-blue-400">
+                <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/25">
+                  <div className="text-lg font-extrabold font-mono text-blue-700 dark:text-blue-400">
                     {comprobantesResumen.totalEstadias}
                   </div>
-                  <div className="text-[11px] font-medium text-blue-300 mt-0.5">
+                  <div className="text-[11px] font-medium text-blue-700 dark:text-blue-400 mt-0.5">
                     Total estadías
                   </div>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       comprobantesResumen.porcentaje >= 80
                         ? 'bg-emerald-500'
-                        : 'bg-amber-400'
+                        : 'bg-amber-500'
                     }`}
                     style={{ width: `${Math.min(100, Math.max(0, comprobantesResumen.porcentaje))}%` }}
                   />
                 </div>
-                <p className="text-[11px] text-zinc-400">
+                <p className="text-[11px] text-muted-foreground">
                   Seguimiento informativo de comprobantes emitidos por caja registradora externa sobre las estadías finalizadas del turno.
                 </p>
               </div>
-            </div>
+            </Card>
           )}
 
           {conciliacionTurno && (
-            <div className="rounded-2xl border border-[#1e293b] bg-[#0c142b] p-5 shadow-xl space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+            <Card className="rounded-2xl border border-border ring-0 bg-card p-5 shadow-sm gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
                 <div className="flex items-center gap-2">
-                  <ArrowRightLeft className="w-4 h-4 text-blue-400" />
-                  <h4 className="text-sm font-bold text-white tracking-tight">
+                  <ArrowRightLeft className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <h4 className="text-sm font-bold text-card-foreground tracking-tight">
                     Conciliación del turno / Pase de posta
                   </h4>
                 </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                <Badge
+                  variant="outline"
+                  className={`text-[11px] font-semibold ${
                     conciliacionTurno.esTurnoCerrado
-                      ? 'bg-slate-800 text-zinc-300 border-slate-700'
-                      : 'bg-blue-500/15 text-blue-300 border-blue-500/30'
+                      ? 'bg-muted text-muted-foreground border-border'
+                      : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25'
                   }`}
                 >
                   {conciliacionTurno.esTurnoCerrado
                     ? 'Turno cerrado · Traspaso sellado'
                     : 'Turno en curso'}
-                </span>
+                </Badge>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-[#0e2124] border border-[#163a3d] flex items-center justify-between">
+                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <div>
-                      <div className="text-[11px] font-semibold text-emerald-300">
+                      <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                         Habitaciones cobradas
                       </div>
-                      <div className="text-[11px] text-zinc-400">
+                      <div className="text-[11px] text-muted-foreground">
                         Estadías finalizadas en este turno
                       </div>
                     </div>
                   </div>
-                  <div className="text-xl font-extrabold font-mono text-emerald-400">
+                  <div className="text-xl font-extrabold font-mono text-emerald-700 dark:text-emerald-400">
                     {conciliacionTurno.habitacionesCobradas}
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#101c38] border border-[#1d3161] flex items-center justify-between">
+                <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/25 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <BedDouble className="w-4 h-4 text-blue-400 shrink-0" />
+                    <BedDouble className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                     <div>
-                      <div className="text-[11px] font-semibold text-blue-300">
+                      <div className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
                         {conciliacionTurno.esTurnoCerrado
                           ? 'Habitaciones traspasadas'
                           : 'Habitaciones ocupadas / a traspasar'}
                       </div>
-                      <div className="text-[11px] font-mono text-zinc-400">
+                      <div className="text-[11px] font-mono text-muted-foreground">
                         Saldo pendiente: $ {totalSaldoTraspasado.toLocaleString('es-AR')}
                       </div>
                     </div>
                   </div>
-                  <div className="text-xl font-extrabold font-mono text-blue-400">
+                  <div className="text-xl font-extrabold font-mono text-blue-700 dark:text-blue-400">
                     {conciliacionTurno.habitacionesEnCurso.length}
                   </div>
                 </div>
               </div>
 
               {conciliacionTurno.habitacionesEnCurso.length === 0 ? (
-                <div className="py-4 px-3 rounded-xl bg-[#111a38] border border-[#1e293b] text-center text-xs text-zinc-400">
+                <div className="py-4 px-3 rounded-xl bg-muted/50 border border-border text-center text-xs text-muted-foreground">
                   No hay habitaciones ocupadas ni traspasadas en este turno.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-zinc-300">
-                    <thead className="bg-[#111a38] text-zinc-400 font-semibold uppercase text-[10px] tracking-wider border-b border-[#1e293b]">
-                      <tr>
-                        <th className="py-2.5 px-3">Habitación</th>
-                        <th className="py-2.5 px-3">Categoría</th>
-                        <th className="py-2.5 px-3">Ingreso</th>
-                        <th className="py-2.5 px-3 text-right">Saldo pendiente</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#1e293b]">
-                      {conciliacionTurno.habitacionesEnCurso.map((hab) => (
-                        <tr
-                          key={hab.estadia_id}
-                          className="hover:bg-slate-800/40 transition-colors"
-                        >
-                          <td className="py-2.5 px-3 font-mono font-bold text-white">
-                            Hab. {hab.habitacion_numero}
-                          </td>
-                          <td className="py-2.5 px-3 text-zinc-300">
-                            {hab.categoria}
-                          </td>
-                          <td className="py-2.5 px-3 font-mono text-zinc-400">
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="w-3 h-3 text-blue-400" />
-                              {formatCheckInTime(hab.fecha_ingreso)}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3 font-mono font-bold text-right text-amber-300">
-                            $ {Number(hab.saldo_pendiente || 0).toLocaleString('es-AR')}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <Table className="text-xs">
+                  <TableHeader className="bg-muted/60 [&_tr]:border-border">
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="py-2.5 px-3 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+                        Habitación
+                      </TableHead>
+                      <TableHead className="py-2.5 px-3 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+                        Categoría
+                      </TableHead>
+                      <TableHead className="py-2.5 px-3 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider">
+                        Ingreso
+                      </TableHead>
+                      <TableHead className="py-2.5 px-3 h-auto text-muted-foreground font-semibold uppercase text-[10px] tracking-wider text-right">
+                        Saldo pendiente
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {conciliacionTurno.habitacionesEnCurso.map((hab) => (
+                      <TableRow
+                        key={hab.estadia_id}
+                        className="border-border hover:bg-muted/40"
+                      >
+                        <TableCell className="py-2.5 px-3 font-mono font-bold text-foreground">
+                          Hab. {hab.habitacion_numero}
+                        </TableCell>
+                        <TableCell className="py-2.5 px-3 text-foreground/80">
+                          {hab.categoria}
+                        </TableCell>
+                        <TableCell className="py-2.5 px-3 font-mono text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                            {formatCheckInTime(hab.fecha_ingreso)}
+                          </span>
+                        </TableCell>
+                        <TableCell className="py-2.5 px-3 font-mono font-bold text-right text-amber-700 dark:text-amber-400">
+                          $ {Number(hab.saldo_pendiente || 0).toLocaleString('es-AR')}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
-            </div>
+            </Card>
           )}
         </div>
 
