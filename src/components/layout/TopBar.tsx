@@ -1,22 +1,50 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Search, Calendar, Clock, Bell, ChevronDown } from 'lucide-react';
+import { useState, useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { Menu } from '@base-ui/react/menu';
+import {
+  Search,
+  Calendar,
+  Clock,
+  Bell,
+  ChevronDown,
+  Wallet,
+  Users,
+  Settings,
+  LogOut,
+} from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { logoutAction } from '@/actions/auth';
+import type { TurnoCaja } from '@/types';
 
 interface TopBarProps {
   usuarioNombre?: string;
   usuarioRol?: string;
   searchPlaceholder?: string;
+  cajaAbierta?: boolean;
+  cajaTurno?: TurnoCaja | null;
+  cajaApertura?: string | null;
 }
+
+const TURNO_LABEL: Record<TurnoCaja, string> = {
+  MANANA: 'Turno Mañana',
+  TARDE: 'Turno Tarde',
+  NOCHE: 'Turno Noche',
+};
 
 export function TopBar({
   usuarioNombre = 'María Gómez',
   usuarioRol = 'Administradora',
   searchPlaceholder = 'Buscar habitación...',
+  cajaAbierta = false,
+  cajaTurno = null,
+  cajaApertura = null,
 }: TopBarProps) {
+  const router = useRouter();
+  const [isLoggingOut, startLogoutTransition] = useTransition();
   const [currentDateTime, setCurrentDateTime] = useState({
     fecha: '',
     hora: '',
@@ -53,6 +81,19 @@ export function TopBar({
   }, []);
 
   const inicialAvatar = usuarioNombre ? usuarioNombre.charAt(0).toUpperCase() : 'M';
+
+  const horaApertura = cajaApertura
+    ? new Date(cajaApertura).toLocaleTimeString('es-AR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null;
+
+  const handleLogout = () => {
+    startLogoutTransition(async () => {
+      await logoutAction();
+    });
+  };
 
   return (
     <header className="h-16 bg-sidebar/95 backdrop-blur-md border-b border-sidebar-border px-6 flex items-center justify-between sticky top-0 z-30 transition-colors">
@@ -97,17 +138,87 @@ export function TopBar({
           <span className="w-2 h-2 rounded-full bg-destructive absolute top-1.5 right-1.5 ring-2 ring-sidebar" />
         </Button>
 
-        {/* User Capsule */}
-        <div className="flex items-center gap-3 pl-3 border-l border-sidebar-border">
-          <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center text-sm shadow-sm">
-            {inicialAvatar}
-          </div>
-          <div className="hidden sm:block text-left leading-tight">
-            <p className="text-xs font-bold text-foreground tracking-tight">{usuarioNombre}</p>
-            <p className="text-[11px] text-muted-foreground font-mono">{usuarioRol}</p>
-          </div>
-          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden sm:block" />
-        </div>
+        {/* User Capsule Dropdown */}
+        <Menu.Root>
+          <Menu.Trigger
+            aria-label="Menú de usuario"
+            className="group flex items-center gap-3 pl-3 pr-2 py-1.5 rounded-xl border-l border-sidebar-border hover:bg-secondary/70 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center text-sm shadow-sm">
+              {inicialAvatar}
+            </div>
+            <div className="hidden sm:block text-left leading-tight">
+              <p className="text-xs font-bold text-foreground tracking-tight">{usuarioNombre}</p>
+              <p className="text-[11px] text-muted-foreground font-mono">{usuarioRol}</p>
+            </div>
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground hidden sm:block transition-transform duration-150 group-data-[popup-open]:rotate-180" />
+          </Menu.Trigger>
+
+          <Menu.Portal>
+            <Menu.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
+              <Menu.Popup className="w-64 rounded-xl bg-popover text-popover-foreground border border-border shadow-lg p-1.5 outline-none data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 transition-all duration-100">
+                {/* User & Shift Summary */}
+                <div className="px-2.5 py-2 space-y-1.5">
+                  <div>
+                    <p className="text-xs font-bold text-foreground truncate">{usuarioNombre}</p>
+                    <p className="text-[11px] text-muted-foreground font-mono">{usuarioRol}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border/60">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        cajaAbierta ? 'bg-emerald-500' : 'bg-amber-500'
+                      }`}
+                    />
+                    <span className="truncate">
+                      {cajaAbierta
+                        ? `Caja abierta${cajaTurno ? ` · ${TURNO_LABEL[cajaTurno]}` : ''}${
+                            horaApertura ? ` (${horaApertura})` : ''
+                          }`
+                        : 'Sin caja activa'}
+                    </span>
+                  </div>
+                </div>
+
+                <Menu.Separator className="my-1 h-px bg-border" />
+
+                <Menu.Item
+                  onClick={() => router.push('/dashboard/caja')}
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
+                >
+                  <Wallet className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Caja por turno</span>
+                </Menu.Item>
+
+                <Menu.Item
+                  onClick={() => router.push('/dashboard/personal')}
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
+                >
+                  <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Info. Personal</span>
+                </Menu.Item>
+
+                <Menu.Item
+                  onClick={() => router.push('/dashboard/configuracion')}
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
+                >
+                  <Settings className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Configuración</span>
+                </Menu.Item>
+
+                <Menu.Separator className="my-1 h-px bg-border" />
+
+                <Menu.Item
+                  disabled={isLoggingOut}
+                  onClick={handleLogout}
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-destructive hover:bg-destructive/10 data-[highlighted]:bg-destructive/10 cursor-pointer outline-none disabled:opacity-50"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{isLoggingOut ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
+                </Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
       </div>
     </header>
   );

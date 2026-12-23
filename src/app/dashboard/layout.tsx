@@ -32,6 +32,9 @@ export default async function DashboardLayout({
         <TopBar
           usuarioNombre={session.usuario.nombre_completo}
           usuarioRol={rolLabel}
+          cajaAbierta={session.caja_activa?.estado === 'ABIERTA'}
+          cajaTurno={session.caja_activa?.turno ?? null}
+          cajaApertura={session.caja_activa?.fecha_apertura ?? null}
         />
 
         {/* Workspace Content */}
