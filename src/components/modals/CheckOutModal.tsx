@@ -31,6 +31,9 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 
 interface CheckOutModalProps {
   room: HabitacionCardData;
@@ -217,85 +220,98 @@ export function CheckOutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#121217] border border-[#27272a] rounded-xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto animate-in fade-in-50 zoom-in-95">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-card text-card-foreground border border-border rounded-xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto animate-in fade-in-50 zoom-in-95">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#27272a] flex items-center justify-between bg-zinc-950/50">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/40">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-purple-950/60 border border-purple-500/40 text-purple-400">
+            <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/30 text-purple-600 dark:text-purple-400">
               <Receipt className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white font-mono uppercase tracking-tight">
+              <h2 className="text-base font-bold text-card-foreground font-mono uppercase tracking-tight">
                 Check-Out & Liquidación: Hab. {room.numero}
               </h2>
-              <p className="text-xs font-mono text-zinc-400">
+              <p className="text-xs font-mono text-muted-foreground">
                 {room.categoria.nombre} • {room.estado_actual}
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClose}
-            className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <X className="w-5 h-5" />
-          </button>
+          </Button>
         </div>
 
         {error && (
-          <div className="mx-6 mt-4 p-3 rounded-lg bg-red-950/40 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0 text-red-400" />
+          <div className="mx-6 mt-4 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Desglose de Liquidación */}
-          <div className="bg-zinc-950/70 border border-[#27272a] rounded-lg p-3.5 space-y-2.5 text-xs font-mono">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-zinc-800/70">
-              <span className="text-[11px] text-zinc-400">
+          <div className="bg-muted/40 border border-border rounded-lg p-3.5 space-y-2.5 text-xs font-mono">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
+              <span className="text-[11px] text-muted-foreground">
                 {getEsquemaLabel(calculoMatriz.esquema)} • {calculoMatriz.categoriaTarifa}
               </span>
               {esAjusteManual ? (
-                <span className="px-2 py-0.5 rounded bg-blue-500/20 border border-blue-500/40 text-blue-300 text-[10px] font-bold uppercase">
+                <Badge
+                  variant="outline"
+                  className="px-2 py-0.5 h-auto rounded bg-blue-500/15 border-blue-500/30 text-blue-700 dark:text-blue-300 text-[10px] font-bold uppercase"
+                >
                   Ajuste manual
-                </span>
+                </Badge>
               ) : calculoMatriz.excedioTolerancia ? (
-                <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold uppercase flex items-center gap-1">
+                <Badge
+                  variant="outline"
+                  className="px-2 py-0.5 h-auto rounded bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase flex items-center gap-1"
+                >
                   <AlertTriangle className="w-3 h-3" />
                   <span>Cambio de tramo</span>
-                </span>
+                </Badge>
               ) : (
-                <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase">
+                <Badge
+                  variant="outline"
+                  className="px-2 py-0.5 h-auto rounded bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold uppercase"
+                >
                   En término
-                </span>
+                </Badge>
               )}
             </div>
 
-            <div className="flex justify-between items-center text-zinc-400">
+            <div className="flex justify-between items-center text-muted-foreground">
               <span>Tramo contratado:</span>
-              <span className="text-zinc-200">
-                {calculoMatriz.etiquetaTramoContratado} (${calculoMatriz.precioContratado.toLocaleString('es-AR')})
+              <span className="text-foreground">
+                {calculoMatriz.etiquetaTramoContratado} ($
+                {calculoMatriz.precioContratado.toLocaleString('es-AR')})
               </span>
             </div>
 
-            <div className="flex justify-between items-center text-zinc-400">
+            <div className="flex justify-between items-center text-muted-foreground">
               <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-zinc-500" />
+                <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                 <span>Tiempo transcurrido:</span>
               </span>
-              <span className="text-white font-semibold">
+              <span className="text-foreground font-semibold">
                 {formatDuracionMinutos(calculoMatriz.minutosTranscurridos)}{' '}
-                <span className="text-zinc-500 font-normal">
-                  ({calculoMatriz.minutosTranscurridos} min · tol. {calculoMatriz.toleranciaMinutos} min)
+                <span className="text-muted-foreground font-normal">
+                  ({calculoMatriz.minutosTranscurridos} min · tol.{' '}
+                  {calculoMatriz.toleranciaMinutos} min)
                 </span>
               </span>
             </div>
 
             {calculoMatriz.excedioTolerancia && (
-              <div className="p-2 rounded bg-amber-950/30 border border-amber-500/30 text-amber-200 text-[11px] flex items-start gap-2">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400 mt-0.5" />
+              <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-[11px] flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                 <span>
                   Excedió la tolerancia de {calculoMatriz.toleranciaMinutos} min (+
                   {calculoMatriz.minutosExcedidos} min sobre el tramo contratado).
@@ -306,26 +322,26 @@ export function CheckOutModal({
               </div>
             )}
 
-            <div className="flex justify-between items-center text-zinc-300 pt-1">
+            <div className="flex justify-between items-center text-foreground pt-1">
               <span>Tramo aplicado ({etiquetaTramoFinal}):</span>
-              <span className="text-white font-bold">
+              <span className="text-foreground font-bold">
                 ${montoTiempoFinal.toLocaleString('es-AR')}
               </span>
             </div>
 
             {recargoFinal > 0 && (
-              <div className="flex justify-between items-center text-amber-300">
+              <div className="flex justify-between items-center text-amber-700 dark:text-amber-300">
                 <span>Diferencia por cambio de tramo:</span>
                 <span className="font-bold">+${recargoFinal.toLocaleString('es-AR')}</span>
               </div>
             )}
 
             {/* Selector opcional de tramo para excepciones */}
-            <div className="pt-2 border-t border-zinc-800/60 space-y-1.5">
+            <div className="pt-2 border-t border-border space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="checkout-tramo-select"
-                  className="text-[10px] uppercase tracking-wider text-zinc-400"
+                  className="text-[10px] uppercase tracking-wider text-muted-foreground"
                 >
                   Confirmar o ajustar tramo (excepciones)
                 </label>
@@ -333,7 +349,7 @@ export function CheckOutModal({
                   <button
                     type="button"
                     onClick={() => setTramoManualMin(null)}
-                    className="inline-flex items-center gap-1 text-[10px] text-blue-400 hover:text-blue-300 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Volver a automático</span>
@@ -347,7 +363,7 @@ export function CheckOutModal({
                   const val = e.target.value;
                   setTramoManualMin(val === 'AUTO' ? null : Number(val));
                 }}
-                className="w-full bg-[#09090b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-zinc-500"
+                className="w-full bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring"
               >
                 <option value="AUTO">
                   Automático: {calculoMatriz.etiquetaTramoAplicado} — $
@@ -362,8 +378,8 @@ export function CheckOutModal({
             </div>
 
             {montoConsumosBar > 0 && (
-              <div className="pt-1.5 pb-1 border-t border-zinc-800/60 space-y-1">
-                <div className="flex justify-between items-center text-amber-300 font-semibold">
+              <div className="pt-1.5 pb-1 border-t border-border space-y-1">
+                <div className="flex justify-between items-center text-amber-700 dark:text-amber-300 font-semibold">
                   <span className="flex items-center gap-1">
                     <ShoppingBag className="w-3.5 h-3.5" />
                     <span>Consumos de Kiosco / Bar ({consumos.length}):</span>
@@ -371,13 +387,13 @@ export function CheckOutModal({
                   <span>+${montoConsumosBar.toLocaleString('es-AR')}</span>
                 </div>
                 {consumos.length > 0 && (
-                  <div className="space-y-0.5 pl-4 text-[11px] text-zinc-400">
+                  <div className="space-y-0.5 pl-4 text-[11px] text-muted-foreground">
                     {consumos.map((c) => (
                       <div key={c.id} className="flex justify-between">
                         <span>
                           {c.cantidad}x {c.nombre_producto}
                         </span>
-                        <span className="text-zinc-300 font-mono">
+                        <span className="text-foreground font-mono">
                           ${c.subtotal.toLocaleString('es-AR')}
                         </span>
                       </div>
@@ -387,17 +403,19 @@ export function CheckOutModal({
               </div>
             )}
 
-            <div className="pt-2 border-t border-zinc-800 flex justify-between items-center">
-              <span className="text-sm font-bold text-white uppercase">Total a Liquidar:</span>
-              <span className="text-lg font-bold text-emerald-400">
+            <div className="pt-2 border-t border-border flex justify-between items-center">
+              <span className="text-sm font-bold text-foreground uppercase">
+                Total a Liquidar:
+              </span>
+              <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                 ${totalLiquidacion.toLocaleString('es-AR')}
               </span>
             </div>
           </div>
 
           {/* Comprobante emitido en caja registradora externa */}
-          <div className="p-3.5 rounded-lg bg-zinc-950/70 border border-[#27272a] space-y-2">
-            <label className="block text-xs font-mono uppercase tracking-wider text-zinc-300">
+          <div className="p-3.5 rounded-lg bg-muted/40 border border-border space-y-2">
+            <label className="block text-xs font-mono uppercase tracking-wider text-muted-foreground">
               Comprobante emitido en caja registradora
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -406,8 +424,8 @@ export function CheckOutModal({
                 onClick={() => setComprobanteEmitido(true)}
                 className={`py-2 px-3 rounded-lg border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   comprobanteEmitido
-                    ? 'bg-emerald-950/60 border-emerald-500 text-emerald-300'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                    ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-background border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground'
                 }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
@@ -418,8 +436,8 @@ export function CheckOutModal({
                 onClick={() => setComprobanteEmitido(false)}
                 className={`py-2 px-3 rounded-lg border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   !comprobanteEmitido
-                    ? 'bg-zinc-800 border-zinc-500 text-white'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                    ? 'bg-secondary border-foreground/30 text-foreground'
+                    : 'bg-background border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground'
                 }`}
               >
                 <XCircle className="w-3.5 h-3.5" />
@@ -431,24 +449,28 @@ export function CheckOutModal({
           {/* Atajos de Pago Rápido */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-mono uppercase tracking-wider text-zinc-300">
+              <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
                 Medios de Pago
               </label>
               <div className="flex items-center gap-1">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={() => handleSetSinglePayment('EFECTIVO')}
-                  className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-zinc-300 cursor-pointer"
+                  className="text-[10px] font-mono cursor-pointer"
                 >
                   Todo Efectivo
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={() => handleSetSinglePayment('TARJETA_DEBITO')}
-                  className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-mono text-zinc-300 cursor-pointer"
+                  className="text-[10px] font-mono cursor-pointer"
                 >
                   Todo Tarjeta
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -461,17 +483,17 @@ export function CheckOutModal({
                     onChange={(e) =>
                       handlePaymentChange(idx, 'metodo', e.target.value as MetodoPago)
                     }
-                    className="bg-[#09090b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-zinc-500 w-44"
+                    className="bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring w-44 h-8"
                   >
                     <option value="EFECTIVO">Efectivo</option>
                     <option value="TARJETA_DEBITO">Tarjeta</option>
                   </select>
 
                   <div className="relative flex-1">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-mono pointer-events-none">
                       $
                     </span>
-                    <input
+                    <Input
                       type="number"
                       step="1"
                       min="0"
@@ -480,18 +502,20 @@ export function CheckOutModal({
                         handlePaymentChange(idx, 'monto', Number(e.target.value))
                       }
                       placeholder="0"
-                      className="w-full bg-[#09090b] border border-[#27272a] rounded-lg pl-6 pr-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-zinc-500"
+                      className="w-full bg-background pl-6 pr-2.5 h-8 text-xs md:text-xs font-mono"
                     />
                   </div>
 
                   {pagos.length > 1 && (
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={() => handleRemovePaymentRow(idx)}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-800 cursor-pointer"
+                      className="text-muted-foreground hover:text-destructive cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}
@@ -499,7 +523,7 @@ export function CheckOutModal({
               <button
                 type="button"
                 onClick={handleAddPaymentRow}
-                className="w-full py-1.5 rounded-lg border border-dashed border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-zinc-200 text-xs font-mono flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                className="w-full py-1.5 rounded-lg border border-dashed border-border hover:border-foreground/30 text-muted-foreground hover:text-foreground text-xs font-mono flex items-center justify-center gap-1 cursor-pointer transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Dividir con otro medio de pago</span>
@@ -508,27 +532,31 @@ export function CheckOutModal({
           </div>
 
           {/* Estado de Cobro */}
-          <div className="p-3 rounded-lg bg-zinc-950/80 border border-[#27272a] flex items-center justify-between text-xs font-mono">
+          <div className="p-3 rounded-lg bg-muted/50 border border-border flex items-center justify-between text-xs font-mono">
             <div>
-              <span className="text-zinc-500 text-[10px] block uppercase">Total Declarado</span>
-              <span className="font-bold text-white">${totalAsignado.toLocaleString('es-AR')}</span>
+              <span className="text-muted-foreground text-[10px] block uppercase">
+                Total Declarado
+              </span>
+              <span className="font-bold text-foreground">
+                ${totalAsignado.toLocaleString('es-AR')}
+              </span>
             </div>
 
             {saldoPendiente > 0 ? (
               <div className="text-right">
-                <span className="text-red-400 text-[10px] block uppercase font-bold">
+                <span className="text-destructive text-[10px] block uppercase font-bold">
                   Saldo Restante
                 </span>
-                <span className="font-bold text-red-400">
+                <span className="font-bold text-destructive">
                   -${saldoPendiente.toLocaleString('es-AR')}
                 </span>
               </div>
             ) : (
               <div className="text-right">
-                <span className="text-emerald-400 text-[10px] block uppercase font-bold">
+                <span className="text-emerald-600 dark:text-emerald-400 text-[10px] block uppercase font-bold">
                   {vuelto > 0 ? 'Vuelto a Entregar' : '100% Cubierto'}
                 </span>
-                <span className="font-bold text-emerald-400">
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">
                   {vuelto > 0 ? `$${vuelto.toLocaleString('es-AR')}` : 'Listo para Checkout'}
                 </span>
               </div>
@@ -537,18 +565,19 @@ export function CheckOutModal({
 
           {/* Botón de Confirmación */}
           <div className="flex items-center gap-2 pt-2">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
               disabled={isPending}
-              className="flex-1 py-2.5 px-4 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-mono transition-colors cursor-pointer"
+              className="flex-1 h-10 text-xs font-mono cursor-pointer"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={isPending || saldoPendiente > 0}
-              className="flex-1 py-2.5 px-4 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:bg-zinc-800 disabled:text-zinc-600 disabled:cursor-not-allowed text-white text-xs font-mono font-bold tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-lg shadow-purple-600/20"
+              className="flex-1 h-10 bg-purple-600 hover:bg-purple-500 text-white text-xs font-mono font-bold tracking-wider cursor-pointer gap-1.5 shadow-sm"
             >
               {isPending ? (
                 <>
@@ -561,10 +590,10 @@ export function CheckOutModal({
                   <span>Cobrar y Pasar a Limpieza / Ventilación</span>
                 </>
               )}
-            </button>
+            </Button>
           </div>
 
-          <p className="text-[10px] text-zinc-500 text-center font-mono pt-1">
+          <p className="text-[10px] text-muted-foreground text-center font-mono pt-1">
             * Protocolo antifraude: Al cobrar, la habitación pasa obligatoriamente a Limpieza / Ventilación.
           </p>
         </form>

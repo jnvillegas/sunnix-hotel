@@ -52,9 +52,9 @@ export function RoomTimer({ fechaVencimiento, onWarning, className = '' }: RoomT
   if (timeLeft.isOvertime) {
     return (
       <div
-        className={`flex items-center gap-1 text-xs font-mono font-bold text-red-400 bg-red-950/40 px-2 py-0.5 rounded border border-red-500/40 animate-pulse ${className}`}
+        className={`flex items-center gap-1 text-xs font-mono font-bold text-red-700 dark:text-red-400 bg-red-500/10 px-2 py-0.5 rounded border border-red-500/30 animate-pulse ${className}`}
       >
-        <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
+        <AlertTriangle className="w-3 h-3 text-red-600 dark:text-red-400 shrink-0" />
         <span>+{timeLeft.formatted}</span>
       </div>
     );
@@ -63,9 +63,9 @@ export function RoomTimer({ fechaVencimiento, onWarning, className = '' }: RoomT
   if (timeLeft.isWarning) {
     return (
       <div
-        className={`flex items-center gap-1 text-xs font-mono font-bold text-amber-400 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-500/40 animate-pulse ${className}`}
+        className={`flex items-center gap-1 text-xs font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30 animate-pulse ${className}`}
       >
-        <Clock className="w-3 h-3 text-amber-400 shrink-0" />
+        <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
         <span>{timeLeft.formatted}</span>
       </div>
     );
@@ -73,9 +73,9 @@ export function RoomTimer({ fechaVencimiento, onWarning, className = '' }: RoomT
 
   return (
     <div
-      className={`flex items-center gap-1 text-xs font-mono font-medium text-zinc-300 bg-zinc-900/60 px-2 py-0.5 rounded border border-zinc-800 ${className}`}
+      className={`flex items-center gap-1 text-xs font-mono font-medium text-foreground bg-muted px-2 py-0.5 rounded border border-border ${className}`}
     >
-      <Clock className="w-3 h-3 text-zinc-500 shrink-0" />
+      <Clock className="w-3 h-3 text-muted-foreground shrink-0" />
       <span>{timeLeft.formatted}</span>
     </div>
   );

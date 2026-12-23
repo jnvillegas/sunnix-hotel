@@ -47,12 +47,12 @@ export function RoomGrid({
 
   if (filteredRooms.length === 0) {
     return (
-      <div className="p-12 rounded-xl bg-[#121217]/50 border border-zinc-800 text-center flex flex-col items-center justify-center">
-        <Search className="w-8 h-8 text-zinc-600 mb-2" />
-        <p className="text-sm font-mono text-zinc-400">
+      <div className="p-12 rounded-xl bg-card border border-border text-center flex flex-col items-center justify-center">
+        <Search className="w-8 h-8 text-muted-foreground mb-2" />
+        <p className="text-sm font-mono text-foreground">
           No se encontraron habitaciones con el criterio seleccionado.
         </p>
-        <span className="text-xs text-zinc-600 mt-1">
+        <span className="text-xs text-muted-foreground mt-1">
           Intente restablecer los filtros o la búsqueda.
         </span>
       </div>

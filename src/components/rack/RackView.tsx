@@ -8,6 +8,9 @@ import { useRackRealtime } from '@/hooks/useRackRealtime';
 import { HabitacionesKPICards } from './HabitacionesKPICards';
 import { RoomPhotoCard } from './RoomPhotoCard';
 import { RoomDetailDrawer } from './RoomDetailDrawer';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
 
 const CheckInModal = dynamic(
   () => import('@/components/modals/CheckInModal').then((m) => m.CheckInModal),
@@ -117,22 +120,22 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
       {/* 1. Hero Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white tracking-tight">
+          <h1 className="text-2xl font-black text-foreground tracking-tight">
             Gestión de habitaciones
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Controlá en tiempo real la ocupación y el estado de cada habitación.
           </p>
         </div>
 
-        <button
+        <Button
           type="button"
           onClick={handleQuickRegister}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563eb] hover:bg-blue-600 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-blue-900/40 transition-all cursor-pointer"
+          className="h-auto gap-2 px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-sm cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Registrar estadía</span>
-        </button>
+        </Button>
       </div>
 
       {/* 2. Top 5 KPI Cards Row */}
@@ -143,15 +146,15 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
       />
 
       {/* 3. Filter Controls Row */}
-      <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0f172a] border border-[#1e293b]">
+      <Card className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 p-3.5 rounded-2xl bg-card text-card-foreground border border-border ring-0">
         {/* Dropdowns Filters */}
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="text-zinc-500 text-[11px]">Estado:</span>
+            <span className="text-muted-foreground text-[11px]">Estado:</span>
             <select
               value={filterEstado}
               onChange={(e) => setFilterEstado(e.target.value)}
-              className="bg-[#1e293b] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring"
             >
               <option value="TODOS">Todos</option>
               <option value="LIBRE">Disponible</option>
@@ -162,11 +165,11 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-zinc-500 text-[11px]">Categoría:</span>
+            <span className="text-muted-foreground text-[11px]">Categoría:</span>
             <select
               value={filterCategoria}
               onChange={(e) => setFilterCategoria(e.target.value)}
-              className="bg-[#1e293b] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring"
             >
               <option value="TODAS">Todas</option>
               <option value="Estándar">Estándar</option>
@@ -179,11 +182,11 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-zinc-500 text-[11px]">Turno:</span>
+            <span className="text-muted-foreground text-[11px]">Turno:</span>
             <select
               value={filterTurno}
               onChange={(e) => setFilterTurno(e.target.value)}
-              className="bg-[#1e293b] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500"
+              className="bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring"
             >
               <option value="TODOS">Todos</option>
               {WORK_SHIFTS.map((shift) => (
@@ -198,19 +201,19 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
         {/* Search & View Switcher */}
         <div className="flex items-center gap-3">
           <div className="relative flex-1 sm:w-64">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar habitación..."
-              className="w-full bg-[#1e293b] border border-slate-700 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-blue-500"
+              className="w-full bg-background rounded-xl pl-8 pr-7 h-8 text-xs md:text-xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -218,14 +221,14 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           </div>
 
           {/* View Mode Toggle */}
-          <div className="flex items-center gap-1 p-1 bg-[#1e293b] border border-slate-700 rounded-xl text-xs">
+          <div className="flex items-center gap-1 p-1 bg-muted border border-border rounded-xl text-xs">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 viewMode === 'grid'
-                  ? 'bg-[#2563eb] text-white'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -234,10 +237,10 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-[#2563eb] text-white'
-                  : 'text-zinc-400 hover:text-white'
+                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -245,16 +248,16 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* 4. Main Content: Grid + Side Drawer */}
       <div className="flex flex-col lg:flex-row items-start gap-6">
         {/* Rooms Grid */}
         <div className="flex-1 min-w-0 w-full">
           {filteredRooms.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl bg-[#0f172a] border border-[#1e293b] text-zinc-500 font-mono text-xs">
+            <Card className="p-12 text-center rounded-2xl bg-card border border-border ring-0 text-muted-foreground font-mono text-xs">
               No hay habitaciones coincidentes con los filtros seleccionados.
-            </div>
+            </Card>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredRooms.map((room) => (

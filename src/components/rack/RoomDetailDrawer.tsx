@@ -2,19 +2,21 @@
 
 import { useState } from 'react';
 import type { HabitacionCardData } from '@/types';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import {
   X,
   Clock,
   User,
   Coffee,
   Calendar,
-  AlertCircle,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   LogOut,
   PlusCircle,
-  Sparkles,
 } from 'lucide-react';
 
 interface RoomDetailDrawerProps {
@@ -161,19 +163,38 @@ export function RoomDetailDrawer({
   const isLimpieza = room.estado_actual === 'LIMPIEZA';
 
   // Badge styles
-  const statusStyles: Record<string, { label: string; bg: string; text: string }> = {
-    LIBRE: { label: 'Disponible', bg: 'bg-emerald-500/10 border-emerald-500/30', text: 'text-emerald-400' },
-    OCUPADA: { label: 'Ocupada', bg: 'bg-blue-500/10 border-blue-500/30', text: 'text-blue-400' },
-    POR_VENCER: { label: 'Por Vencer', bg: 'bg-amber-500/10 border-amber-500/30', text: 'text-amber-400' },
-    EN_COBRO: { label: 'En Cobro', bg: 'bg-purple-500/10 border-purple-500/30', text: 'text-purple-400' },
-    LIMPIEZA: { label: 'Limpieza / Ventilación', bg: 'bg-amber-500/10 border-amber-500/30', text: 'text-amber-400' },
-    MANTENIMIENTO: { label: 'Mantenimiento', bg: 'bg-pink-500/10 border-pink-500/30', text: 'text-pink-400' },
+  const statusStyles: Record<string, { label: string; className: string }> = {
+    LIBRE: {
+      label: 'Disponible',
+      className:
+        'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400',
+    },
+    OCUPADA: {
+      label: 'Ocupada',
+      className: 'bg-blue-500/10 border-blue-500/25 text-blue-700 dark:text-blue-400',
+    },
+    POR_VENCER: {
+      label: 'Por Vencer',
+      className: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
+    },
+    EN_COBRO: {
+      label: 'En Cobro',
+      className:
+        'bg-purple-500/10 border-purple-500/25 text-purple-700 dark:text-purple-400',
+    },
+    LIMPIEZA: {
+      label: 'Limpieza / Ventilación',
+      className: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400',
+    },
+    MANTENIMIENTO: {
+      label: 'Mantenimiento',
+      className: 'bg-pink-500/10 border-pink-500/25 text-pink-700 dark:text-pink-400',
+    },
   };
 
   const status = statusStyles[room.estado_actual] || {
     label: room.estado_actual,
-    bg: 'bg-zinc-800 border-zinc-700',
-    text: 'text-zinc-300',
+    className: 'bg-muted border-border text-muted-foreground',
   };
 
   // Cálculos de horarios si está ocupada
@@ -191,30 +212,33 @@ export function RoomDetailDrawer({
   const consumosMonto = room.estadia_activa?.monto_consumos || 0;
 
   return (
-    <div className="w-full lg:w-96 bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 shadow-2xl flex flex-col space-y-4">
+    <Card className="w-full lg:w-96 bg-card text-card-foreground border border-border ring-0 rounded-2xl p-5 shadow-lg flex flex-col gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+      <div className="flex items-center justify-between pb-3 border-b border-border">
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-white tracking-tight">
+          <h2 className="text-base font-bold text-card-foreground tracking-tight">
             Habitación {room.numero}
           </h2>
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${status.bg} ${status.text}`}
+          <Badge
+            variant="outline"
+            className={`px-2.5 py-0.5 h-auto text-xs font-semibold ${status.className}`}
           >
             {status.label}
-          </span>
+          </Badge>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           onClick={onClose}
-          className="p-1 rounded-lg hover:bg-slate-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+          className="text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <X className="w-4 h-4" />
-        </button>
+        </Button>
       </div>
 
       {/* Image Carousel */}
-      <div className="relative w-full h-44 rounded-xl overflow-hidden bg-slate-900 border border-slate-800">
+      <div className="relative w-full h-44 rounded-xl overflow-hidden bg-muted border border-border">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={photos[photoIndex]}
@@ -229,14 +253,14 @@ export function RoomDetailDrawer({
             <button
               type="button"
               onClick={prevPhoto}
-              className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm"
+              className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={nextPhoto}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-sm cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -257,56 +281,63 @@ export function RoomDetailDrawer({
       </div>
 
       {/* Specs Grid */}
-      <div className="grid grid-cols-2 gap-3 text-xs bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl">
+      <div className="grid grid-cols-2 gap-3 text-xs bg-muted/50 border border-border p-3 rounded-xl">
         <div>
-          <span className="text-[11px] text-zinc-400 block">Categoría</span>
-          <span className="font-semibold text-white">{room.categoria.nombre}</span>
+          <span className="text-[11px] text-muted-foreground block">Categoría</span>
+          <span className="font-semibold text-card-foreground">{room.categoria.nombre}</span>
         </div>
         <div className="text-right">
-          <span className="text-[11px] text-zinc-400 block">Tarifa Base</span>
-          <span className="font-semibold text-emerald-400">$ 6.000 / hora</span>
+          <span className="text-[11px] text-muted-foreground block">Tarifa Base</span>
+          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+            $ 6.000 / hora
+          </span>
         </div>
       </div>
 
       {/* Stay Details if Occupied */}
       {isOcupada && (
-        <div className="space-y-2 text-xs border-t border-slate-800/80 pt-3">
-          <div className="flex items-center justify-between text-zinc-300">
-            <span className="flex items-center gap-1.5 text-zinc-400">
-              <User className="w-3.5 h-3.5 text-blue-400" /> Huéspedes:
+        <div className="space-y-2 text-xs pt-1">
+          <Separator className="mb-3" />
+          <div className="flex items-center justify-between text-foreground">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <User className="w-3.5 h-3.5 text-primary" /> Huéspedes:
             </span>
-            <span className="font-medium text-white">Pareja</span>
+            <span className="font-medium text-card-foreground">Pareja</span>
           </div>
 
-          <div className="flex items-center justify-between text-zinc-300">
-            <span className="flex items-center gap-1.5 text-zinc-400">
-              <Clock className="w-3.5 h-3.5 text-blue-400" /> Ingreso:
+          <div className="flex items-center justify-between text-foreground">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Clock className="w-3.5 h-3.5 text-primary" /> Ingreso:
             </span>
-            <span className="font-mono text-zinc-200">{horaIngreso} hs</span>
+            <span className="font-mono text-card-foreground">{horaIngreso} hs</span>
           </div>
 
-          <div className="flex items-center justify-between text-zinc-300">
-            <span className="flex items-center gap-1.5 text-zinc-400">
-              <Calendar className="w-3.5 h-3.5 text-blue-400" /> Salida prevista:
+          <div className="flex items-center justify-between text-foreground">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Calendar className="w-3.5 h-3.5 text-primary" /> Salida prevista:
             </span>
-            <span className="font-mono text-zinc-200">{horaSalidaPrevista} hs</span>
+            <span className="font-mono text-card-foreground">{horaSalidaPrevista} hs</span>
           </div>
 
-          <div className="flex items-center justify-between py-1 px-2 rounded-lg bg-red-950/20 border border-red-500/20">
-            <span className="text-red-400 font-medium">Tiempo transcurrido:</span>
-            <span className="font-mono font-bold text-red-400">2 h 15 min</span>
-          </div>
-
-          <div className="flex items-center justify-between text-zinc-300">
-            <span className="text-zinc-400">Tiempo restante:</span>
-            <span className="font-mono text-zinc-200">1 h 15 min</span>
-          </div>
-
-          <div className="flex items-center justify-between text-zinc-300 pt-1">
-            <span className="flex items-center gap-1.5 text-zinc-400">
-              <Coffee className="w-3.5 h-3.5 text-purple-400" /> Consumos Bar:
+          <div className="flex items-center justify-between py-1 px-2 rounded-lg bg-red-500/10 border border-red-500/25">
+            <span className="text-red-700 dark:text-red-400 font-medium">
+              Tiempo transcurrido:
             </span>
-            <span className="font-mono font-bold text-purple-400">
+            <span className="font-mono font-bold text-red-700 dark:text-red-400">
+              2 h 15 min
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between text-foreground">
+            <span className="text-muted-foreground">Tiempo restante:</span>
+            <span className="font-mono text-card-foreground">1 h 15 min</span>
+          </div>
+
+          <div className="flex items-center justify-between text-foreground pt-1">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Coffee className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" /> Consumos Bar:
+            </span>
+            <span className="font-mono font-bold text-purple-600 dark:text-purple-400">
               ${consumosMonto.toLocaleString('es-AR')}
             </span>
           </div>
@@ -315,7 +346,7 @@ export function RoomDetailDrawer({
 
       {/* Observations */}
       <div>
-        <label className="text-[11px] font-medium text-zinc-400 block mb-1">
+        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
           Observaciones
         </label>
         <textarea
@@ -323,56 +354,58 @@ export function RoomDetailDrawer({
           value={observaciones}
           onChange={(e) => setObservaciones(e.target.value)}
           placeholder="Sin observaciones registradas..."
-          className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500 transition-colors resize-none"
+          className="w-full bg-background border border-input rounded-lg p-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring transition-colors resize-none"
         />
       </div>
 
       {/* Action Buttons */}
-      <div className="space-y-2 pt-2 border-t border-slate-800">
+      <div className="space-y-2 pt-2 border-t border-border">
         {isLibre && (
-          <button
+          <Button
             type="button"
             onClick={() => onCheckIn(room)}
-            className="w-full py-2.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wide bg-[#2563eb] hover:bg-blue-600 text-white shadow-lg shadow-blue-900/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-10 rounded-xl font-bold text-xs uppercase tracking-wide shadow-sm cursor-pointer gap-2"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Registrar Estadía (Check-in)</span>
-          </button>
+          </Button>
         )}
 
         {isOcupada && (
           <div className="grid grid-cols-2 gap-2">
-            <button
+            <Button
               type="button"
+              variant="secondary"
               onClick={() => onRoomService(room)}
-              className="py-2.5 px-3 rounded-xl font-semibold text-xs bg-[#1e293b] hover:bg-slate-700 text-white border border-slate-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-10 rounded-xl font-semibold text-xs border border-border cursor-pointer gap-1.5"
             >
-              <Coffee className="w-3.5 h-3.5 text-purple-400" />
+              <Coffee className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
               <span>Cargar Bar</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="destructive"
               onClick={() => onCheckOut(room)}
-              className="py-2.5 px-3 rounded-xl font-semibold text-xs bg-red-950/30 hover:bg-red-900/40 text-red-400 border border-red-500/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-10 rounded-xl font-semibold text-xs border border-destructive/30 cursor-pointer gap-1.5"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Finalizar y cerrar</span>
-            </button>
+            </Button>
           </div>
         )}
 
         {isLimpieza && onFinishCleaning && (
-          <button
+          <Button
             type="button"
             onClick={() => onFinishCleaning(room)}
-            className="w-full py-2.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wide bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-10 rounded-xl font-bold text-xs uppercase tracking-wide bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm cursor-pointer gap-2"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Marcar como finalizada (Liberar)</span>
-          </button>
+          </Button>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

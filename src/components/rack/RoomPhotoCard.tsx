@@ -3,6 +3,9 @@
 import React from 'react';
 import type { HabitacionCardData } from '@/types';
 import { User, Clock, MoreVertical, DollarSign } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 
 interface RoomPhotoCardProps {
   room: HabitacionCardData;
@@ -52,51 +55,43 @@ export function RoomPhotoCard({
 }: RoomPhotoCardProps) {
   const coverUrl = SUITE_COVERS[room.numero] || DEFAULT_COVER;
 
-  // Estado y Badges
-  const statusBadges: Record<string, { label: string; bg: string; text: string; border: string }> = {
+  // Estado y Badges (sobre foto con fondo translúcido legible en Light y Dark)
+  const statusBadges: Record<string, { label: string; className: string }> = {
     LIBRE: {
       label: 'Disponible',
-      bg: 'bg-emerald-950/70',
-      text: 'text-emerald-300',
-      border: 'border-emerald-500/50',
+      className:
+        'bg-background/85 dark:bg-zinc-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-500/40',
     },
     OCUPADA: {
       label: 'Ocupada',
-      bg: 'bg-blue-950/70',
-      text: 'text-cyan-300',
-      border: 'border-blue-500/50',
+      className:
+        'bg-background/85 dark:bg-zinc-950/80 text-blue-700 dark:text-cyan-300 border-blue-500/40',
     },
     POR_VENCER: {
       label: 'Por Vencer',
-      bg: 'bg-amber-950/70',
-      text: 'text-amber-300',
-      border: 'border-amber-500/50',
+      className:
+        'bg-background/85 dark:bg-zinc-950/80 text-amber-700 dark:text-amber-300 border-amber-500/40',
     },
     EN_COBRO: {
       label: 'En Cobro',
-      bg: 'bg-purple-950/70',
-      text: 'text-purple-300',
-      border: 'border-purple-500/50',
+      className:
+        'bg-background/85 dark:bg-zinc-950/80 text-purple-700 dark:text-purple-300 border-purple-500/40',
     },
     LIMPIEZA: {
       label: 'Limpieza / Ventilación',
-      bg: 'bg-amber-950/70',
-      text: 'text-amber-300',
-      border: 'border-amber-500/50',
+      className:
+        'bg-background/85 dark:bg-zinc-950/80 text-amber-700 dark:text-amber-300 border-amber-500/40',
     },
     MANTENIMIENTO: {
       label: 'Mantenimiento',
-      bg: 'bg-zinc-900/80',
-      text: 'text-zinc-400',
-      border: 'border-zinc-700',
+      className:
+        'bg-background/85 dark:bg-zinc-950/80 text-muted-foreground border-border',
     },
   };
 
   const badge = statusBadges[room.estado_actual] || {
     label: room.estado_actual,
-    bg: 'bg-zinc-800',
-    text: 'text-zinc-200',
-    border: 'border-zinc-700',
+    className: 'bg-background/85 dark:bg-zinc-950/80 text-foreground border-border',
   };
 
   const isOcupada = room.estado_actual === 'OCUPADA' || room.estado_actual === 'POR_VENCER';
@@ -119,14 +114,14 @@ export function RoomPhotoCard({
   return (
     <div
       onClick={() => onSelect(room)}
-      className={`group relative rounded-2xl overflow-hidden bg-[#0f172a] border transition-all duration-200 cursor-pointer shadow-lg hover:shadow-2xl flex flex-col ${
+      className={`group relative rounded-2xl overflow-hidden bg-card text-card-foreground border transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md flex flex-col ${
         isSelected
-          ? 'border-blue-500 ring-2 ring-blue-500/30 shadow-blue-950/40'
-          : 'border-[#1e293b] hover:border-slate-700'
+          ? 'border-primary ring-2 ring-primary/30 shadow-md'
+          : 'border-border hover:border-foreground/25'
       }`}
     >
       {/* Photo Container */}
-      <div className="relative w-full h-36 sm:h-40 overflow-hidden bg-slate-900">
+      <div className="relative w-full h-36 sm:h-40 overflow-hidden bg-muted">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={coverUrl}
@@ -136,16 +131,17 @@ export function RoomPhotoCard({
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
 
-        {/* Gradient Overlay for Text Legibility */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-transparent to-black/30" />
+        {/* Gradient Overlay for Photo Depth & Badge Legibility */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25" />
 
         {/* Floating Status Badge (Top Right) */}
         <div className="absolute top-2.5 right-2.5 z-10">
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold backdrop-blur-md border shadow-sm ${badge.bg} ${badge.text} ${badge.border}`}
+          <Badge
+            variant="outline"
+            className={`px-2.5 py-0.5 h-auto text-[11px] font-semibold backdrop-blur-md shadow-sm ${badge.className}`}
           >
             {badge.label}
-          </span>
+          </Badge>
         </div>
       </div>
 
@@ -154,54 +150,59 @@ export function RoomPhotoCard({
         {/* Row 1: Room Number & Category */}
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-base font-bold text-white tracking-tight leading-none">
+            <h3 className="text-base font-bold text-card-foreground tracking-tight leading-none">
               {room.numero}
             </h3>
-            <p className="text-[11px] text-zinc-400 font-medium mt-1">
+            <p className="text-[11px] text-muted-foreground font-medium mt-1">
               {room.categoria.nombre}
             </p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={(e) => {
               e.stopPropagation();
               onOpenActions?.(room);
             }}
-            className="p-1 rounded-lg text-zinc-500 hover:text-white hover:bg-slate-800 transition-colors"
+            className="text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <MoreVertical className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         {/* Row 2: Occupants */}
-        <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-          <User className="w-3.5 h-3.5 text-zinc-500" />
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <User className="w-3.5 h-3.5 text-muted-foreground" />
           <span>{isOcupada ? 'Pareja' : '-'}</span>
         </div>
 
         {/* Row 3: Timers */}
-        <div className="flex items-center gap-1.5 text-xs text-zinc-300">
-          <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+        <div className="flex items-center gap-1.5 text-xs text-foreground">
+          <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
           {isOcupada ? (
             <span className="font-mono text-[11px]">
               Ingreso {horaIngreso} | Salida {horaSalida}
             </span>
           ) : isLimpieza ? (
-            <span className="font-mono text-[11px] text-amber-300">
+            <span className="font-mono text-[11px] text-amber-700 dark:text-amber-300">
               Salida 16:10 (En rotación)
             </span>
           ) : (
-            <span className="text-[11px] text-emerald-400 font-medium">
+            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
               Lista para despachar
             </span>
           )}
         </div>
 
         {/* Row 4: Price Tag */}
-        <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1 font-mono font-semibold text-zinc-200">
-            <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-            <span>{precioStr}</span>
+        <div className="pt-2 space-y-2">
+          <Separator />
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center gap-1 font-mono font-semibold text-card-foreground">
+              <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>{precioStr}</span>
+            </div>
           </div>
         </div>
       </div>
