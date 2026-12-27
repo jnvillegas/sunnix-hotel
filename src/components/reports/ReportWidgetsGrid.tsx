@@ -42,7 +42,10 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
   // Ancho: 500, Alto: 120
   const maxPerc = 100;
   const points = ocupacionDiaria.map((p, index) => {
-    const x = 30 + (index * (460 / (ocupacionDiaria.length - 1)));
+    const x =
+      ocupacionDiaria.length === 1
+        ? 260
+        : 30 + index * (460 / (ocupacionDiaria.length - 1));
     const y = 110 - (p.porcentaje / maxPerc) * 85;
     return { x, y, ...p };
   });
@@ -51,7 +54,10 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
     return i === 0 ? `M ${p.x} ${p.y}` : `${acc} L ${p.x} ${p.y}`;
   }, '');
 
-  const areaD = `${pathD} L ${points[points.length - 1].x} 115 L ${points[0].x} 115 Z`;
+  const areaD =
+    points.length > 0
+      ? `${pathD} L ${points[points.length - 1].x} 115 L ${points[0].x} 115 Z`
+      : '';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -96,17 +102,30 @@ export function ReportWidgetsGrid({ data }: ReportWidgetsGridProps) {
               <text x="5" y="88" className="fill-muted-foreground" fontSize="9" fontFamily="monospace">50%</text>
               <text x="5" y="118" className="fill-muted-foreground" fontSize="9" fontFamily="monospace">0%</text>
 
-              {/* Filled Area */}
-              <path d={areaD} fill="url(#ocupacionAreaGrad)" />
-
-              {/* Line Curve */}
-              <path
-                d={pathD}
-                fill="none"
-                className="stroke-sky-600 dark:stroke-sky-400"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
+              {/* Filled Area & Line Curve */}
+              {points.length > 0 ? (
+                <>
+                  <path d={areaD} fill="url(#ocupacionAreaGrad)" />
+                  <path
+                    d={pathD}
+                    fill="none"
+                    className="stroke-sky-600 dark:stroke-sky-400"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                </>
+              ) : (
+                <text
+                  x="260"
+                  y="74"
+                  textAnchor="middle"
+                  className="fill-muted-foreground"
+                  fontSize="11"
+                  fontFamily="sans-serif"
+                >
+                  Sin datos de ocupación para el período seleccionado
+                </text>
+              )}
 
               {/* Points */}
               {points.map((p, i) => (
