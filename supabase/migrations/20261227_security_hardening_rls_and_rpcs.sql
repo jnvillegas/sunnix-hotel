@@ -1151,7 +1151,7 @@ BEGIN
   v_monto_total := v_estadia.monto_tiempo + v_monto_consumos;
 
   -- Validate every payment item and compute total paid
-  FOR v_pago IN SELECT * FROM jsonb_array_elements(p_pagos) AS elem
+  FOR v_pago IN SELECT elem FROM jsonb_array_elements(p_pagos) AS t(elem)
   LOOP
     BEGIN
       v_metodo := (v_pago.elem->>'metodo')::public.metodo_pago;
@@ -1172,7 +1172,7 @@ BEGIN
   END IF;
 
   -- Insert payments linked to caller's open cash session
-  FOR v_pago IN SELECT * FROM jsonb_array_elements(p_pagos) AS elem
+  FOR v_pago IN SELECT elem FROM jsonb_array_elements(p_pagos) AS t(elem)
   LOOP
     INSERT INTO public.pagos_estadia (
       estadia_id,
@@ -1286,7 +1286,7 @@ BEGIN
   END IF;
 
   -- Strict ARS denomination allowlist validation
-  FOR v_item IN SELECT * FROM jsonb_array_elements(p_billetes) AS elem
+  FOR v_item IN SELECT elem FROM jsonb_array_elements(p_billetes) AS t(elem)
   LOOP
     v_denom := (v_item.elem->>'denominacion')::integer;
     v_cant := (v_item.elem->>'cantidad')::integer;
