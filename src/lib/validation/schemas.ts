@@ -29,6 +29,11 @@ const ESQUEMAS_TARIFA = [
   'SWINGER_5_6P',
 ] as const;
 
+const PG_UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const pgUuid = (message: string) => z.string().regex(PG_UUID_REGEX, message);
+
 const IPV4_OR_LOCAL_HOST_REGEX =
   /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}|[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$/;
 
@@ -38,7 +43,7 @@ export const loginSchema = z.object({
 });
 
 export const checkInSchema = z.object({
-  habitacionId: z.string().uuid('Identificador de habitación inválido.'),
+  habitacionId: pgUuid('Identificador de habitación inválido.'),
   esPernocte: z.boolean(),
   duracionMinutos: z.number().int().positive().max(2880).optional(),
   esquemaTarifa: z.enum(ESQUEMAS_TARIFA).optional(),
@@ -47,8 +52,8 @@ export const checkInSchema = z.object({
 });
 
 export const checkOutSchema = z.object({
-  estadiaId: z.string().uuid('Identificador de estadía inválido.'),
-  habitacionId: z.string().uuid('Identificador de habitación inválido.'),
+  estadiaId: pgUuid('Identificador de estadía inválido.'),
+  habitacionId: pgUuid('Identificador de habitación inválido.'),
   pagos: z
     .array(
       z.object({
@@ -63,12 +68,12 @@ export const checkOutSchema = z.object({
 });
 
 export const cargarComandaSchema = z.object({
-  estadiaId: z.string().uuid('Identificador de estadía inválido.'),
-  habitacionId: z.string().uuid('Identificador de habitación inválido.'),
+  estadiaId: pgUuid('Identificador de estadía inválido.'),
+  habitacionId: pgUuid('Identificador de habitación inválido.'),
   items: z
     .array(
       z.object({
-        productoId: z.string().uuid('Identificador de producto inválido.'),
+        productoId: pgUuid('Identificador de producto inválido.'),
         cantidad: z.number().int().positive('La cantidad debe ser mayor a 0.').max(100),
       })
     )
@@ -76,7 +81,7 @@ export const cargarComandaSchema = z.object({
 });
 
 export const anularConsumoSchema = z.object({
-  consumoId: z.string().uuid('Identificador de consumo inválido.'),
+  consumoId: pgUuid('Identificador de consumo inválido.'),
   motivo: z
     .string()
     .trim()
@@ -85,7 +90,7 @@ export const anularConsumoSchema = z.object({
 });
 
 export const cerrarCajaCiegaSchema = z.object({
-  cajaSesionId: z.string().uuid('Identificador de sesión de caja inválido.'),
+  cajaSesionId: pgUuid('Identificador de sesión de caja inválido.'),
   billetes: z
     .array(
       z.object({
@@ -117,7 +122,7 @@ export const movimientoCajaSchema = z.object({
 });
 
 export const reservaSchema = z.object({
-  habitacionId: z.string().uuid('Identificador de habitación inválido.').optional(),
+  habitacionId: pgUuid('Identificador de habitación inválido.').optional(),
   huespedNombre: z.string().trim().max(120).optional(),
   telefono: z.string().trim().max(40).optional(),
   patenteVehiculo: z.string().trim().max(20).optional(),
@@ -132,7 +137,7 @@ export const reservaSchema = z.object({
 });
 
 export const productoUpsertSchema = z.object({
-  id: z.string().uuid('Identificador de producto inválido.').optional(),
+  id: pgUuid('Identificador de producto inválido.').optional(),
   nombre: z.string().trim().min(1, 'El nombre del producto es obligatorio.').max(120),
   categoria: z.enum(CATEGORIAS_PRODUCTO),
   precio: z.number().finite().min(0, 'El precio de venta no puede ser negativo.').max(10_000_000),

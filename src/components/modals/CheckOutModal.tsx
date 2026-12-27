@@ -199,9 +199,15 @@ export function CheckOutModal({
       return;
     }
 
+    const estadiaId = room.estadia_activa?.id;
+    if (!estadiaId) {
+      setError('No se encontró una estadía activa vinculada a esta habitación.');
+      return;
+    }
+
     startTransition(async () => {
       const res = await checkOutAction({
-        estadiaId: room.estadia_activa?.id || 'demo-estadia',
+        estadiaId,
         habitacionId: room.id,
         pagos,
         montoFinalTiempo: montoTiempoFinal,
