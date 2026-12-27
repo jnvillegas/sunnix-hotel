@@ -1,14 +1,17 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
-import { getEstadoSesionOperativa } from './caja';
+import {
+  AuthorizationError,
+  requireOperatorSession,
+} from '@/lib/auth/sessionGuard';
+import { configuracionPatchSchema } from '@/lib/validation/schemas';
 import {
   DEFAULT_MATRIZ_TARIFAS,
   DEFAULT_MATRIZ_SWINGER,
   isSwingerCategory,
 } from '@/lib/tariffs/hotelMatrix';
-import type { HotelConfiguracionData, Json } from '@/types';
+import type { EstadoSesionOperativa, HotelConfiguracionData, Json } from '@/types';
 import { revalidatePath } from 'next/cache';
 
 const CONFIG_KEY = 'operacion_hotel';
@@ -64,8 +67,6 @@ const defaultConfiguration: HotelConfiguracionData = {
   },
 };
 
-let memoryConfiguration: HotelConfiguracionData = structuredClone(defaultConfiguration);
-
 function mergeConfigWithDefaults(
   raw: Partial<HotelConfiguracionData> | null | undefined
 ): HotelConfiguracionData {
@@ -73,7 +74,7 @@ function mergeConfigWithDefaults(
     return structuredClone(defaultConfiguration);
   }
 
-  let matrizTarifas =
+  const matrizTarifas =
     Array.isArray(raw.matrizTarifas) && raw.matrizTarifas.length > 0
       ? raw.matrizTarifas.filter((c) => !isSwingerCategory(c.categoria))
       : structuredClone(DEFAULT_MATRIZ_TARIFAS);
@@ -89,7 +90,7 @@ function mergeConfigWithDefaults(
     }
   }
 
-  let matrizSwinger =
+  const matrizSwinger =
     Array.isArray(raw.matrizSwinger) && raw.matrizSwinger.length > 0
       ? [...raw.matrizSwinger]
       : structuredClone(DEFAULT_MATRIZ_SWINGER);
@@ -106,8 +107,14 @@ function mergeConfigWithDefaults(
   return {
     general: { ...defaultConfiguration.general, ...(raw.general || {}) },
     operacion: { ...defaultConfiguration.operacion, ...(raw.operacion || {}) },
-    tarifas: Array.isArray(raw.tarifas) && raw.tarifas.length > 0 ? raw.tarifas : defaultConfiguration.tarifas,
-    esFeriadoHoy: typeof raw.esFeriadoHoy === 'boolean' ? raw.esFeriadoHoy : defaultConfiguration.esFeriadoHoy,
+    tarifas:
+      Array.isArray(raw.tarifas) && raw.tarifas.length > 0
+        ? raw.tarifas
+        : structuredClone(defaultConfiguration.tarifas),
+    esFeriadoHoy:
+      typeof raw.esFeriadoHoy === 'boolean'
+        ? raw.esFeriadoHoy
+        : defaultConfiguration.esFeriadoHoy,
     matrizTarifas,
     matrizSwinger,
     seguridad: { ...defaultConfiguration.seguridad, ...(raw.seguridad || {}) },
@@ -116,9 +123,9 @@ function mergeConfigWithDefaults(
 }
 
 export async function getConfiguracionAction(): Promise<HotelConfiguracionData> {
-  if (!isSupabaseConfigured()) {
-    return structuredClone(memoryConfiguration);
-  }
+  await requireOperatorSession({
+    allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
+  });
 
   try {
     const supabase = await createClient();
@@ -129,83 +136,102 @@ export async function getConfiguracionAction(): Promise<HotelConfiguracionData> 
       .maybeSingle();
 
     if (error || !data || !data.valor) {
-      return structuredClone(memoryConfiguration);
+      return mergeConfigWithDefaults(null);
     }
 
-    const merged = mergeConfigWithDefaults(
+    return mergeConfigWithDefaults(
       data.valor as unknown as Partial<HotelConfiguracionData>
     );
-    memoryConfiguration = structuredClone(merged);
-    return merged;
-  } catch {
-    return structuredClone(memoryConfiguration);
+  } catch (err) {
+    console.error('Error loading hotel configuration:', err);
+    return mergeConfigWithDefaults(null);
   }
 }
 
 export async function saveConfiguracionAction(
   nuevaConfig: Partial<HotelConfiguracionData>
 ): Promise<{ success: boolean; message?: string; error?: string; data?: HotelConfiguracionData }> {
-  const sesion = await getEstadoSesionOperativa();
-  if (!sesion || sesion.usuario.rol !== 'ADMIN') {
+  let sesion: EstadoSesionOperativa;
+  try {
+    sesion = await requireOperatorSession({ allowedRoles: ['ADMIN'] });
+  } catch (err) {
+    if (err instanceof AuthorizationError) {
+      return { success: false, error: err.message };
+    }
     return {
       success: false,
       error: 'Acceso denegado: solo el rol ADMIN puede modificar la configuración y las tarifas.',
     };
   }
 
+  const parsed = configuracionPatchSchema.safeParse(nuevaConfig);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error:
+        parsed.error.issues[0]?.message ||
+        'Los datos de configuración contienen valores inválidos.',
+    };
+  }
+
+  const validatedConfig = parsed.data as Partial<HotelConfiguracionData>;
   const current = await getConfiguracionAction();
   const merged = mergeConfigWithDefaults({
     ...current,
-    ...nuevaConfig,
-    general: { ...current.general, ...(nuevaConfig.general || {}) },
-    operacion: { ...current.operacion, ...(nuevaConfig.operacion || {}) },
-    seguridad: { ...current.seguridad, ...(nuevaConfig.seguridad || {}) },
-    domotica: { ...current.domotica, ...(nuevaConfig.domotica || {}) },
-    matrizTarifas: nuevaConfig.matrizTarifas ?? current.matrizTarifas,
-    matrizSwinger: nuevaConfig.matrizSwinger ?? current.matrizSwinger,
+    ...validatedConfig,
+    general: { ...current.general, ...(validatedConfig.general || {}) },
+    operacion: { ...current.operacion, ...(validatedConfig.operacion || {}) },
+    seguridad: { ...current.seguridad, ...(validatedConfig.seguridad || {}) },
+    domotica: { ...current.domotica, ...(validatedConfig.domotica || {}) },
+    matrizTarifas: validatedConfig.matrizTarifas ?? current.matrizTarifas,
+    matrizSwinger: validatedConfig.matrizSwinger ?? current.matrizSwinger,
     esFeriadoHoy:
-      typeof nuevaConfig.esFeriadoHoy === 'boolean'
-        ? nuevaConfig.esFeriadoHoy
+      typeof validatedConfig.esFeriadoHoy === 'boolean'
+        ? validatedConfig.esFeriadoHoy
         : current.esFeriadoHoy,
   });
 
-  memoryConfiguration = structuredClone(merged);
+  try {
+    const supabase = await createClient();
+    const { error: upsertError } = await supabase
+      .from('configuracion_hotel')
+      .upsert(
+        {
+          clave: CONFIG_KEY,
+          valor: JSON.parse(JSON.stringify(merged)) as Json,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'clave' }
+      );
 
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient();
-      const { error: upsertError } = await supabase
-        .from('configuracion_hotel')
-        .upsert(
-          {
-            clave: CONFIG_KEY,
-            valor: JSON.parse(JSON.stringify(merged)) as Json,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'clave' }
-        );
-
-      if (upsertError) {
-        console.warn('configuracion_hotel upsert fallback (tabla pendiente de migración):', upsertError.message);
-      }
-
-      await supabase.from('logs_auditoria').insert({
-        usuario_id: sesion.usuario.id,
-        accion: 'ACTUALIZACION_CONFIGURACION_SISTEMA',
-        tabla_afectada: 'configuracion_hotel',
-        registro_id: null,
-        detalles: JSON.parse(
-          JSON.stringify({
-            clave: CONFIG_KEY,
-            esFeriadoHoy: merged.esFeriadoHoy,
-            operador: sesion.usuario.nombre_completo,
-            timestamp: new Date().toISOString(),
-          })
-        ) as Json,
-      });
-    } catch (error) {
-      console.warn('Error no bloqueante al persistir configuracion_hotel:', error);
+    if (upsertError) {
+      console.error('Error saving hotel configuration:', upsertError);
+      return {
+        success: false,
+        error: 'No se pudo guardar la configuración en la base de datos.',
+      };
     }
+
+    await supabase.from('logs_auditoria').insert({
+      usuario_id: sesion.usuario.id,
+      accion: 'ACTUALIZACION_CONFIGURACION_SISTEMA',
+      tabla_afectada: 'configuracion_hotel',
+      registro_id: null,
+      detalles: JSON.parse(
+        JSON.stringify({
+          clave: CONFIG_KEY,
+          esFeriadoHoy: merged.esFeriadoHoy,
+          operador: sesion.usuario.nombre_completo,
+          timestamp: new Date().toISOString(),
+        })
+      ) as Json,
+    });
+  } catch (error) {
+    console.error('Error persisting hotel configuration:', error);
+    return {
+      success: false,
+      error: 'Ocurrió un error al guardar la configuración.',
+    };
   }
 
   revalidatePath('/dashboard/configuracion');
@@ -222,8 +248,12 @@ export async function saveConfiguracionAction(
 export async function toggleFeriadoAction(
   esFeriadoHoy: boolean
 ): Promise<{ success: boolean; esFeriadoHoy?: boolean; error?: string }> {
-  const sesion = await getEstadoSesionOperativa();
-  if (!sesion || sesion.usuario.rol !== 'ADMIN') {
+  try {
+    await requireOperatorSession({ allowedRoles: ['ADMIN'] });
+  } catch (err) {
+    if (err instanceof AuthorizationError) {
+      return { success: false, error: err.message };
+    }
     return {
       success: false,
       error: 'Acceso denegado: solo el rol ADMIN puede activar o desactivar el Modo Feriado.',

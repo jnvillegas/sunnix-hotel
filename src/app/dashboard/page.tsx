@@ -10,6 +10,10 @@ export default async function DashboardGeneralPage() {
     redirect('/login');
   }
 
+  if (session.usuario.rol === 'MUCAMA') {
+    redirect('/dashboard/limpieza');
+  }
+
   const initialRooms = await getHabitacionesRack();
 
   return (

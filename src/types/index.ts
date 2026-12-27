@@ -462,6 +462,7 @@ export interface CajaPorTurnoData {
     porcentaje: number;
   };
   conciliacionTurno?: ConciliacionTurnoResumen;
+  modoArqueoCiegoOculto?: boolean;
 }
 
 export interface RegistrarMovimientoManualInput {

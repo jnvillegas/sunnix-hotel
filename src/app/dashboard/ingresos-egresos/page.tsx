@@ -1,5 +1,6 @@
 import { getEstadoSesionOperativa } from '@/actions/caja';
 import { getIngresosEgresosAction } from '@/actions/ingresosEgresos';
+import { getHomeRouteForRole } from '@/lib/auth/sessionGuard';
 import { redirect } from 'next/navigation';
 import { IngresosEgresosView } from '@/components/ingresosEgresos/IngresosEgresosView';
 
@@ -8,6 +9,10 @@ export default async function IngresosEgresosPage() {
 
   if (!session) {
     redirect('/login');
+  }
+
+  if (session.usuario.rol === 'MUCAMA') {
+    redirect(getHomeRouteForRole(session.usuario.rol));
   }
 
   const initialData = await getIngresosEgresosAction();

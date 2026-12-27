@@ -1,21 +1,20 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { requireOperatorSession } from '@/lib/auth/sessionGuard';
 import type { HabitacionCardData, EsquemaTarifa } from '@/types';
 
 /**
- * Obtiene todas las habitaciones con su categoría y estadía activa si existe.
+ * Returns all rooms with their category and active stay (if any).
  */
 export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
-  if (!isSupabaseConfigured()) {
-    return getDemoHabitaciones();
-  }
+  await requireOperatorSession({
+    allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
+  });
 
   try {
     const supabase = await createClient();
 
-    // Consultar habitaciones con su categoría
     const { data: habitaciones, error: habError } = await supabase
       .from('habitaciones')
       .select(`
@@ -31,10 +30,9 @@ export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
       .order('numero', { ascending: true });
 
     if (habError || !habitaciones || habitaciones.length === 0) {
-      return getDemoHabitaciones();
+      return [];
     }
 
-    // Consultar estadías activas (resiliente si duracion_minutos / esquema_tarifa aún no existen)
     let estadiasActivas: Array<{
       id: string;
       habitacion_id: string;
@@ -101,251 +99,8 @@ export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
         };
       })
       .sort((a, b) => Number(a.numero) - Number(b.numero));
-  } catch {
-    return getDemoHabitaciones();
+  } catch (err) {
+    console.error('Error loading rooms rack:', err);
+    return [];
   }
-}
-
-/**
- * Real hotel room catalog (HM-3: 26 rooms across 6 categories:
- * Estándar, Temática, Superior, Zen, Premium, Swinger;
- * excluding non-existent rooms 13, 17, and 25).
- */
-function getDemoHabitaciones(): HabitacionCardData[] {
-  const now = Date.now();
-
-  return [
-    {
-      id: 'hab-1',
-      numero: '1',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-superior', nombre: 'Superior' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-2',
-      numero: '2',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-superior', nombre: 'Superior' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-3',
-      numero: '3',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-premium', nombre: 'Premium' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-4',
-      numero: '4',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-5',
-      numero: '5',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-6',
-      numero: '6',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-7',
-      numero: '7',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-8',
-      numero: '8',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-9',
-      numero: '9',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-premium', nombre: 'Premium' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-10',
-      numero: '10',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-11',
-      numero: '11',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-premium', nombre: 'Premium' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-12',
-      numero: '12',
-      estado_actual: 'OCUPADA',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: {
-        id: 'est-12',
-        fecha_ingreso: new Date(now - 45 * 60 * 1000).toISOString(),
-        fecha_vencimiento_estimada: new Date(now + 45 * 60 * 1000).toISOString(),
-        es_pernocte: false,
-        patente_vehiculo: 'AF 892 PL',
-        monto_tiempo: 13500,
-        monto_consumos: 3000,
-        duracion_minutos: 90,
-        esquema_tarifa: 'L_J',
-      },
-    },
-    {
-      id: 'hab-14',
-      numero: '14',
-      estado_actual: 'POR_VENCER',
-      categoria: { id: 'cat-swinger', nombre: 'Swinger' },
-      estadia_activa: {
-        id: 'est-14',
-        fecha_ingreso: new Date(now - 78 * 60 * 1000).toISOString(),
-        fecha_vencimiento_estimada: new Date(now + 12 * 60 * 1000).toISOString(),
-        es_pernocte: false,
-        patente_vehiculo: 'AB 123 CD',
-        monto_tiempo: 33000,
-        monto_consumos: 5000,
-        duracion_minutos: 90,
-        esquema_tarifa: 'SWINGER_2P',
-      },
-    },
-    {
-      id: 'hab-15',
-      numero: '15',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-16',
-      numero: '16',
-      estado_actual: 'LIMPIEZA',
-      categoria: { id: 'cat-estandar', nombre: 'Estándar' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-18',
-      numero: '18',
-      estado_actual: 'EN_COBRO',
-      categoria: { id: 'cat-superior', nombre: 'Superior' },
-      estadia_activa: {
-        id: 'est-18',
-        fecha_ingreso: new Date(now - 180 * 60 * 1000).toISOString(),
-        fecha_vencimiento_estimada: new Date(now - 2 * 60 * 1000).toISOString(),
-        es_pernocte: false,
-        patente_vehiculo: 'AD 456 EF',
-        monto_tiempo: 26000,
-        monto_consumos: 3500,
-        duracion_minutos: 180,
-        esquema_tarifa: 'L_J',
-      },
-    },
-    {
-      id: 'hab-19',
-      numero: '19',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-zen', nombre: 'Zen' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-20',
-      numero: '20',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-premium', nombre: 'Premium' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-21',
-      numero: '21',
-      estado_actual: 'OCUPADA',
-      categoria: { id: 'cat-tematica', nombre: 'Temática' },
-      estadia_activa: {
-        id: 'est-21',
-        fecha_ingreso: new Date(now - 60 * 60 * 1000).toISOString(),
-        fecha_vencimiento_estimada: new Date(now + 120 * 60 * 1000).toISOString(),
-        es_pernocte: false,
-        patente_vehiculo: 'AG 901 ZW',
-        monto_tiempo: 23000,
-        monto_consumos: 0,
-        duracion_minutos: 180,
-        esquema_tarifa: 'L_J',
-      },
-    },
-    {
-      id: 'hab-22',
-      numero: '22',
-      estado_actual: 'MANTENIMIENTO',
-      categoria: { id: 'cat-tematica', nombre: 'Temática' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-23',
-      numero: '23',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-tematica', nombre: 'Temática' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-24',
-      numero: '24',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-premium', nombre: 'Premium' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-26',
-      numero: '26',
-      estado_actual: 'OCUPADA',
-      categoria: { id: 'cat-zen', nombre: 'Zen' },
-      estadia_activa: {
-        id: 'est-26',
-        fecha_ingreso: new Date(now - 35 * 60 * 1000).toISOString(),
-        fecha_vencimiento_estimada: new Date(now + 55 * 60 * 1000).toISOString(),
-        es_pernocte: false,
-        patente_vehiculo: null,
-        monto_tiempo: 19000,
-        monto_consumos: 3500,
-        duracion_minutos: 90,
-        esquema_tarifa: 'L_J',
-      },
-    },
-    {
-      id: 'hab-27',
-      numero: '27',
-      estado_actual: 'LIMPIEZA',
-      categoria: { id: 'cat-tematica', nombre: 'Temática' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-28',
-      numero: '28',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-tematica', nombre: 'Temática' },
-      estadia_activa: null,
-    },
-    {
-      id: 'hab-29',
-      numero: '29',
-      estado_actual: 'LIBRE',
-      categoria: { id: 'cat-zen', nombre: 'Zen' },
-      estadia_activa: null,
-    },
-  ];
 }

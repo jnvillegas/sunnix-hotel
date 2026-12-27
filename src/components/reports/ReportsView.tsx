@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import type { ReporteFiltroInput, ReportesGerencialesResponse } from '@/types';
 import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 import { getReportesGerencialesAction } from '@/actions/reportes';
+import { downloadCsv } from '@/lib/utils/csv';
 import { ReportsHeroBanner } from './ReportsHeroBanner';
 import { ReportKPICards } from './ReportKPICards';
 import { ReportTabs } from './ReportTabs';
@@ -98,65 +99,53 @@ export function ReportsView({ initialData }: ReportsViewProps) {
     const { kpis, ingresosPorTurno, ingresosPorConcepto, detalleHabitaciones, resumenComparativo } =
       reportData;
 
-    const lines: string[] = [];
+    const headers = ['Sección', 'Indicador / Concepto', 'Detalle 1', 'Detalle 2', 'Detalle 3', 'Detalle 4'];
+    const rows: Array<Array<unknown>> = [
+      ['REPORTE', 'SUNNIX HOTEL - REPORTE GERENCIAL', `Período: ${fechaRangoLabel}`, `Emisión: ${new Date().toLocaleDateString('es-AR')}`, '', ''],
+      ['KPI', 'Ingresos del período', `$ ${kpis.ingresos.valor.toLocaleString('es-AR')}`, `+${kpis.ingresos.variacionPorcentaje}% vs mes anterior`, '', ''],
+      ['KPI', 'Egresos del período', `$ ${kpis.egresos.valor.toLocaleString('es-AR')}`, `+${kpis.egresos.variacionPorcentaje}% vs mes anterior`, '', ''],
+      ['KPI', 'Ocupación promedio', `${kpis.ocupacionPromedio.valor}%`, `+${kpis.ocupacionPromedio.variacionPorcentaje}% vs mes anterior`, '', ''],
+      ['KPI', 'Personal activo', kpis.personalActivo, '', '', ''],
+      ...ingresosPorTurno.map((t) => [
+        'INGRESOS_POR_TURNO',
+        t.turnoNombre,
+        t.horario,
+        `$ ${t.monto.toLocaleString('es-AR')}`,
+        '',
+        '',
+      ]),
+      ...ingresosPorConcepto.map((c) => [
+        'INGRESOS_POR_CONCEPTO',
+        c.concepto,
+        `$ ${c.monto.toLocaleString('es-AR')}`,
+        `${c.porcentaje}%`,
+        '',
+        '',
+      ]),
+      ...detalleHabitaciones.map((h) => [
+        'HABITACION',
+        `Hab. ${h.numero}`,
+        h.categoria,
+        `${h.cantidadEstadias} estadías`,
+        h.tiempoPromedioStr,
+        `$ ${h.ingresoTotal.toLocaleString('es-AR')} (${h.porcentajeOcupacion}%)`,
+      ]),
+      ...resumenComparativo.map((r) => [
+        'COMPARATIVO',
+        r.indicador,
+        r.actualStr,
+        r.mesAnteriorStr,
+        r.variacionStr,
+        '',
+      ]),
+    ];
 
-    // Header
-    lines.push('SUNNIX HOTEL - REPORTE GERENCIAL Y BALANCE MENSUAL');
-    lines.push(`Período:;${fechaRangoLabel}`);
-    lines.push(`Fecha de Emisión:;${new Date().toLocaleDateString('es-AR')}`);
-    lines.push('');
-
-    // KPIs
-    lines.push('MÉTRICAS CLAVE (KPIS)');
-    lines.push(`Ingresos del período:;$ ${kpis.ingresos.valor.toLocaleString('es-AR')};+${kpis.ingresos.variacionPorcentaje}% vs mes anterior`);
-    lines.push(`Egresos del período:;$ ${kpis.egresos.valor.toLocaleString('es-AR')};+${kpis.egresos.variacionPorcentaje}% vs mes anterior`);
-    lines.push(`Ocupación promedio:;${kpis.ocupacionPromedio.valor}%;+${kpis.ocupacionPromedio.variacionPorcentaje}% vs mes anterior`);
-    lines.push(`Personal activo:;${kpis.personalActivo}`);
-    lines.push('');
-
-    // Ingresos por Turno
-    lines.push('DISTRIBUCIÓN DE INGRESOS POR TURNO');
-    lines.push('Turno;Horario;Recaudación');
-    ingresosPorTurno.forEach((t) => {
-      lines.push(`${t.turnoNombre};${t.horario};$ ${t.monto.toLocaleString('es-AR')}`);
-    });
-    lines.push('');
-
-    // Ingresos por Concepto
-    lines.push('INGRESOS POR CONCEPTO');
-    lines.push('Concepto;Monto;Participación');
-    ingresosPorConcepto.forEach((c) => {
-      lines.push(`${c.concepto};$ ${c.monto.toLocaleString('es-AR')};${c.porcentaje}%`);
-    });
-    lines.push('');
-
-    // Detalle por Habitación
-    lines.push('RENDIMIENTO POR HABITACIÓN');
-    lines.push('Habitación;Categoría;Estadías;Tiempo Promedio;Facturación;Ocupación');
-    detalleHabitaciones.forEach((h) => {
-      lines.push(
-        `${h.numero};${h.categoria};${h.cantidadEstadias};${h.tiempoPromedioStr};$ ${h.ingresoTotal.toLocaleString('es-AR')};${h.porcentajeOcupacion}%`
-      );
-    });
-    lines.push('');
-
-    // Resumen Comparativo
-    lines.push('RESUMEN COMPARATIVO DEL PERÍODO');
-    lines.push('Indicador;Mes Actual;Mes Anterior;Variación');
-    resumenComparativo.forEach((r) => {
-      lines.push(`${r.indicador};${r.actualStr};${r.mesAnteriorStr};${r.variacionStr}`);
-    });
-
-    const csvContent = '\uFEFF' + lines.join('\n'); // Add BOM for Excel UTF-8 compatibility
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `sunnix_reporte_gerencial_${fechaDesde}_${fechaHasta}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadCsv(
+      `sunnix_reporte_gerencial_${fechaDesde}_${fechaHasta}.csv`,
+      headers,
+      rows,
+      ';'
+    );
   };
 
   return (

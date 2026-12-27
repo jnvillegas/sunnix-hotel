@@ -18,11 +18,12 @@ import { NotificationsPopover } from '@/components/layout/NotificationsPopover';
 import { Input } from '@/components/ui/input';
 import { logoutAction } from '@/actions/auth';
 import type { NotificacionOperativa } from '@/actions/notificaciones';
-import type { TurnoCaja } from '@/types';
+import type { RolUsuario, TurnoCaja } from '@/types';
 
 interface TopBarProps {
   usuarioNombre?: string;
   usuarioRol?: string;
+  rolCode?: RolUsuario;
   searchPlaceholder?: string;
   cajaAbierta?: boolean;
   cajaTurno?: TurnoCaja | null;
@@ -37,8 +38,9 @@ const TURNO_LABEL: Record<TurnoCaja, string> = {
 };
 
 export function TopBar({
-  usuarioNombre = 'María Gómez',
-  usuarioRol = 'Administradora',
+  usuarioNombre = 'Operador',
+  usuarioRol = 'Recepcionista',
+  rolCode,
   searchPlaceholder = 'Buscar habitación...',
   cajaAbierta = false,
   cajaTurno = null,
@@ -173,29 +175,35 @@ export function TopBar({
 
                 <Menu.Separator className="my-1 h-px bg-border" />
 
-                <Menu.Item
-                  onClick={() => router.push('/dashboard/caja')}
-                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
-                >
-                  <Wallet className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Caja por turno</span>
-                </Menu.Item>
+                {rolCode !== 'MUCAMA' && (
+                  <Menu.Item
+                    onClick={() => router.push('/dashboard/caja')}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
+                  >
+                    <Wallet className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Caja por turno</span>
+                  </Menu.Item>
+                )}
 
-                <Menu.Item
-                  onClick={() => router.push('/dashboard/personal')}
-                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
-                >
-                  <Users className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Info. Personal</span>
-                </Menu.Item>
+                {(rolCode === 'ADMIN' || rolCode === 'SUPERVISOR') && (
+                  <Menu.Item
+                    onClick={() => router.push('/dashboard/personal')}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
+                  >
+                    <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Info. Personal</span>
+                  </Menu.Item>
+                )}
 
-                <Menu.Item
-                  onClick={() => router.push('/dashboard/configuracion')}
-                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
-                >
-                  <Settings className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Configuración</span>
-                </Menu.Item>
+                {rolCode === 'ADMIN' && (
+                  <Menu.Item
+                    onClick={() => router.push('/dashboard/configuracion')}
+                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Configuración</span>
+                  </Menu.Item>
+                )}
 
                 <Menu.Separator className="my-1 h-px bg-border" />
 

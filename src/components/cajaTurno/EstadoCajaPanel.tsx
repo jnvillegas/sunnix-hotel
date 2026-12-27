@@ -24,6 +24,7 @@ interface EstadoCajaPanelProps {
   totalIngresos: number;
   totalEgresos: number;
   saldoActual: number;
+  modoArqueoCiegoOculto?: boolean;
   habitacionesStats: {
     ingresos: number;
     extensiones: number;
@@ -42,6 +43,7 @@ export function EstadoCajaPanel({
   totalIngresos,
   totalEgresos,
   saldoActual,
+  modoArqueoCiegoOculto = false,
   habitacionesStats,
   observaciones,
   onObservacionesChange,
@@ -86,7 +88,9 @@ export function EstadoCajaPanel({
                 Saldo inicial
               </div>
               <div className="text-sm font-bold font-mono text-foreground mt-0.5">
-                $ {saldoInicial.toLocaleString('es-AR')}
+                {modoArqueoCiegoOculto
+                  ? 'Oculto (Arqueo Ciego)'
+                  : `$ ${saldoInicial.toLocaleString('es-AR')}`}
               </div>
             </div>
           </div>
@@ -109,7 +113,9 @@ export function EstadoCajaPanel({
                 Total ingresos
               </div>
               <div className="text-sm font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-0.5">
-                ↑ $ {totalIngresos.toLocaleString('es-AR')}
+                {modoArqueoCiegoOculto
+                  ? 'Oculto (Arqueo Ciego)'
+                  : `↑ $ ${totalIngresos.toLocaleString('es-AR')}`}
               </div>
             </div>
           </div>
@@ -132,7 +138,9 @@ export function EstadoCajaPanel({
                 Total egresos
               </div>
               <div className="text-sm font-bold font-mono text-red-700 dark:text-red-400 mt-0.5">
-                ↓ $ {totalEgresos.toLocaleString('es-AR')}
+                {modoArqueoCiegoOculto
+                  ? 'Oculto (Arqueo Ciego)'
+                  : `↓ $ ${totalEgresos.toLocaleString('es-AR')}`}
               </div>
             </div>
           </div>
@@ -156,7 +164,9 @@ export function EstadoCajaPanel({
               Saldo actual
             </div>
             <div className="text-lg font-extrabold font-mono text-foreground mt-0.5">
-              $ {saldoActual.toLocaleString('es-AR')}
+              {modoArqueoCiegoOculto
+                ? 'Oculto (Arqueo Ciego)'
+                : `$ ${saldoActual.toLocaleString('es-AR')}`}
             </div>
           </div>
         </div>

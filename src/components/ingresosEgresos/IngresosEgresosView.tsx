@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import type { IngresosEgresosPageData, MovimientoFinancieroItem } from '@/types';
+import { downloadCsv } from '@/lib/utils/csv';
 import { IngresosEgresosHeroHeader } from './IngresosEgresosHeroHeader';
 import { IngresosEgresosKPICards } from './IngresosEgresosKPICards';
 import { IngresosEgresosFilterBar } from './IngresosEgresosFilterBar';
@@ -87,7 +88,7 @@ export function IngresosEgresosView({ initialData }: IngresosEgresosViewProps) {
     });
   };
 
-  // Export CSV
+  // Export CSV (hardened against CSV Formula Injection)
   const handleExportCSV = () => {
     const headers = [
       'Fecha',
@@ -106,26 +107,16 @@ export function IngresosEgresosView({ initialData }: IngresosEgresosViewProps) {
       m.fechaStr,
       m.horaStr,
       m.tipo,
-      `"${m.categoriaNombre}"`,
-      `"${m.concepto}"`,
+      m.categoriaNombre,
+      m.concepto,
       m.habitacionNumero || '',
       m.comprobanteNumero || '',
       m.medioPago,
-      `"${m.usuarioNombre}"`,
+      m.usuarioNombre,
       m.tipo === 'INGRESO' ? m.monto : -m.monto,
     ]);
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `reporte_ingresos_egresos_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`reporte_ingresos_egresos_${Date.now()}.csv`, headers, rows);
   };
 
   return (

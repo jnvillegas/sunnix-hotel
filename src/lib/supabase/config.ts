@@ -1,14 +1,22 @@
 /**
- * Helper para verificar si existe una conexión real configurada a Supabase
- * o si el entorno se encuentra operando en modo local / demo simulado.
+ * Validates and returns required Supabase environment variables.
+ * Fails fast if configuration is missing.
  */
+export function getSupabaseEnv(): { url: string; anonKey: string } {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+
+  if (!url || !anonKey) {
+    throw new Error(
+      'Missing Supabase configuration: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY must be defined.'
+    );
+  }
+
+  return { url, anonKey };
+}
+
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !key) return false;
-  if (url.includes('demo-sunnix') || url.includes('placeholder')) return false;
-  if (key.includes('placeholder') || key.includes('demo-anon-key')) return false;
-
-  return true;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  return Boolean(url && anonKey);
 }

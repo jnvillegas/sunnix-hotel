@@ -9,9 +9,12 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle';
 export default async function AperturaCajaPage() {
   const session = await getEstadoSesionOperativa();
 
-  // Si no está autenticado, redirigir a login
   if (!session) {
     redirect('/login');
+  }
+
+  if (session.usuario.rol === 'MUCAMA') {
+    redirect('/dashboard/limpieza');
   }
 
   // Si ya tiene una caja abierta, no hace falta abrir otra: ir directo a dashboard

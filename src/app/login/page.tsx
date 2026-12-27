@@ -1,8 +1,8 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { loginAction, loginDemoAction, type AuthActionResult } from '@/actions/auth';
-import { Lock, Mail, ShieldAlert, Sparkles, Terminal, CheckCircle2 } from 'lucide-react';
+import { loginAction, type AuthActionResult } from '@/actions/auth';
+import { Lock, Mail, ShieldAlert, Terminal, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -134,18 +134,6 @@ export default function LoginPage() {
                 ) : (
                   <span>Ingresar al Sistema</span>
                 )}
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={async () => {
-                  await loginDemoAction();
-                }}
-                className="w-full h-9 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 hover:border-emerald-500/50 text-emerald-700 dark:text-emerald-400 text-xs font-mono tracking-wide cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Acceso Rápido Preview (Command Center)</span>
               </Button>
             </form>
 

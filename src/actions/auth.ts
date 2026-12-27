@@ -1,8 +1,13 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
-import { cookies } from 'next/headers';
+import { loginSchema } from '@/lib/validation/schemas';
+import {
+  checkRateLimit,
+  recordRateLimitFailure,
+  resetRateLimit,
+} from '@/lib/security/rateLimit';
 import { redirect } from 'next/navigation';
 
 export interface AuthActionResult {
@@ -10,19 +15,52 @@ export interface AuthActionResult {
   success?: boolean;
 }
 
-export async function loginAction(formData: FormData): Promise<AuthActionResult> {
-  const email = formData.get('email') as string;
-  const password = formData.get('password') as string;
+async function getClientIp(): Promise<string> {
+  const headerStore = await headers();
+  const forwardedFor = headerStore.get('x-forwarded-for');
+  if (forwardedFor) {
+    return forwardedFor.split(',')[0].trim();
+  }
+  const realIp = headerStore.get('x-real-ip');
+  if (realIp) {
+    return realIp.trim();
+  }
+  return 'unknown';
+}
 
-  if (!email || !password) {
-    return { error: 'Por favor ingrese correo electrónico y contraseña.' };
+export async function loginAction(formData: FormData): Promise<AuthActionResult> {
+  const parsed = loginSchema.safeParse({
+    email: String(formData.get('email') ?? ''),
+    password: String(formData.get('password') ?? ''),
+  });
+
+  if (!parsed.success) {
+    return {
+      error:
+        parsed.error.issues[0]?.message ||
+        'Por favor ingrese correo electrónico y contraseña.',
+    };
   }
 
-  // Atajo para desarrollo / demo local
-  if (email === 'admin@sunnix.local' || email === 'demo@sunnix.local') {
-    const cookieStore = await cookies();
-    cookieStore.set('sunnix_demo_session', 'true', { path: '/' });
-    redirect('/dashboard');
+  const email = parsed.data.email.toLowerCase();
+  const password = parsed.data.password;
+
+  const clientIp = await getClientIp();
+  const emailBucketKey = `email:${email}`;
+  const ipBucketKey = `ip:${clientIp}`;
+
+  const emailRateStatus = checkRateLimit(emailBucketKey, 5);
+  const ipRateStatus = checkRateLimit(ipBucketKey, 20);
+
+  if (!emailRateStatus.allowed || !ipRateStatus.allowed) {
+    const retrySeconds = Math.max(
+      emailRateStatus.retryAfterSeconds,
+      ipRateStatus.retryAfterSeconds
+    );
+    const minutes = Math.max(1, Math.ceil(retrySeconds / 60));
+    return {
+      error: `Demasiados intentos fallidos. Intente nuevamente en ${minutes} minuto(s).`,
+    };
   }
 
   try {
@@ -34,35 +72,28 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
     });
 
     if (error) {
-      return { error: error.message };
+      recordRateLimitFailure(emailBucketKey);
+      recordRateLimitFailure(ipBucketKey);
+      return { error: 'Credenciales inválidas.' };
     }
-  } catch {
-    // Si Supabase no está configurado en local, habilitar ingreso demo
-    const cookieStore = await cookies();
-    cookieStore.set('sunnix_demo_session', 'true', { path: '/' });
-    redirect('/dashboard');
+
+    resetRateLimit(emailBucketKey);
+  } catch (err) {
+    console.error('Authentication error:', err);
+    recordRateLimitFailure(emailBucketKey);
+    recordRateLimitFailure(ipBucketKey);
+    return { error: 'Credenciales inválidas.' };
   }
 
   redirect('/dashboard');
 }
 
-export async function loginDemoAction(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.set('sunnix_demo_session', 'true', { path: '/' });
-  redirect('/dashboard');
-}
-
 export async function logoutAction(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete('sunnix_demo_session');
-
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient();
-      await supabase.auth.signOut();
-    } catch {
-      // Silently continue
-    }
+  try {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  } catch (err) {
+    console.error('Logout error:', err);
   }
 
   redirect('/login');

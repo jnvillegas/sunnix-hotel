@@ -95,6 +95,13 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
     };
 
     setData((prev) => {
+      if (prev.modoArqueoCiegoOculto) {
+        return {
+          ...prev,
+          movimientos: [nuevoMovimiento, ...prev.movimientos],
+        };
+      }
+
       const isIngreso = input.tipo === 'INGRESO';
       const newIngresos = isIngreso
         ? prev.totalIngresos + input.importe
@@ -360,6 +367,7 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
             totalIngresos={data.totalIngresos}
             totalEgresos={data.totalEgresos}
             saldoActual={data.saldoActual}
+            modoArqueoCiegoOculto={data.modoArqueoCiegoOculto}
             habitacionesStats={data.habitacionesStats}
             observaciones={observaciones}
             onObservacionesChange={setObservaciones}

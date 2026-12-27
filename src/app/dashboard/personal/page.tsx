@@ -1,5 +1,6 @@
 import { getEstadoSesionOperativa } from '@/actions/caja';
 import { getInformacionPersonalAction } from '@/actions/personal';
+import { getHomeRouteForRole } from '@/lib/auth/sessionGuard';
 import { redirect } from 'next/navigation';
 import { PersonalView } from '@/components/personal/PersonalView';
 
@@ -8,6 +9,10 @@ export default async function PersonalPage() {
 
   if (!session) {
     redirect('/login');
+  }
+
+  if (session.usuario.rol !== 'ADMIN' && session.usuario.rol !== 'SUPERVISOR') {
+    redirect(getHomeRouteForRole(session.usuario.rol));
   }
 
   const initialData = await getInformacionPersonalAction();

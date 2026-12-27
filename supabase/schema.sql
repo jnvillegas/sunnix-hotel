@@ -262,67 +262,22 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.productos p WHERE lower(p.nombre) = lower(v.nombre)
 );
 
--- 6. POLÍTICAS ROW LEVEL SECURITY (RLS)
+-- 6. POLÍTICAS ROW LEVEL SECURITY (RLS) — LEAST PRIVILEGE (NO ANON ACCESS)
+-- Full RBAC policies, private.current_user_role(), triggers, and atomic RPCs
+-- are maintained in migrations/20261227_security_hardening_rls_and_rpcs.sql.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anon;
+REVOKE UPDATE, DELETE ON public.logs_auditoria FROM anon, authenticated;
+
 ALTER TABLE categorias_habitacion ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir lectura categorias" ON categorias_habitacion;
-CREATE POLICY "Permitir lectura categorias" ON categorias_habitacion FOR SELECT USING (true);
-
-ALTER TABLE habitaciones ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir lectura habitaciones" ON habitaciones;
-CREATE POLICY "Permitir lectura habitaciones" ON habitaciones FOR SELECT USING (true);
-DROP POLICY IF EXISTS "Permitir actualizacion habitaciones" ON habitaciones;
-CREATE POLICY "Permitir actualizacion habitaciones" ON habitaciones FOR ALL USING (true);
-
-ALTER TABLE tarifas_config ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir lectura tarifas" ON tarifas_config;
-CREATE POLICY "Permitir lectura tarifas" ON tarifas_config FOR SELECT USING (true);
-
-ALTER TABLE estadias ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir operacion estadias" ON estadias;
-CREATE POLICY "Permitir operacion estadias" ON estadias FOR ALL USING (true);
-
-ALTER TABLE cajas_sesion ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir operacion cajas" ON cajas_sesion;
-CREATE POLICY "Permitir operacion cajas" ON cajas_sesion FOR ALL USING (true);
-
-ALTER TABLE productos ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir operacion productos" ON productos;
-CREATE POLICY "Permitir operacion productos" ON productos FOR ALL USING (true);
-
-ALTER TABLE consumos_estadia ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir operacion consumos" ON consumos_estadia;
-CREATE POLICY "Permitir operacion consumos" ON consumos_estadia FOR ALL USING (true);
-
-ALTER TABLE pagos_estadia ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir operacion pagos" ON pagos_estadia;
-CREATE POLICY "Permitir operacion pagos" ON pagos_estadia FOR ALL USING (true);
-
-ALTER TABLE perfiles ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir operacion perfiles" ON perfiles;
-CREATE POLICY "Permitir operacion perfiles" ON perfiles FOR ALL USING (true);
-
-ALTER TABLE logs_auditoria ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir operacion logs" ON logs_auditoria;
-CREATE POLICY "Permitir operacion logs" ON logs_auditoria FOR ALL USING (true);
-
-ALTER TABLE configuracion_hotel ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Permitir lectura configuracion_hotel" ON configuracion_hotel;
-CREATE POLICY "Permitir lectura configuracion_hotel"
-  ON configuracion_hotel
-  FOR SELECT
-  TO authenticated, anon
-  USING (true);
-DROP POLICY IF EXISTS "Permitir insercion configuracion_hotel" ON configuracion_hotel;
-CREATE POLICY "Permitir insercion configuracion_hotel"
-  ON configuracion_hotel
-  FOR INSERT
-  TO authenticated, anon
-  WITH CHECK (true);
-DROP POLICY IF EXISTS "Permitir actualizacion configuracion_hotel" ON configuracion_hotel;
-CREATE POLICY "Permitir actualizacion configuracion_hotel"
-  ON configuracion_hotel
-  FOR UPDATE
-  TO authenticated, anon
-  USING (true)
-  WITH CHECK (true);
-GRANT SELECT, INSERT, UPDATE ON TABLE configuracion_hotel TO authenticated, anon;
+ALTER TABLE habitaciones          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tarifas_config        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE estadias              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cajas_sesion          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE productos             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE consumos_estadia      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pagos_estadia         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE perfiles              ENABLE ROW LEVEL SECURITY;
+ALTER TABLE logs_auditoria        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE configuracion_hotel   ENABLE ROW LEVEL SECURITY;

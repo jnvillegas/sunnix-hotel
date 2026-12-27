@@ -505,9 +505,211 @@ export interface Database {
           }
         ];
       };
+      movimientos_caja: {
+        Row: {
+          id: string;
+          caja_sesion_id: string;
+          usuario_id: string;
+          tipo: 'INGRESO' | 'EGRESO';
+          categoria: string;
+          concepto: string;
+          metodo_pago: MetodoPago;
+          monto: number;
+          comprobante_numero: string | null;
+          es_extraordinario: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          caja_sesion_id: string;
+          usuario_id: string;
+          tipo: 'INGRESO' | 'EGRESO';
+          categoria: string;
+          concepto: string;
+          metodo_pago?: MetodoPago;
+          monto: number;
+          comprobante_numero?: string | null;
+          es_extraordinario?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          caja_sesion_id?: string;
+          usuario_id?: string;
+          tipo?: 'INGRESO' | 'EGRESO';
+          categoria?: string;
+          concepto?: string;
+          metodo_pago?: MetodoPago;
+          monto?: number;
+          comprobante_numero?: string | null;
+          es_extraordinario?: boolean;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'movimientos_caja_caja_sesion_id_fkey';
+            columns: ['caja_sesion_id'];
+            isOneToOne: false;
+            referencedRelation: 'cajas_sesion';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'movimientos_caja_usuario_id_fkey';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'perfiles';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
+      reservas_turno: {
+        Row: {
+          id: string;
+          habitacion_id: string | null;
+          usuario_id: string;
+          tipo_turno: TipoTurno;
+          fecha_inicio: string;
+          duracion_minutos: number;
+          estado: 'PENDIENTE' | 'CONFIRMADA' | 'CANCELADA' | 'COMPLETADA';
+          monto_sena: number;
+          observaciones: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          habitacion_id?: string | null;
+          usuario_id: string;
+          tipo_turno?: TipoTurno;
+          fecha_inicio: string;
+          duracion_minutos: number;
+          estado?: 'PENDIENTE' | 'CONFIRMADA' | 'CANCELADA' | 'COMPLETADA';
+          monto_sena?: number;
+          observaciones?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          habitacion_id?: string | null;
+          usuario_id?: string;
+          tipo_turno?: TipoTurno;
+          fecha_inicio?: string;
+          duracion_minutos?: number;
+          estado?: 'PENDIENTE' | 'CONFIRMADA' | 'CANCELADA' | 'COMPLETADA';
+          monto_sena?: number;
+          observaciones?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reservas_turno_habitacion_id_fkey';
+            columns: ['habitacion_id'];
+            isOneToOne: false;
+            referencedRelation: 'habitaciones';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'reservas_turno_usuario_id_fkey';
+            columns: ['usuario_id'];
+            isOneToOne: false;
+            referencedRelation: 'perfiles';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      rpc_checkin_habitacion: {
+        Args: {
+          p_habitacion_id: string;
+          p_tipo_turno: TipoTurno;
+          p_duracion_minutos: number;
+          p_personas_adicionales?: number;
+          p_patente_vehiculo?: string | null;
+          p_observaciones?: string | null;
+          p_esquema_tarifa?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_cargar_comanda: {
+        Args: {
+          p_estadia_id: string;
+          p_items: Json;
+        };
+        Returns: Json;
+      };
+      rpc_anular_consumo: {
+        Args: {
+          p_consumo_id: string;
+          p_motivo?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_checkout_estadia: {
+        Args: {
+          p_estadia_id: string;
+          p_pagos: Json;
+          p_observaciones?: string | null;
+          p_comprobante_emitido?: boolean;
+        };
+        Returns: Json;
+      };
+      rpc_cerrar_caja_ciega: {
+        Args: {
+          p_caja_sesion_id: string;
+          p_billetes: Json;
+          p_observaciones?: string | null;
+          p_pase_posta?: Json;
+        };
+        Returns: Json;
+      };
+      rpc_resumen_ventas_kiosko: {
+        Args: Record<string, never>;
+        Returns: Array<{
+          producto_id: string;
+          unidades_vendidas: number;
+          ingresos_totales: number;
+          costo_total: number;
+          ganancia_neta: number;
+        }>;
+      };
+      rpc_limpieza_cambiar_estado: {
+        Args: {
+          p_habitacion_id: string;
+          p_nuevo_estado: EstadoHabitacion;
+          p_observaciones?: string | null;
+        };
+        Returns: Json;
+      };
+      rpc_get_ultimo_pase_posta: {
+        Args: Record<string, never>;
+        Returns: Array<{
+          caja_sesion_id: string;
+          fecha_cierre: string | null;
+          cajero_nombre: string;
+          pase_posta: Json;
+        }>;
+      };
+      rpc_get_historial_cajas: {
+        Args: {
+          p_limit?: number;
+        };
+        Returns: Array<{
+          id: string;
+          usuario_id: string;
+          cajero_nombre: string;
+          monto_inicial: number;
+          monto_declarado_efectivo: number | null;
+          total_sistema_efectivo: number | null;
+          diferencia_efectivo: number | null;
+          estado: EstadoCaja;
+          fecha_apertura: string;
+          fecha_cierre: string | null;
+          observaciones: string | null;
+          pase_posta: Json;
+        }>;
+      };
+    };
     Enums: {
       rol_usuario: RolUsuario;
       estado_habitacion: EstadoHabitacion;

@@ -1,5 +1,6 @@
 'use server';
 
+import { requireOperatorSession } from '@/lib/auth/sessionGuard';
 import { getHabitacionesRack } from '@/actions/rack';
 
 export type NotificacionSeveridad = 'critical' | 'warning' | 'info';
@@ -32,9 +33,13 @@ function formatElapsedMinutes(diffMinutes: number): string {
 }
 
 /**
- * Deriva alertas operativas reales a partir del estado actual de las habitaciones y estadías.
+ * Derives operational alerts from the current state of rooms and active stays.
  */
 export async function getNotificacionesOperativasAction(): Promise<NotificacionOperativa[]> {
+  await requireOperatorSession({
+    allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
+  });
+
   const habitaciones = await getHabitacionesRack();
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
