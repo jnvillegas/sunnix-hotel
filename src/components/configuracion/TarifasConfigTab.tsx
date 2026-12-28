@@ -274,7 +274,7 @@ export function TarifasConfigTab({
             <TableRow className="bg-muted/50 hover:bg-muted/50 border-border">
               <TableHead
                 scope="col"
-                className="px-4 py-3.5 border-r border-border text-amber-800 dark:text-amber-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider min-w-[160px]"
+                className="sticky left-0 z-10 bg-muted px-4 py-3.5 border-r border-border text-amber-800 dark:text-amber-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider min-w-[160px]"
               >
                 Categoría
               </TableHead>
@@ -297,7 +297,7 @@ export function TarifasConfigTab({
                   key={cat.id}
                   className="odd:bg-card even:bg-muted/25 hover:bg-amber-500/5 border-border transition-colors"
                 >
-                  <TableCell className="px-4 py-3.5 border-r border-border whitespace-nowrap">
+                  <TableCell className="sticky left-0 z-10 bg-card px-4 py-3.5 border-r border-border whitespace-nowrap">
                     <div className="flex items-baseline gap-1.5">
                       <span className="font-bold text-foreground text-sm sm:text-base">
                         {title}
@@ -374,7 +374,7 @@ export function TarifasConfigTab({
             <TableRow className="bg-muted/50 hover:bg-muted/50 border-border">
               <TableHead
                 scope="col"
-                className="px-4 py-3.5 border-r border-border text-orange-800 dark:text-orange-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider min-w-[160px]"
+                className="sticky left-0 z-10 bg-muted px-4 py-3.5 border-r border-border text-orange-800 dark:text-orange-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider min-w-[160px]"
               >
                 Categoría
               </TableHead>
@@ -397,7 +397,7 @@ export function TarifasConfigTab({
                   key={cat.id}
                   className="odd:bg-card even:bg-muted/25 hover:bg-orange-500/5 border-border transition-colors"
                 >
-                  <TableCell className="px-4 py-3.5 border-r border-border whitespace-nowrap">
+                  <TableCell className="sticky left-0 z-10 bg-card px-4 py-3.5 border-r border-border whitespace-nowrap">
                     <div className="flex items-baseline gap-1.5">
                       <span className="font-bold text-foreground text-sm sm:text-base">
                         {title}
@@ -473,7 +473,7 @@ export function TarifasConfigTab({
             <TableRow className="bg-muted/50 hover:bg-muted/50 border-border">
               <TableHead
                 scope="col"
-                className="px-4 py-3.5 border-r border-border text-fuchsia-800 dark:text-fuchsia-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider min-w-[180px]"
+                className="sticky left-0 z-10 bg-muted px-4 py-3.5 border-r border-border text-fuchsia-800 dark:text-fuchsia-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider min-w-[180px]"
               >
                 Cantidad de Personas
               </TableHead>
@@ -494,7 +494,7 @@ export function TarifasConfigTab({
                 key={row.id}
                 className="odd:bg-card even:bg-muted/25 hover:bg-fuchsia-500/5 border-border transition-colors"
               >
-                <TableCell className="px-4 py-3.5 border-r border-border whitespace-nowrap">
+                <TableCell className="sticky left-0 z-10 bg-card px-4 py-3.5 border-r border-border whitespace-nowrap">
                   <span className="font-bold text-foreground text-sm sm:text-base">
                     {row.personasLabel}
                   </span>

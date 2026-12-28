@@ -44,7 +44,7 @@ export function ExecutiveMiniRack({ rooms }: ExecutiveMiniRackProps) {
 
   return (
     <Card className="rounded-2xl border border-border ring-0 py-0 shadow-sm">
-      <CardHeader className="px-5 pt-5 pb-3 border-b border-border flex flex-row items-center justify-between gap-3">
+      <CardHeader className="px-5 pt-5 pb-3 border-b border-border flex flex-row flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2">
           <BedDouble className="w-4 h-4 text-primary" />
           <CardTitle className="text-sm font-bold text-card-foreground tracking-tight">

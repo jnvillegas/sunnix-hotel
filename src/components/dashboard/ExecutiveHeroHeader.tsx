@@ -9,7 +9,7 @@ export function ExecutiveHeroHeader() {
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2">
       <div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
             Centro de control general
           </h1>

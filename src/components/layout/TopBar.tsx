@@ -12,6 +12,7 @@ import {
   Users,
   Settings,
   LogOut,
+  Menu as MenuIcon,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { NotificationsPopover } from '@/components/layout/NotificationsPopover';
@@ -29,6 +30,8 @@ interface TopBarProps {
   cajaTurno?: TurnoCaja | null;
   cajaApertura?: string | null;
   notificaciones?: NotificacionOperativa[];
+  notificationsSlot?: React.ReactNode;
+  onOpenMobileMenu?: () => void;
 }
 
 const TURNO_LABEL: Record<TurnoCaja, string> = {
@@ -46,6 +49,8 @@ export function TopBar({
   cajaTurno = null,
   cajaApertura = null,
   notificaciones = [],
+  notificationsSlot,
+  onOpenMobileMenu,
 }: TopBarProps) {
   const router = useRouter();
   const [isLoggingOut, startLogoutTransition] = useTransition();
@@ -100,19 +105,32 @@ export function TopBar({
   };
 
   return (
-    <header className="h-16 bg-sidebar/95 backdrop-blur-md border-b border-sidebar-border px-6 flex items-center justify-between sticky top-0 z-30 transition-colors">
-      {/* Left: Omnibox Search Bar */}
-      <div className="relative w-72 sm:w-80">
-        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-        <Input
-          type="text"
-          placeholder={searchPlaceholder}
-          className="w-full bg-secondary/70 border-border rounded-xl pl-10 pr-4 h-9 text-xs text-foreground placeholder:text-muted-foreground"
-        />
+    <header className="h-16 bg-sidebar/95 backdrop-blur-md border-b border-sidebar-border px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 transition-colors">
+      {/* Left: Mobile Menu Trigger & Omnibox Search Bar */}
+      <div className="flex items-center gap-2 flex-1 min-w-0">
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Abrir menú"
+            className="lg:hidden shrink-0 size-9 rounded-xl border border-border bg-secondary/70 hover:bg-accent flex items-center justify-center text-foreground transition-colors cursor-pointer"
+          >
+            <MenuIcon className="w-4 h-4" />
+          </button>
+        )}
+
+        <div className="relative flex-1 min-w-0 max-w-xs">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Input
+            type="text"
+            placeholder={searchPlaceholder}
+            className="w-full bg-secondary/70 border-border rounded-xl pl-10 pr-4 h-9 text-xs text-foreground placeholder:text-muted-foreground"
+          />
+        </div>
       </div>
 
       {/* Right Controls: Date, Clock, Theme, Notifications & User Capsule */}
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
         {/* Date & Time Capsule */}
         <div className="hidden md:flex items-center gap-2.5 text-xs font-mono text-muted-foreground">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary/70 border border-border">
@@ -130,13 +148,16 @@ export function TopBar({
         <ThemeToggle />
 
         {/* Notifications Popover */}
-        <NotificationsPopover initialNotifications={notificaciones} />
+        {rolCode !== 'MUCAMA' &&
+          (notificationsSlot ?? (
+            <NotificationsPopover initialNotifications={notificaciones} />
+          ))}
 
         {/* User Capsule Dropdown */}
         <Menu.Root>
           <Menu.Trigger
             aria-label="Menú de usuario"
-            className="group flex items-center gap-3 pl-3 pr-2 py-1.5 rounded-xl border-l border-sidebar-border hover:bg-secondary/70 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group flex items-center gap-3 pl-2 sm:pl-3 pr-1 sm:pr-2 py-1.5 rounded-xl border-l border-sidebar-border hover:bg-secondary/70 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center text-sm shadow-sm">
               {inicialAvatar}

@@ -227,7 +227,7 @@ export function CheckOutModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-card text-card-foreground border border-border rounded-xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto animate-in fade-in-50 zoom-in-95">
+      <div className="bg-card text-card-foreground border border-border rounded-xl shadow-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto animate-in fade-in-50 zoom-in-95">
         {/* Header */}
         <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/40">
           <div className="flex items-center gap-3">
@@ -489,7 +489,7 @@ export function CheckOutModal({
                     onChange={(e) =>
                       handlePaymentChange(idx, 'metodo', e.target.value as MetodoPago)
                     }
-                    className="bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring w-44 h-8"
+                    className="bg-background border border-input rounded-lg px-2.5 py-1.5 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-ring w-28 sm:w-44 h-8"
                   >
                     <option value="EFECTIVO">Efectivo</option>
                     <option value="TARJETA_DEBITO">Tarjeta</option>
@@ -570,20 +570,20 @@ export function CheckOutModal({
           </div>
 
           {/* Botón de Confirmación */}
-          <div className="flex items-center gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={isPending}
-              className="flex-1 h-10 text-xs font-mono cursor-pointer"
+              className="w-full sm:w-auto sm:flex-1 min-h-10 h-auto py-2 text-xs font-mono cursor-pointer"
             >
               Cancelar
             </Button>
             <Button
               type="submit"
               disabled={isPending || saldoPendiente > 0}
-              className="flex-1 h-10 bg-purple-600 hover:bg-purple-500 text-white text-xs font-mono font-bold tracking-wider cursor-pointer gap-1.5 shadow-sm"
+              className="w-full sm:w-auto sm:flex-1 min-h-10 h-auto py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-mono font-bold tracking-wider cursor-pointer gap-1.5 shadow-sm whitespace-normal text-center"
             >
               {isPending ? (
                 <>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -14,15 +15,21 @@ import {
   Settings,
   ShieldCheck,
   LogOut,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { SunnixLogo } from './SunnixLogo';
 import { logoutAction } from '@/actions/auth';
-import { useTransition } from 'react';
 import type { RolUsuario } from '@/types';
 
 interface SidebarProps {
   usuarioRol: RolUsuario;
+}
+
+interface MobileSidebarProps {
+  usuarioRol: RolUsuario;
+  open: boolean;
+  onClose: () => void;
 }
 
 interface NavItem {
@@ -33,7 +40,15 @@ interface NavItem {
   allowedRoles: RolUsuario[];
 }
 
-export function Sidebar({ usuarioRol }: SidebarProps) {
+function SidebarContent({
+  usuarioRol,
+  onNavigate,
+  onClose,
+}: {
+  usuarioRol: RolUsuario;
+  onNavigate?: () => void;
+  onClose?: () => void;
+}) {
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
 
@@ -123,13 +138,25 @@ export function Sidebar({ usuarioRol }: SidebarProps) {
   const homeHref = usuarioRol === 'MUCAMA' ? '/dashboard/limpieza' : '/dashboard';
 
   return (
-    <aside className="w-64 shrink-0 bg-sidebar text-sidebar-foreground h-screen sticky top-0 flex flex-col justify-between p-5 border-r border-sidebar-border z-40 select-none transition-colors">
+    <>
       {/* Top: Logo & Nav List */}
       <div className="space-y-7">
         {/* Brand Header */}
-        <Link href={homeHref} className="block px-1">
-          <SunnixLogo size="md" />
-        </Link>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <Link href={homeHref} onClick={onNavigate} className="block">
+            <SunnixLogo size="md" />
+          </Link>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar menú"
+              className="lg:hidden shrink-0 size-8 rounded-lg text-muted-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
 
         {/* Navigation Menu */}
         <nav className="space-y-1.5 font-sans">
@@ -141,6 +168,7 @@ export function Sidebar({ usuarioRol }: SidebarProps) {
               <Link
                 key={item.label}
                 href={item.href}
+                onClick={onNavigate}
                 className={`group flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
                   isActive
                     ? 'bg-sidebar-primary text-sidebar-primary-foreground font-semibold shadow-sm'
@@ -173,6 +201,63 @@ export function Sidebar({ usuarioRol }: SidebarProps) {
           <span>{isPending ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
         </button>
       </div>
+    </>
+  );
+}
+
+export function Sidebar({ usuarioRol }: SidebarProps) {
+  return (
+    <aside className="hidden lg:flex w-64 shrink-0 bg-sidebar text-sidebar-foreground h-dvh sticky top-0 flex-col justify-between p-5 border-r border-sidebar-border z-40 select-none transition-colors overflow-y-auto">
+      <SidebarContent usuarioRol={usuarioRol} />
     </aside>
+  );
+}
+
+export function MobileSidebar({ usuarioRol, open, onClose }: MobileSidebarProps) {
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden flex">
+      {/* Backdrop */}
+      <button
+        type="button"
+        aria-label="Cerrar menú"
+        onClick={onClose}
+        className="fixed inset-0 bg-black/50 backdrop-blur-[1px] cursor-pointer"
+      />
+
+      {/* Drawer panel */}
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menú de navegación"
+        className="relative z-10 w-64 max-w-[85vw] h-dvh bg-sidebar text-sidebar-foreground flex flex-col justify-between p-5 border-r border-sidebar-border shadow-xl select-none overflow-y-auto"
+      >
+        <SidebarContent
+          usuarioRol={usuarioRol}
+          onNavigate={onClose}
+          onClose={onClose}
+        />
+      </aside>
+    </div>
   );
 }

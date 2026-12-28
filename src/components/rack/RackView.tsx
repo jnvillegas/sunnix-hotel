@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { HabitacionCardData, HotelConfiguracionData } from '@/types';
 import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
@@ -41,7 +41,7 @@ interface RackViewProps {
 }
 
 export function RackView({ initialRooms, configuracion }: RackViewProps) {
-  const { rooms, kpis, lastEventTime, handleRoomWarning } = useRackRealtime(initialRooms);
+  const { rooms, kpis, lastEventTime, handleRoomWarning, updateRoom } = useRackRealtime(initialRooms);
 
   // Filtros
   const [filterEstado, setFilterEstado] = useState<string>('TODOS');
@@ -54,6 +54,7 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
   const [drawerRoom, setDrawerRoom] = useState<HabitacionCardData | null>(
     () => rooms.find((r) => r.numero === '12') || rooms[0] || null
   );
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   // Estados de modales interactivos
   const [checkInRoom, setCheckInRoom] = useState<HabitacionCardData | null>(null);
@@ -62,48 +63,74 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
   const [limpiezaRoom, setLimpiezaRoom] = useState<HabitacionCardData | null>(null);
 
   // Filtrado reactivo de habitaciones
-  const filteredRooms = rooms.filter((room) => {
-    // Filtro por Estado
-    if (filterEstado !== 'TODOS') {
-      if (filterEstado === 'LIBRE' && room.estado_actual !== 'LIBRE') return false;
-      if (
-        filterEstado === 'OCUPADA' &&
-        room.estado_actual !== 'OCUPADA' &&
-        room.estado_actual !== 'POR_VENCER' &&
-        room.estado_actual !== 'EN_COBRO'
-      )
+  const filteredRooms = useMemo(() => {
+    const normalize = (s: string) =>
+      s
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase();
+
+    const normalizedFilterCategoria =
+      filterCategoria !== 'TODAS' ? normalize(filterCategoria) : null;
+    const q = searchQuery.toLowerCase().trim();
+
+    return rooms.filter((room) => {
+      // Filtro por Estado
+      if (filterEstado !== 'TODOS') {
+        if (filterEstado === 'LIBRE' && room.estado_actual !== 'LIBRE') return false;
+        if (
+          filterEstado === 'OCUPADA' &&
+          room.estado_actual !== 'OCUPADA' &&
+          room.estado_actual !== 'POR_VENCER' &&
+          room.estado_actual !== 'EN_COBRO'
+        )
+          return false;
+        if (filterEstado === 'LIMPIEZA' && room.estado_actual !== 'LIMPIEZA') return false;
+        if (filterEstado === 'MANTENIMIENTO' && room.estado_actual !== 'MANTENIMIENTO')
+          return false;
+      }
+
+      // Filtro por Categoría
+      if (normalizedFilterCategoria && normalize(room.categoria.nombre) !== normalizedFilterCategoria) {
         return false;
-      if (filterEstado === 'LIMPIEZA' && room.estado_actual !== 'LIMPIEZA') return false;
-      if (filterEstado === 'MANTENIMIENTO' && room.estado_actual !== 'MANTENIMIENTO')
-        return false;
-    }
+      }
 
-    // Filtro por Categoría
-    if (filterCategoria !== 'TODAS') {
-      const normalize = (s: string) =>
-        s
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toUpperCase();
-      if (normalize(room.categoria.nombre) !== normalize(filterCategoria)) return false;
-    }
+      // Búsqueda por texto (número, categoría, patente)
+      if (q) {
+        const matchNumero = room.numero.toLowerCase().includes(q);
+        const matchCat = room.categoria.nombre.toLowerCase().includes(q);
+        const matchPatente =
+          room.estadia_activa?.patente_vehiculo?.toLowerCase().includes(q) || false;
+        if (!matchNumero && !matchCat && !matchPatente) return false;
+      }
 
-    // Búsqueda por texto (número, categoría, patente)
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const matchNumero = room.numero.toLowerCase().includes(q);
-      const matchCat = room.categoria.nombre.toLowerCase().includes(q);
-      const matchPatente =
-        room.estadia_activa?.patente_vehiculo?.toLowerCase().includes(q) || false;
-      if (!matchNumero && !matchCat && !matchPatente) return false;
-    }
-
-    return true;
-  });
+      return true;
+    });
+  }, [rooms, filterEstado, filterCategoria, searchQuery]);
 
   const handleSelectRoom = (room: HabitacionCardData) => {
     setDrawerRoom(room);
+    setMobileDrawerOpen(true);
   };
+
+  useEffect(() => {
+    if (!mobileDrawerOpen || !drawerRoom) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileDrawerOpen(false);
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileDrawerOpen, drawerRoom]);
 
   const handleQuickRegister = () => {
     // Buscar la primera habitación libre disponible
@@ -276,23 +303,68 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           )}
         </div>
 
-        {/* Right Detail Drawer */}
+        {/* Right Detail Drawer (desktop inline) */}
         {drawerRoom && (
-          <div className="shrink-0 w-full lg:w-96 sticky top-20">
+          <div className="hidden lg:block shrink-0 lg:w-96 lg:sticky lg:top-20">
             <RoomDetailDrawer
               room={drawerRoom}
-              onClose={() => setDrawerRoom(null)}
+              onClose={() => {
+                setDrawerRoom(null);
+                setMobileDrawerOpen(false);
+              }}
               onCheckIn={(r) => setCheckInRoom(r)}
               onCheckOut={(r) => setCheckOutRoom(r)}
               onRoomService={(r) => setRoomServiceRoom(r)}
               onFinishCleaning={(r) => {
-                r.estado_actual = 'LIBRE';
-                setDrawerRoom({ ...r });
+                const updatedRoom: HabitacionCardData = {
+                  ...r,
+                  estado_actual: 'LIBRE',
+                };
+                updateRoom(r.id, () => updatedRoom);
+                setDrawerRoom(updatedRoom);
               }}
             />
           </div>
         )}
       </div>
+
+      {/* Mobile Detail Drawer (bottom sheet overlay) */}
+      {mobileDrawerOpen && drawerRoom && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex items-end justify-center bg-black/50"
+          onClick={() => setMobileDrawerOpen(false)}
+        >
+          <div
+            className="w-full max-h-[88dvh] overflow-y-auto rounded-t-2xl bg-card border-t shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <RoomDetailDrawer
+              room={drawerRoom}
+              onClose={() => setMobileDrawerOpen(false)}
+              onCheckIn={(r) => {
+                setMobileDrawerOpen(false);
+                setCheckInRoom(r);
+              }}
+              onCheckOut={(r) => {
+                setMobileDrawerOpen(false);
+                setCheckOutRoom(r);
+              }}
+              onRoomService={(r) => {
+                setMobileDrawerOpen(false);
+                setRoomServiceRoom(r);
+              }}
+              onFinishCleaning={(r) => {
+                const updatedRoom: HabitacionCardData = {
+                  ...r,
+                  estado_actual: 'LIBRE',
+                };
+                updateRoom(r.id, () => updatedRoom);
+                setDrawerRoom(updatedRoom);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Modal 1: Check-in Express */}
       {checkInRoom && (
@@ -303,19 +375,23 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           onClose={() => setCheckInRoom(null)}
           onSuccess={(info) => {
             const durMin = info?.duracionMinutos || 90;
-            checkInRoom.estado_actual = 'OCUPADA';
-            checkInRoom.estadia_activa = {
-              id: 'temp-estadia',
-              fecha_ingreso: new Date().toISOString(),
-              fecha_vencimiento_estimada: new Date(Date.now() + durMin * 60 * 1000).toISOString(),
-              es_pernocte: false,
-              patente_vehiculo: info?.patente || null,
-              monto_tiempo: info?.montoBase || 11000,
-              monto_consumos: 0,
-              duracion_minutos: durMin,
-              esquema_tarifa: info?.esquemaTarifa || 'L_J',
+            const updatedRoom: HabitacionCardData = {
+              ...checkInRoom,
+              estado_actual: 'OCUPADA',
+              estadia_activa: {
+                id: 'temp-estadia',
+                fecha_ingreso: new Date().toISOString(),
+                fecha_vencimiento_estimada: new Date(Date.now() + durMin * 60 * 1000).toISOString(),
+                es_pernocte: false,
+                patente_vehiculo: info?.patente || null,
+                monto_tiempo: info?.montoBase || 11000,
+                monto_consumos: 0,
+                duracion_minutos: durMin,
+                esquema_tarifa: info?.esquemaTarifa || 'L_J',
+              },
             };
-            setDrawerRoom({ ...checkInRoom });
+            updateRoom(checkInRoom.id, () => updatedRoom);
+            setDrawerRoom(updatedRoom);
           }}
         />
       )}
@@ -328,9 +404,13 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           configuracion={configuracion}
           onClose={() => setCheckOutRoom(null)}
           onSuccess={() => {
-            checkOutRoom.estado_actual = 'LIMPIEZA';
-            checkOutRoom.estadia_activa = null;
-            setDrawerRoom({ ...checkOutRoom });
+            const updatedRoom: HabitacionCardData = {
+              ...checkOutRoom,
+              estado_actual: 'LIMPIEZA',
+              estadia_activa: null,
+            };
+            updateRoom(checkOutRoom.id, () => updatedRoom);
+            setDrawerRoom(updatedRoom);
           }}
         />
       )}
@@ -343,9 +423,16 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           onClose={() => setRoomServiceRoom(null)}
           onSuccess={() => {
             if (roomServiceRoom.estadia_activa) {
-              roomServiceRoom.estadia_activa.monto_consumos =
-                (roomServiceRoom.estadia_activa.monto_consumos || 0) + 3500;
-              setDrawerRoom({ ...roomServiceRoom });
+              const updatedRoom: HabitacionCardData = {
+                ...roomServiceRoom,
+                estadia_activa: {
+                  ...roomServiceRoom.estadia_activa,
+                  monto_consumos:
+                    (roomServiceRoom.estadia_activa.monto_consumos || 0) + 3500,
+                },
+              };
+              updateRoom(roomServiceRoom.id, () => updatedRoom);
+              setDrawerRoom(updatedRoom);
             }
           }}
         />

@@ -4,6 +4,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   useTransition,
   useSyncExternalStore,
 } from 'react';
@@ -96,6 +97,7 @@ export function NotificationsPopover({
     getServerReadIdsSnapshot
   );
   const [isRefreshing, startRefresh] = useTransition();
+  const lastFetchAtRef = useRef<number>(0);
 
   const persistReadIds = useCallback((nextIds: string[]) => {
     try {
@@ -110,6 +112,7 @@ export function NotificationsPopover({
     startRefresh(async () => {
       try {
         const latest = await getNotificacionesOperativasAction();
+        lastFetchAtRef.current = Date.now();
         setNotifications(latest);
       } catch {
         // Keep previous notifications on transient failure
@@ -118,8 +121,43 @@ export function NotificationsPopover({
   }, []);
 
   useEffect(() => {
-    const interval = setInterval(refreshNotifications, REFRESH_INTERVAL_MS);
-    return () => clearInterval(interval);
+    lastFetchAtRef.current = Date.now();
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const stopPolling = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const startPolling = () => {
+      if (intervalId !== null || document.hidden) return;
+      intervalId = setInterval(() => {
+        if (!document.hidden) {
+          refreshNotifications();
+        }
+      }, REFRESH_INTERVAL_MS);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopPolling();
+      } else {
+        if (Date.now() - lastFetchAtRef.current >= REFRESH_INTERVAL_MS) {
+          refreshNotifications();
+        }
+        startPolling();
+      }
+    };
+
+    startPolling();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [refreshNotifications]);
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -176,7 +214,7 @@ export function NotificationsPopover({
 
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
-          <Popover.Popup className="w-80 sm:w-96 rounded-xl bg-popover text-popover-foreground border border-border shadow-lg overflow-hidden outline-none data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 transition-all duration-100">
+          <Popover.Popup className="w-[min(20rem,calc(100vw-1.5rem))] sm:w-96 rounded-xl bg-popover text-popover-foreground border border-border shadow-lg overflow-hidden outline-none data-[starting-style]:opacity-0 data-[starting-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:scale-95 transition-all duration-100">
             {/* Header */}
             <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-border bg-secondary/40">
               <div className="flex items-center gap-2">

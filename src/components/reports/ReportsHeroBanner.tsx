@@ -49,7 +49,7 @@ export function ReportsHeroBanner({
       {/* Top Filter Controls Bar */}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border">
         {/* Search */}
-        <div className="relative w-64 sm:w-72">
+        <div className="relative w-full sm:w-72">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
             type="text"
@@ -63,7 +63,7 @@ export function ReportsHeroBanner({
         {/* Date Picker, Turn Selector & Export Button */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Date Range Picker */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-background/80 dark:bg-input/30 border border-input text-xs font-mono text-foreground">
+          <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-background/80 dark:bg-input/30 border border-input text-xs font-mono text-foreground">
             <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
             <input
               type="date"

@@ -68,7 +68,7 @@ export function RegistrarMovimientoModal({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden rounded-2xl border border-border ring-0 bg-card text-card-foreground shadow-xl">
+      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto p-0 gap-0 rounded-2xl border border-border ring-0 bg-card text-card-foreground shadow-xl">
         {/* Header */}
         <DialogHeader className="p-5 pr-12 border-b border-border flex-row items-center gap-2.5 text-left">
           <div

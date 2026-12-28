@@ -109,7 +109,7 @@ export function RegistrarMovimientoFinancieroModal({
         }
       }}
     >
-      <DialogContent className="sm:max-w-lg p-0 gap-0 rounded-2xl border border-border bg-card text-card-foreground ring-0 shadow-2xl overflow-hidden">
+      <DialogContent className="sm:max-w-lg max-h-[90dvh] overflow-y-auto p-0 gap-0 rounded-2xl border border-border bg-card text-card-foreground ring-0 shadow-2xl">
         {/* Header */}
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/40">
           <DialogTitle className="text-base font-bold text-foreground flex items-center gap-2">

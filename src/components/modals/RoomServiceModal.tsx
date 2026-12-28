@@ -194,21 +194,21 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-      <div className="bg-card text-card-foreground border border-border rounded-xl shadow-2xl max-w-4xl w-full h-[90vh] max-h-[700px] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95">
+      <div className="bg-card text-card-foreground border border-border rounded-xl shadow-2xl max-w-4xl w-full h-[92dvh] max-h-[700px] flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95">
         {/* Modal Top Header */}
-        <div className="px-5 py-3.5 border-b border-border bg-muted/40 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
+        <div className="px-4 sm:px-5 py-3 sm:py-3.5 border-b border-border bg-muted/40 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 order-1">
+            <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 shrink-0">
               <ShoppingBag className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold font-mono text-card-foreground uppercase tracking-tight">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-sm sm:text-base font-bold font-mono text-card-foreground uppercase tracking-tight">
                   Bar & Room Service: Habitación {room.numero}
                 </h2>
                 <Badge
                   variant="secondary"
-                  className="px-2 py-0.5 h-auto rounded text-[10px] font-mono border border-border"
+                  className="px-2 py-0.5 h-auto rounded text-[10px] font-mono border border-border shrink-0"
                 >
                   {room.categoria.nombre}
                 </Badge>
@@ -222,13 +222,13 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto order-3 sm:order-2">
             {/* View Switcher */}
-            <div className="flex rounded-lg bg-muted border border-border p-0.5 font-mono text-xs">
+            <div className="flex flex-1 sm:flex-none rounded-lg bg-muted border border-border p-0.5 font-mono text-xs">
               <button
                 type="button"
                 onClick={() => setActiveTab('NUEVO_PEDIDO')}
-                className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                className={`flex-1 sm:flex-none px-3 py-1 rounded-md transition-colors cursor-pointer ${
                   activeTab === 'NUEVO_PEDIDO'
                     ? 'bg-card text-foreground shadow-xs font-bold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -239,7 +239,7 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
               <button
                 type="button"
                 onClick={() => setActiveTab('HISTORIAL')}
-                className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                className={`flex-1 sm:flex-none px-3 py-1 rounded-md transition-colors cursor-pointer ${
                   activeTab === 'HISTORIAL'
                     ? 'bg-card text-foreground shadow-xs font-bold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -248,17 +248,17 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
                 Cargados ({consumosPrevios.length})
               </button>
             </div>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={onClose}
-              className="text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </Button>
           </div>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onClose}
+            className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0 order-2 sm:order-3"
+          >
+            <X className="w-5 h-5" />
+          </Button>
         </div>
 
         {/* Feedback banners */}
@@ -278,9 +278,9 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
 
         {/* Main Content Area */}
         {activeTab === 'NUEVO_PEDIDO' ? (
-          <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
             {/* Left Column: Product Catalog Grid */}
-            <div className="flex-1 flex flex-col border-r border-border overflow-hidden p-4">
+            <div className="flex-1 min-h-0 flex flex-col border-b md:border-b-0 md:border-r border-border overflow-hidden p-4">
               {/* Filter controls */}
               <div className="space-y-3 mb-3 shrink-0">
                 {/* Search input */}
@@ -359,7 +359,7 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
             </div>
 
             {/* Right Column: Order Cart Panel */}
-            <div className="w-full md:w-80 bg-muted/30 flex flex-col p-4 shrink-0 overflow-hidden">
+            <div className="w-full md:w-80 bg-muted/30 flex flex-col p-4 shrink-0 max-h-[42%] md:max-h-none overflow-y-auto md:overflow-hidden">
               <div className="flex items-center justify-between pb-3 border-b border-border font-mono text-xs text-foreground font-bold uppercase tracking-wider">
                 <span>Comanda Actual</span>
                 <span className="text-amber-600 dark:text-amber-400">{cart.length} item(s)</span>

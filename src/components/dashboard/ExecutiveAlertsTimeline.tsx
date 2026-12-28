@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { cn } from 'cn';
@@ -149,7 +147,7 @@ export function ExecutiveAlertsTimeline({
               return (
                 <div
                   key={alt.id}
-                  className="p-3.5 rounded-xl bg-muted/40 dark:bg-background/60 border border-border flex items-start justify-between gap-3 hover:border-primary/40 transition-colors"
+                  className="p-3.5 rounded-xl bg-muted/40 dark:bg-background/60 border border-border flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 hover:border-primary/40 transition-colors"
                 >
                   <div className="flex items-start gap-3">
                     <div className="p-2 rounded-lg bg-secondary border border-border shrink-0 mt-0.5">
@@ -223,7 +221,7 @@ export function ExecutiveAlertsTimeline({
               return (
                 <div
                   key={idx}
-                  className="p-3 rounded-xl bg-muted/40 dark:bg-background/60 border border-border flex items-center justify-between gap-3"
+                  className="p-3 rounded-xl bg-muted/40 dark:bg-background/60 border border-border flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-xs font-semibold text-muted-foreground">

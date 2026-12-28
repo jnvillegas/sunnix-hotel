@@ -191,10 +191,10 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
         onValueChange={(val) => setActiveTab(val as 'cajas' | 'logs')}
         className="space-y-4"
       >
-        <TabsList variant="line" className="w-full justify-start border-b border-border rounded-none p-0 h-auto gap-2">
+        <TabsList variant="line" className="w-full max-w-full overflow-x-auto justify-start border-b border-border rounded-none p-0 h-auto gap-2">
           <TabsTrigger
             value="cajas"
-            className="flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider rounded-none cursor-pointer data-active:text-amber-700 dark:data-active:text-amber-400 data-active:bg-amber-500/10 after:bg-amber-500"
+            className="flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider rounded-none whitespace-nowrap cursor-pointer data-active:text-amber-700 dark:data-active:text-amber-400 data-active:bg-amber-500/10 after:bg-amber-500"
           >
             <Coins className="w-4 h-4" />
             <span>Historial de Arqueos y Cierres ({cajas.length})</span>
@@ -202,7 +202,7 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
 
           <TabsTrigger
             value="logs"
-            className="flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider rounded-none cursor-pointer data-active:text-amber-700 dark:data-active:text-amber-400 data-active:bg-amber-500/10 after:bg-amber-500"
+            className="flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider rounded-none whitespace-nowrap cursor-pointer data-active:text-amber-700 dark:data-active:text-amber-400 data-active:bg-amber-500/10 after:bg-amber-500"
           >
             <FileText className="w-4 h-4" />
             <span>Bitácora de Auditoría Logs ({logs.length})</span>
@@ -212,7 +212,7 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
         {/* TAB 1: HISTORIAL DE ARQUEOS Y CIERRES DE CAJA */}
         <TabsContent value="cajas">
           <Card className="border border-border overflow-hidden shadow-xl py-0">
-            <div className="p-4 border-b border-border flex items-center justify-between">
+            <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-foreground">

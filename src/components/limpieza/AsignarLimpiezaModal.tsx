@@ -67,7 +67,7 @@ export function AsignarLimpiezaModal({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md bg-card text-card-foreground border border-border ring-0 rounded-2xl p-0 gap-0 overflow-hidden shadow-2xl">
+      <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto bg-card text-card-foreground border border-border ring-0 rounded-2xl p-0 gap-0 shadow-2xl">
         {/* Header */}
         <DialogHeader className="p-5 border-b border-border flex-row items-center gap-2.5 pr-10">
           <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/25 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
