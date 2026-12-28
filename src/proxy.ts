@@ -11,8 +11,7 @@ function isPublicRoute(pathname: string): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { supabaseResponse, user } = await updateSession(request);
-  const isAuthenticated = Boolean(user);
+  const { supabaseResponse, isAuthenticated } = await updateSession(request);
 
   // Default-deny: every non-public route requires an authenticated session.
   // Note: /login remains reachable for authenticated users (e.g. inactive perfiles.activo = false)

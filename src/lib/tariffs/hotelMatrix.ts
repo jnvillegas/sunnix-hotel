@@ -181,13 +181,15 @@ export function formatDuracionMinutos(minutos: number): string {
   return `${horas} h ${resto} min`;
 }
 
+const ARGENTINA_WEEKDAY_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+  weekday: 'short',
+});
+
 export function detectEsquemaHoy(esFeriadoHoy: boolean, date: Date = new Date()): 'L_J' | 'V_D_F' {
   if (esFeriadoHoy) return 'V_D_F';
 
-  const weekday = new Intl.DateTimeFormat('en-US', {
-    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
-    weekday: 'short',
-  }).format(date);
+  const weekday = ARGENTINA_WEEKDAY_FORMATTER.format(date);
 
   if (weekday === 'Fri' || weekday === 'Sat' || weekday === 'Sun') {
     return 'V_D_F';

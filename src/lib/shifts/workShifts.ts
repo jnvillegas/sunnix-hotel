@@ -74,15 +74,26 @@ export function getShiftByName(nombre: TurnoLaboral): WorkShiftDefinition {
   return SHIFTS_BY_NAME[nombre];
 }
 
+const shiftHourFormattersByTimeZone = new Map<string, Intl.DateTimeFormat>();
+
+function getShiftHourFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = shiftHourFormattersByTimeZone.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour: '2-digit',
+      hourCycle: 'h23',
+    });
+    shiftHourFormattersByTimeZone.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 export function getCurrentShift(
   date: Date = new Date(),
   timeZone: string = DEFAULT_WORK_SHIFT_TIMEZONE
 ): WorkShiftDefinition {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
+  const parts = getShiftHourFormatter(timeZone).formatToParts(date);
 
   const hourPart = parts.find((part) => part.type === 'hour');
   const parsedHour = Number(hourPart?.value ?? 0);

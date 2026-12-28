@@ -88,6 +88,22 @@ function parsePasePosta(raw: unknown): PasePostaItem[] {
   );
 }
 
+const hourFormattersByTimeZone = new Map<string, Intl.DateTimeFormat>();
+
+function getHourFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = hourFormattersByTimeZone.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    hourFormattersByTimeZone.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 function formatHourInTimeZone(
   isoDate: string | null | undefined,
   timeZone: string = DEFAULT_WORK_SHIFT_TIMEZONE
@@ -96,12 +112,7 @@ function formatHourInTimeZone(
   const parsedDate = new Date(isoDate);
   if (Number.isNaN(parsedDate.getTime())) return null;
 
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(parsedDate);
+  const parts = getHourFormatter(timeZone).formatToParts(parsedDate);
 
   const rawHour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0');
   const rawMinute = parts.find((part) => part.type === 'minute')?.value ?? '00';
@@ -205,10 +216,6 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
     allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
   });
 
-  const config = await getConfiguracionAction();
-  const ocultarArqueoCiego =
-    config.seguridad.modoArqueoCiego && operatorSession.usuario.rol !== 'ADMIN';
-
   const supabase = await createClient();
   const currentShift = getCurrentShift();
   const scopedUserId =
@@ -216,14 +223,24 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
       ? operatorSession.usuario.id
       : undefined;
 
-  let sesion: CajaSesionQueryRow | null = null;
-  try {
-    sesion = await fetchSessionByStatus(supabase, 'ABIERTA', scopedUserId);
-    if (!sesion) {
+  const [config, openSesion] = await Promise.all([
+    getConfiguracionAction(),
+    fetchSessionByStatus(supabase, 'ABIERTA', scopedUserId).catch((err) => {
+      console.error('Error loading open cash register session:', err);
+      return null;
+    }),
+  ]);
+
+  const ocultarArqueoCiego =
+    config.seguridad.modoArqueoCiego && operatorSession.usuario.rol !== 'ADMIN';
+
+  let sesion: CajaSesionQueryRow | null = openSesion;
+  if (!sesion) {
+    try {
       sesion = await fetchSessionByStatus(supabase, 'CERRADA', scopedUserId);
+    } catch (err) {
+      console.error('Error loading closed cash register session:', err);
     }
-  } catch (err) {
-    console.error('Error loading cash register session:', err);
   }
 
   const perfilObj = sesion?.perfiles
@@ -302,33 +319,12 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
     };
   }
 
-  let pagosRows: PagoEstadiaQueryRow[] = [];
-  try {
-    const pagosFull = await supabase
-      .from('pagos_estadia')
-      .select(
-        `
-        id,
-        estadia_id,
-        metodo,
-        monto,
-        created_at,
-        estadias (
-          tipo_turno,
-          duracion_minutos,
-          habitaciones (
-            numero
-          )
-        )
-      `
-      )
-      .eq('caja_sesion_id', sesion.id)
-      .order('created_at', { ascending: false });
+  const sesionId = sesion.id;
+  const safeSesionId = toUuidOrNull(sesionId);
 
-    if (!pagosFull.error && pagosFull.data) {
-      pagosRows = pagosFull.data as unknown as PagoEstadiaQueryRow[];
-    } else if (pagosFull.error && isMissingColumnError(pagosFull.error)) {
-      const pagosFallback = await supabase
+  const fetchPagos = async (): Promise<PagoEstadiaQueryRow[]> => {
+    try {
+      const pagosFull = await supabase
         .from('pagos_estadia')
         .select(
           `
@@ -339,22 +335,124 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
           created_at,
           estadias (
             tipo_turno,
+            duracion_minutos,
             habitaciones (
               numero
             )
           )
         `
         )
-        .eq('caja_sesion_id', sesion.id)
+        .eq('caja_sesion_id', sesionId)
         .order('created_at', { ascending: false });
 
-      if (!pagosFallback.error && pagosFallback.data) {
-        pagosRows = pagosFallback.data as unknown as PagoEstadiaQueryRow[];
+      if (!pagosFull.error && pagosFull.data) {
+        return pagosFull.data as unknown as PagoEstadiaQueryRow[];
       }
+
+      if (pagosFull.error && isMissingColumnError(pagosFull.error)) {
+        const pagosFallback = await supabase
+          .from('pagos_estadia')
+          .select(
+            `
+            id,
+            estadia_id,
+            metodo,
+            monto,
+            created_at,
+            estadias (
+              tipo_turno,
+              habitaciones (
+                numero
+              )
+            )
+          `
+          )
+          .eq('caja_sesion_id', sesionId)
+          .order('created_at', { ascending: false });
+
+        if (!pagosFallback.error && pagosFallback.data) {
+          return pagosFallback.data as unknown as PagoEstadiaQueryRow[];
+        }
+      }
+    } catch (err) {
+      console.error('Error loading pagos_estadia for shift:', err);
     }
-  } catch (err) {
-    console.error('Error loading pagos_estadia for shift:', err);
-  }
+    return [];
+  };
+
+  const fetchMovimientos = async () => {
+    try {
+      const { data: movRows } = await supabase
+        .from('movimientos_caja')
+        .select('id, tipo, concepto, metodo_pago, monto, created_at')
+        .eq('caja_sesion_id', sesionId)
+        .order('created_at', { ascending: false });
+      return movRows || [];
+    } catch (err) {
+      console.error('Error loading movimientos_caja for shift:', err);
+      return [];
+    }
+  };
+
+  const fetchEstadiasFinalizadas = async (): Promise<EstadiaFinalizadaQueryRow[]> => {
+    if (!safeSesionId) return [];
+    try {
+      const checkoutQuery = await supabase
+        .from('estadias')
+        .select('id, comprobante_emitido, monto_tiempo, monto_consumos')
+        .eq('estado', 'FINALIZADA')
+        .or(
+          `checkout_caja_sesion_id.eq.${safeSesionId},and(checkout_caja_sesion_id.is.null,caja_sesion_id.eq.${safeSesionId})`
+        );
+
+      if (!checkoutQuery.error && checkoutQuery.data) {
+        return checkoutQuery.data as unknown as EstadiaFinalizadaQueryRow[];
+      }
+
+      if (checkoutQuery.error && isMissingColumnError(checkoutQuery.error)) {
+        const legacyQuery = await supabase
+          .from('estadias')
+          .select('id, comprobante_emitido, monto_tiempo, monto_consumos')
+          .eq('caja_sesion_id', safeSesionId)
+          .eq('estado', 'FINALIZADA');
+
+        if (!legacyQuery.error && legacyQuery.data) {
+          return legacyQuery.data as unknown as EstadiaFinalizadaQueryRow[];
+        }
+      }
+    } catch (err) {
+      console.error('Error loading finalized stays for shift:', err);
+    }
+    return [];
+  };
+
+  const fetchCheckInsCount = async (): Promise<number> => {
+    try {
+      const { count } = await supabase
+        .from('estadias')
+        .select('id', { count: 'exact', head: true })
+        .eq('caja_sesion_id', sesionId);
+      return count ?? 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  const [
+    pagosRows,
+    movRows,
+    estadiasFinalizadas,
+    checkInsCount,
+    habitacionesEnCurso,
+  ] = await Promise.all([
+    fetchPagos(),
+    fetchMovimientos(),
+    fetchEstadiasFinalizadas(),
+    fetchCheckInsCount(),
+    sesion.estado === 'CERRADA'
+      ? Promise.resolve(parsePasePosta(sesion.pase_posta))
+      : getHabitacionesOcupadasPasePostaAction(),
+  ]);
 
   interface TimedMovimiento {
     timestamp: number;
@@ -396,86 +494,34 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
 
   let manualIngresosTotal = 0;
 
-  // Load manual movements from dedicated table `public.movimientos_caja`
-  try {
-    const { data: movRows } = await supabase
-      .from('movimientos_caja')
-      .select('id, tipo, concepto, metodo_pago, monto, created_at')
-      .eq('caja_sesion_id', sesion.id)
-      .order('created_at', { ascending: false });
+  for (const mov of movRows) {
+    const importe = Number(mov.monto) || 0;
+    if (importe <= 0) continue;
 
-    for (const mov of movRows || []) {
-      const importe = Number(mov.monto) || 0;
-      if (importe <= 0) continue;
+    const tipo: 'INGRESO' | 'EGRESO' = mov.tipo === 'EGRESO' ? 'EGRESO' : 'INGRESO';
+    const medioPago: 'Efectivo' | 'Tarjeta' =
+      mov.metodo_pago === 'EFECTIVO' ? 'Efectivo' : 'Tarjeta';
 
-      const tipo: 'INGRESO' | 'EGRESO' = mov.tipo === 'EGRESO' ? 'EGRESO' : 'INGRESO';
-      const medioPago: 'Efectivo' | 'Tarjeta' =
-        mov.metodo_pago === 'EFECTIVO' ? 'Efectivo' : 'Tarjeta';
-
-      if (tipo === 'INGRESO') {
-        manualIngresosTotal += importe;
-      }
-
-      timedMovimientos.push({
-        timestamp: new Date(mov.created_at).getTime() || 0,
-        item: {
-          id: mov.id,
-          horaStr: formatHourInTimeZone(mov.created_at) ?? '--:--',
-          tipo,
-          concepto: mov.concepto,
-          medioPago,
-          importe,
-          usuarioNombre: responsableNombre,
-        },
-      });
+    if (tipo === 'INGRESO') {
+      manualIngresosTotal += importe;
     }
-  } catch (err) {
-    console.error('Error loading movimientos_caja for shift:', err);
+
+    timedMovimientos.push({
+      timestamp: new Date(mov.created_at).getTime() || 0,
+      item: {
+        id: mov.id,
+        horaStr: formatHourInTimeZone(mov.created_at) ?? '--:--',
+        tipo,
+        concepto: mov.concepto,
+        medioPago,
+        importe,
+        usuarioNombre: responsableNombre,
+      },
+    });
   }
 
   timedMovimientos.sort((a, b) => b.timestamp - a.timestamp);
   const movimientos = timedMovimientos.map((m) => m.item);
-
-  let estadiasFinalizadas: EstadiaFinalizadaQueryRow[] = [];
-  const safeSesionId = toUuidOrNull(sesion.id);
-  if (safeSesionId) {
-    try {
-      const checkoutQuery = await supabase
-        .from('estadias')
-        .select('id, comprobante_emitido, monto_tiempo, monto_consumos')
-        .eq('estado', 'FINALIZADA')
-        .or(
-          `checkout_caja_sesion_id.eq.${safeSesionId},and(checkout_caja_sesion_id.is.null,caja_sesion_id.eq.${safeSesionId})`
-        );
-
-      if (!checkoutQuery.error && checkoutQuery.data) {
-        estadiasFinalizadas = checkoutQuery.data as unknown as EstadiaFinalizadaQueryRow[];
-      } else if (checkoutQuery.error && isMissingColumnError(checkoutQuery.error)) {
-        const legacyQuery = await supabase
-          .from('estadias')
-          .select('id, comprobante_emitido, monto_tiempo, monto_consumos')
-          .eq('caja_sesion_id', safeSesionId)
-          .eq('estado', 'FINALIZADA');
-
-        if (!legacyQuery.error && legacyQuery.data) {
-          estadiasFinalizadas = legacyQuery.data as unknown as EstadiaFinalizadaQueryRow[];
-        }
-      }
-    } catch (err) {
-      console.error('Error loading finalized stays for shift:', err);
-    }
-  }
-
-  let checkInsCount = 0;
-  try {
-    const { count } = await supabase
-      .from('estadias')
-      .select('id', { count: 'exact', head: true })
-      .eq('caja_sesion_id', sesion.id);
-    checkInsCount = count ?? 0;
-  } catch {
-    checkInsCount = 0;
-  }
 
   const totalIngresos = movimientos
     .filter((m) => m.tipo === 'INGRESO')
@@ -535,11 +581,6 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
         ? Math.round((emitidosCount / totalEstadiasComprobantes) * 100)
         : 0,
   };
-
-  const habitacionesEnCurso: PasePostaItem[] =
-    sesion.estado === 'CERRADA'
-      ? parsePasePosta(sesion.pase_posta)
-      : await getHabitacionesOcupadasPasePostaAction();
 
   const movimientosSalida = ocultarArqueoCiego
     ? movimientos.map((m) => ({ ...m, importe: 0 }))

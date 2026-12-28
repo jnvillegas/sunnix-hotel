@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import type { HabitacionCardData } from '@/types';
 import { RoomCard } from './RoomCard';
 import { Search } from 'lucide-react';
@@ -8,6 +9,7 @@ interface RoomGridProps {
   rooms: HabitacionCardData[];
   filter: string;
   searchQuery: string;
+  nowMs?: number;
   onSelectRoom?: (room: HabitacionCardData) => void;
   onWarningAlert?: (room: HabitacionCardData) => void;
   onRoomService?: (room: HabitacionCardData) => void;
@@ -17,10 +19,33 @@ export function RoomGrid({
   rooms,
   filter,
   searchQuery,
+  nowMs,
   onSelectRoom,
   onWarningAlert,
   onRoomService,
 }: RoomGridProps) {
+  const hasActiveStay = rooms.some((room) => room.estadia_activa !== null);
+  const shouldTickLocally = nowMs === undefined && hasActiveStay;
+  const [localNowMs, setLocalNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!shouldTickLocally) return;
+
+    const initialTimer = setTimeout(() => {
+      setLocalNowMs(Date.now());
+    }, 0);
+
+    const interval = setInterval(() => {
+      setLocalNowMs(Date.now());
+    }, 1000);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [shouldTickLocally]);
+
+  const sharedNowMs: number | null = nowMs ?? (hasActiveStay ? localNowMs : null);
   const filteredRooms = rooms.filter((room) => {
     // Filtro por estado
     if (filter !== 'TODOS') {
@@ -65,6 +90,7 @@ export function RoomGrid({
         <RoomCard
           key={room.id}
           room={room}
+          nowMs={sharedNowMs}
           onSelect={onSelectRoom}
           onWarningAlert={onWarningAlert}
           onRoomService={onRoomService}

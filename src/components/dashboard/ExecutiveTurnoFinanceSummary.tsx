@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { Wallet, ArrowDownLeft, ArrowUpRight, ArrowRight } from 'lucide-react';

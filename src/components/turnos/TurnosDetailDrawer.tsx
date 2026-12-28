@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import {
   X,
   Phone,
@@ -71,10 +72,12 @@ export function TurnosDetailDrawer({
 
         {/* Photo */}
         <div className="relative rounded-xl overflow-hidden h-36 bg-muted border border-border">
-          <img
+          <Image
             src={reserva.fotoUrl}
             alt={reserva.habitacionNumero}
-            className="w-full h-full object-cover"
+            fill
+            sizes="(max-width: 1024px) 100vw, 400px"
+            className="object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
           <div className="absolute bottom-2.5 left-3">

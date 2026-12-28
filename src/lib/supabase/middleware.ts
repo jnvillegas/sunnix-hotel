@@ -15,7 +15,7 @@ export async function updateSession(request: NextRequest) {
     .some((cookie) => cookie.name.startsWith('sb-'));
 
   if (!hasSupabaseAuthCookie) {
-    return { supabaseResponse, user: null };
+    return { supabaseResponse, claims: null, isAuthenticated: false };
   }
 
   const supabase = createServerClient<Database>(url, anonKey, {
@@ -36,12 +36,15 @@ export async function updateSession(request: NextRequest) {
   });
 
   try {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { data, error } = await supabase.auth.getClaims();
+    const claims = error ? null : (data?.claims ?? null);
 
-    return { supabaseResponse, user };
+    return {
+      supabaseResponse,
+      claims,
+      isAuthenticated: Boolean(claims?.sub),
+    };
   } catch {
-    return { supabaseResponse, user: null };
+    return { supabaseResponse, claims: null, isAuthenticated: false };
   }
 }

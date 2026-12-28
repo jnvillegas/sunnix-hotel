@@ -59,7 +59,7 @@ export const getAuthenticatedSession = cache(
       await Promise.all([
         supabase
           .from('perfiles')
-          .select('*')
+          .select('id, nombre_completo, rol, activo, created_at, updated_at')
           .eq('id', user.id)
           .maybeSingle(),
         supabase

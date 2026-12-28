@@ -1,13 +1,11 @@
 'use server';
 
+import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { requireOperatorSession } from '@/lib/auth/sessionGuard';
 import type { HabitacionCardData, EsquemaTarifa } from '@/types';
 
-/**
- * Returns all rooms with their category and active stay (if any).
- */
-export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
+const getHabitacionesRackCached = cache(async (): Promise<HabitacionCardData[]> => {
   await requireOperatorSession({
     allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
   });
@@ -15,19 +13,27 @@ export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
   try {
     const supabase = await createClient();
 
-    const { data: habitaciones, error: habError } = await supabase
-      .from('habitaciones')
-      .select(`
-        id,
-        numero,
-        estado,
-        categoria_id,
-        categorias_habitacion (
+    const [{ data: habitaciones, error: habError }, fullEstadias] = await Promise.all([
+      supabase
+        .from('habitaciones')
+        .select(`
           id,
-          nombre
+          numero,
+          estado,
+          categoria_id,
+          categorias_habitacion (
+            id,
+            nombre
+          )
+        `)
+        .order('numero', { ascending: true }),
+      supabase
+        .from('estadias')
+        .select(
+          'id, habitacion_id, fecha_ingreso, fecha_vencimiento_estimada, tipo_turno, patente_vehiculo, monto_tiempo, monto_consumos, duracion_minutos, esquema_tarifa'
         )
-      `)
-      .order('numero', { ascending: true });
+        .eq('estado', 'ACTIVA'),
+    ]);
 
     if (habError || !habitaciones || habitaciones.length === 0) {
       return [];
@@ -45,13 +51,6 @@ export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
       duracion_minutos?: number | null;
       esquema_tarifa?: string | null;
     }> = [];
-
-    const fullEstadias = await supabase
-      .from('estadias')
-      .select(
-        'id, habitacion_id, fecha_ingreso, fecha_vencimiento_estimada, tipo_turno, patente_vehiculo, monto_tiempo, monto_consumos, duracion_minutos, esquema_tarifa'
-      )
-      .eq('estado', 'ACTIVA');
 
     if (fullEstadias.error) {
       const fallbackEstadias = await supabase
@@ -103,4 +102,12 @@ export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
     console.error('Error loading rooms rack:', err);
     return [];
   }
+});
+
+/**
+ * Returns all rooms with their category and active stay (if any).
+ * Deduplicated per request via React.cache.
+ */
+export async function getHabitacionesRack(): Promise<HabitacionCardData[]> {
+  return getHabitacionesRackCached();
 }

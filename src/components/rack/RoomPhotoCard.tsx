@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import type { HabitacionCardData } from '@/types';
 import { User, Clock, MoreVertical, DollarSign } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -122,13 +123,12 @@ export function RoomPhotoCard({
     >
       {/* Photo Container */}
       <div className="relative w-full h-36 sm:h-40 overflow-hidden bg-muted">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={coverUrl}
           alt={`Habitación ${room.numero}`}
-          loading="lazy"
-          decoding="async"
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          className="object-cover group-hover:scale-105 transition-transform duration-300"
         />
 
         {/* Gradient Overlay for Photo Depth & Badge Legibility */}

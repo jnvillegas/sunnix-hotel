@@ -16,12 +16,13 @@ import {
 
 interface RoomCardProps {
   room: HabitacionCardData;
+  nowMs?: number | null;
   onSelect?: (room: HabitacionCardData) => void;
   onWarningAlert?: (room: HabitacionCardData) => void;
   onRoomService?: (room: HabitacionCardData) => void;
 }
 
-export function RoomCard({ room, onSelect, onWarningAlert, onRoomService }: RoomCardProps) {
+export function RoomCard({ room, nowMs, onSelect, onWarningAlert, onRoomService }: RoomCardProps) {
   const { estado_actual, numero, categoria, estadia_activa } = room;
 
   const config = getStatusVisualConfig(estado_actual);
@@ -58,6 +59,7 @@ export function RoomCard({ room, onSelect, onWarningAlert, onRoomService }: Room
             <div className="flex items-center justify-between gap-1">
               <RoomTimer
                 fechaVencimiento={estadia_activa.fecha_vencimiento_estimada}
+                nowMs={nowMs}
                 onWarning={() => onWarningAlert?.(room)}
               />
 

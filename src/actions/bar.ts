@@ -45,6 +45,9 @@ export interface ProductoAdminResult {
   producto?: Producto;
 }
 
+const PRODUCTO_COLUMNS =
+  'id, nombre, categoria, precio, precio_costo, stock, activo, created_at';
+
 function normalizeProductoRow(row: Record<string, unknown>): Producto {
   return {
     id: String(row.id),
@@ -70,7 +73,7 @@ export async function getProductosAction(includeInactive = false): Promise<Produ
     const supabase = await createClient();
     let query = supabase
       .from('productos')
-      .select('*')
+      .select(PRODUCTO_COLUMNS)
       .order('categoria', { ascending: true })
       .order('nombre', { ascending: true });
 
@@ -93,30 +96,39 @@ export async function getProductosAction(includeInactive = false): Promise<Produ
 
 /**
  * [ADMIN] Returns the kiosk catalog with SQL-aggregated units sold and cumulative profit
- * via `rpc_resumen_ventas_kiosko`.
+ * via `rpc_resumen_ventas_kiosko` (bounded by date range, defaulting to the last 90 days in DB).
  */
 export async function getProductosKioskoResumenAction(
-  includeInactive = true
+  includeInactive = true,
+  range?: { desde?: string; hasta?: string }
 ): Promise<ProductoKioskoResumen[]> {
   await requireOperatorSession({ allowedRoles: ['ADMIN'] });
 
-  const productos = await getProductosAction(includeInactive);
   const ventasPorProducto = new Map<string, { cantidad: number; ganancia: number }>();
 
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.rpc('rpc_resumen_ventas_kiosko');
-
-    if (!error && Array.isArray(data)) {
-      for (const row of data) {
-        ventasPorProducto.set(String(row.producto_id), {
-          cantidad: Number(row.unidades_vendidas) || 0,
-          ganancia: Number(row.ganancia_neta) || 0,
+  const [productos, rpcResult] = await Promise.all([
+    getProductosAction(includeInactive),
+    (async () => {
+      try {
+        const supabase = await createClient();
+        return await supabase.rpc('rpc_resumen_ventas_kiosko', {
+          p_desde: range?.desde ?? null,
+          p_hasta: range?.hasta ?? null,
         });
+      } catch (err) {
+        console.error('Error loading kiosk sales summary RPC:', err);
+        return { data: null, error: err };
       }
+    })(),
+  ]);
+
+  if (!rpcResult.error && Array.isArray(rpcResult.data)) {
+    for (const row of rpcResult.data) {
+      ventasPorProducto.set(String(row.producto_id), {
+        cantidad: Number(row.unidades_vendidas) || 0,
+        ganancia: Number(row.ganancia_neta) || 0,
+      });
     }
-  } catch (err) {
-    console.error('Error loading kiosk sales summary RPC:', err);
   }
 
   return productos.map((prod) => {
@@ -179,7 +191,7 @@ export async function upsertProductoAction(
           activo,
         })
         .eq('id', id)
-        .select('*')
+        .select(PRODUCTO_COLUMNS)
         .maybeSingle();
 
       if (error || !data) {
@@ -199,7 +211,7 @@ export async function upsertProductoAction(
           stock,
           activo,
         })
-        .select('*')
+        .select(PRODUCTO_COLUMNS)
         .maybeSingle();
 
       if (error || !data) {

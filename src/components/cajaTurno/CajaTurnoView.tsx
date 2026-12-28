@@ -30,15 +30,17 @@ interface CajaTurnoViewProps {
   initialData: CajaPorTurnoData;
 }
 
+const CHECK_IN_TIME_FORMATTER = new Intl.DateTimeFormat('es-AR', {
+  timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 function formatCheckInTime(isoDate: string): string {
   const parsed = new Date(isoDate);
   if (Number.isNaN(parsed.getTime())) return '--:--';
-  return new Intl.DateTimeFormat('es-AR', {
-    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(parsed);
+  return CHECK_IN_TIME_FORMATTER.format(parsed);
 }
 
 export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {

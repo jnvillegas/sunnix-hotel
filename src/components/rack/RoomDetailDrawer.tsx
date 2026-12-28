@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import type { HabitacionCardData } from '@/types';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -239,13 +240,12 @@ export function RoomDetailDrawer({
 
       {/* Image Carousel */}
       <div className="relative w-full h-44 rounded-xl overflow-hidden bg-muted border border-border">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={photos[photoIndex]}
           alt={`Suite ${room.numero}`}
-          loading="lazy"
-          decoding="async"
-          className="w-full h-full object-cover"
+          fill
+          sizes="(max-width: 1024px) 100vw, 384px"
+          className="object-cover"
         />
 
         {photos.length > 1 && (

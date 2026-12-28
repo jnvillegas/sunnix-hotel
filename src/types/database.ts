@@ -664,7 +664,10 @@ export interface Database {
         Returns: Json;
       };
       rpc_resumen_ventas_kiosko: {
-        Args: Record<string, never>;
+        Args: {
+          p_desde?: string | null;
+          p_hasta?: string | null;
+        };
         Returns: Array<{
           producto_id: string;
           unidades_vendidas: number;
@@ -672,6 +675,14 @@ export interface Database {
           costo_total: number;
           ganancia_neta: number;
         }>;
+      };
+      rpc_reporte_resumen: {
+        Args: {
+          p_desde: string;
+          p_hasta: string;
+          p_turno?: string | null;
+        };
+        Returns: Json;
       };
       rpc_limpieza_cambiar_estado: {
         Args: {

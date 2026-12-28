@@ -33,6 +33,13 @@ export function useRackRealtime(initialRooms: HabitacionCardData[]) {
     );
   }, []);
 
+  const updateRoom = useCallback(
+    (roomId: string, updater: (room: HabitacionCardData) => HabitacionCardData) => {
+      setRooms((prev) => prev.map((r) => (r.id === roomId ? updater(r) : r)));
+    },
+    []
+  );
+
   useEffect(() => {
     if (!isSupabaseConfigured()) {
       return;
@@ -179,5 +186,6 @@ export function useRackRealtime(initialRooms: HabitacionCardData[]) {
     kpis,
     lastEventTime,
     handleRoomWarning,
+    updateRoom,
   };
 }

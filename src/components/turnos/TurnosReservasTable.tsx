@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import {
   MoreHorizontal,
   Clock,
@@ -86,12 +87,13 @@ export function TurnosReservasTable({
                 {/* Suite */}
                 <TableCell className="py-3 px-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl overflow-hidden bg-muted shrink-0 border border-border">
-                      <img
+                    <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-muted shrink-0 border border-border">
+                      <Image
                         src={res.fotoUrl.replace(/([?&])w=\d+/, '$1w=120')}
                         alt={res.habitacionNumero}
-                        loading="lazy"
-                        decoding="async"
+                        width={40}
+                        height={40}
+                        sizes="40px"
                         className="w-full h-full object-cover"
                       />
                     </div>

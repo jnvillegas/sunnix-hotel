@@ -5,17 +5,19 @@ import { Clock, AlertTriangle } from 'lucide-react';
 
 interface RoomTimerProps {
   fechaVencimiento: string;
+  nowMs?: number | null;
   onWarning?: () => void;
   className?: string;
 }
 
-export function RoomTimer({ fechaVencimiento, onWarning, className = '' }: RoomTimerProps) {
-  const [timeLeft, setTimeLeft] = useState<{
-    diffMs: number;
-    formatted: string;
-    isOvertime: boolean;
-    isWarning: boolean;
-  }>(() => calculateTime(fechaVencimiento));
+export function RoomTimer({
+  fechaVencimiento,
+  nowMs,
+  onWarning,
+  className = '',
+}: RoomTimerProps) {
+  const usesExternalClock = nowMs !== undefined;
+  const [localNowMs, setLocalNowMs] = useState<number | null>(null);
 
   const hasFiredWarning = useRef<boolean>(false);
   const onWarningRef = useRef(onWarning);
@@ -26,28 +28,46 @@ export function RoomTimer({ fechaVencimiento, onWarning, className = '' }: RoomT
 
   useEffect(() => {
     hasFiredWarning.current = false;
+  }, [fechaVencimiento]);
 
-    // Cálculo inicial
-    const initial = calculateTime(fechaVencimiento);
-    setTimeLeft(initial);
+  useEffect(() => {
+    if (usesExternalClock) return;
 
-    if (initial.isWarning && !hasFiredWarning.current) {
+    const initialTimer = setTimeout(() => {
+      setLocalNowMs(Date.now());
+    }, 0);
+
+    const interval = setInterval(() => {
+      setLocalNowMs(Date.now());
+    }, 1000);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [usesExternalClock]);
+
+  const effectiveNowMs = usesExternalClock ? nowMs : localNowMs;
+  const timeLeft =
+    effectiveNowMs !== null ? calculateTime(fechaVencimiento, effectiveNowMs) : null;
+
+  useEffect(() => {
+    if (timeLeft?.isWarning && !hasFiredWarning.current) {
       hasFiredWarning.current = true;
       onWarningRef.current?.();
     }
+  }, [timeLeft?.isWarning]);
 
-    const interval = setInterval(() => {
-      const current = calculateTime(fechaVencimiento);
-      setTimeLeft(current);
-
-      if (current.isWarning && !hasFiredWarning.current) {
-        hasFiredWarning.current = true;
-        onWarningRef.current?.();
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [fechaVencimiento]);
+  if (!timeLeft) {
+    return (
+      <div
+        className={`flex items-center gap-1 text-xs font-mono font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border ${className}`}
+      >
+        <Clock className="w-3 h-3 text-muted-foreground shrink-0" />
+        <span>--:--:--</span>
+      </div>
+    );
+  }
 
   if (timeLeft.isOvertime) {
     return (
@@ -81,10 +101,9 @@ export function RoomTimer({ fechaVencimiento, onWarning, className = '' }: RoomT
   );
 }
 
-function calculateTime(targetDateIso: string) {
+function calculateTime(targetDateIso: string, nowMs: number) {
   const target = new Date(targetDateIso).getTime();
-  const now = Date.now();
-  const diffMs = target - now;
+  const diffMs = target - nowMs;
 
   if (diffMs <= 0) {
     // Tiempo extra (conteo positivo)

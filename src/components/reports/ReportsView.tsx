@@ -16,13 +16,15 @@ interface ReportsViewProps {
 
 type TurnoFiltroValue = NonNullable<ReporteFiltroInput['turno']>;
 
+const ARGENTINA_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 function getTodayDateInArgentina(date: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
+  const parts = ARGENTINA_DATE_FORMATTER.formatToParts(date);
 
   const year = parts.find((p) => p.type === 'year')?.value ?? '2026';
   const month = parts.find((p) => p.type === 'month')?.value ?? '01';

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { Phone } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -63,12 +64,13 @@ export function PersonalTable({
                   {/* Personal con Avatar y Nombre */}
                   <TableCell className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full overflow-hidden bg-muted shrink-0 border border-border">
-                        <img
+                      <div className="relative w-8 h-8 rounded-full overflow-hidden bg-muted shrink-0 border border-border">
+                        <Image
                           src={emp.avatarUrl.replace(/([?&])w=\d+/, '$1w=120')}
                           alt={emp.nombreCompleto}
-                          loading="lazy"
-                          decoding="async"
+                          width={32}
+                          height={32}
+                          sizes="32px"
                           className="w-full h-full object-cover"
                         />
                       </div>

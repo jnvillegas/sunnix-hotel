@@ -349,7 +349,7 @@ export async function getLogsAuditoriaAction(): Promise<LogAuditoria[]> {
   try {
     const { data, error } = await supabase
       .from('logs_auditoria')
-      .select('*')
+      .select('id, usuario_id, accion, tabla_afectada, registro_id, detalles, created_at')
       .order('created_at', { ascending: false })
       .limit(100);
 
