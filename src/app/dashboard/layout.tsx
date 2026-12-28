@@ -45,6 +45,7 @@ export default async function DashboardLayout({
     <DashboardShell
       usuarioRol={session.usuario.rol}
       usuarioNombre={session.usuario.nombre_completo}
+      usuarioEmail={session.usuario_email ?? null}
       usuarioRolLabel={rolLabel}
       cajaAbierta={session.caja_activa?.estado === 'ABIERTA'}
       cajaTurno={session.caja_activa?.turno ?? null}

@@ -60,6 +60,7 @@ export interface AbrirCajaInput {
 
 export interface EstadoSesionOperativa {
   usuario: Perfil;
+  usuario_email?: string | null;
   caja_activa: CajaSesion | null;
   bloqueado_por_caja: boolean;
 }

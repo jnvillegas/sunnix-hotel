@@ -42,6 +42,30 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Ingrese su contraseña.').max(256),
 });
 
+export const cambiarMiPasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, 'Ingrese su contraseña actual.')
+      .max(256),
+    newPassword: z
+      .string()
+      .min(8, 'La nueva contraseña debe tener al menos 8 caracteres.')
+      .max(128, 'La nueva contraseña no puede superar los 128 caracteres.'),
+    confirmPassword: z
+      .string()
+      .min(1, 'Confirme la nueva contraseña.')
+      .max(128),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'Las contraseñas nuevas no coinciden.',
+    path: ['confirmPassword'],
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: 'La nueva contraseña debe ser diferente a la actual.',
+    path: ['newPassword'],
+  });
+
 export const checkInSchema = z.object({
   habitacionId: pgUuid('Identificador de habitación inválido.'),
   esPernocte: z.boolean(),

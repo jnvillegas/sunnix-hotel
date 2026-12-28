@@ -2,7 +2,11 @@
 
 import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { loginSchema } from '@/lib/validation/schemas';
+import { getAuthenticatedSession } from '@/lib/auth/sessionGuard';
+import {
+  cambiarMiPasswordSchema,
+  loginSchema,
+} from '@/lib/validation/schemas';
 import {
   checkRateLimit,
   recordRateLimitFailure,
@@ -14,6 +18,10 @@ export interface AuthActionResult {
   error?: string;
   success?: boolean;
 }
+
+export type ChangePasswordActionResult =
+  | { ok: true }
+  | { ok: false; error: string };
 
 async function getClientIp(): Promise<string> {
   const headerStore = await headers();
@@ -97,4 +105,79 @@ export async function logoutAction(): Promise<void> {
   }
 
   redirect('/login');
+}
+
+export async function cambiarMiPasswordAction(input: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<ChangePasswordActionResult> {
+  const session = await getAuthenticatedSession();
+  if (!session) {
+    return { ok: false, error: 'No autenticado. Debe iniciar sesión.' };
+  }
+
+  const email = session.usuario_email?.toLowerCase();
+  if (!email) {
+    return {
+      ok: false,
+      error: 'No se pudo verificar el correo de la cuenta autenticada.',
+    };
+  }
+
+  const parsed = cambiarMiPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        parsed.error.issues[0]?.message ||
+        'Verifique los datos ingresados.',
+    };
+  }
+
+  const rateKey = `pwd:${session.usuario.id}`;
+  const rateStatus = checkRateLimit(rateKey, 5);
+  if (!rateStatus.allowed) {
+    const minutes = Math.max(1, Math.ceil(rateStatus.retryAfterSeconds / 60));
+    return {
+      ok: false,
+      error: `Demasiados intentos fallidos. Intente nuevamente en ${minutes} minuto(s).`,
+    };
+  }
+
+  try {
+    const supabase = await createClient();
+
+    const { error: verifyError } = await supabase.auth.signInWithPassword({
+      email,
+      password: parsed.data.currentPassword,
+    });
+
+    if (verifyError) {
+      recordRateLimitFailure(rateKey);
+      return { ok: false, error: 'La contraseña actual es incorrecta.' };
+    }
+
+    resetRateLimit(rateKey);
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: parsed.data.newPassword,
+    });
+
+    if (updateError) {
+      console.error('Password update error:', updateError.message);
+      return {
+        ok: false,
+        error: 'No se pudo actualizar la contraseña. Intente nuevamente.',
+      };
+    }
+
+    return { ok: true };
+  } catch (err) {
+    console.error('Unexpected password change error:', err);
+    return {
+      ok: false,
+      error: 'Ocurrió un error al actualizar la contraseña.',
+    };
+  }
 }

@@ -103,6 +103,7 @@ export const getAuthenticatedSession = cache(
 
     return {
       usuario: perfil,
+      usuario_email: user.email ?? null,
       caja_activa: cajaActiva,
       bloqueado_por_caja,
     };

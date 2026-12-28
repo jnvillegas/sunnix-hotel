@@ -11,11 +11,13 @@ import {
   Wallet,
   Users,
   Settings,
+  User,
   LogOut,
   Menu as MenuIcon,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { NotificationsPopover } from '@/components/layout/NotificationsPopover';
+import { MiCuentaModal } from '@/components/layout/MiCuentaModal';
 import { Input } from '@/components/ui/input';
 import { logoutAction } from '@/actions/auth';
 import type { NotificacionOperativa } from '@/actions/notificaciones';
@@ -23,6 +25,7 @@ import type { RolUsuario, TurnoCaja } from '@/types';
 
 interface TopBarProps {
   usuarioNombre?: string;
+  usuarioEmail?: string | null;
   usuarioRol?: string;
   rolCode?: RolUsuario;
   searchPlaceholder?: string;
@@ -42,6 +45,7 @@ const TURNO_LABEL: Record<TurnoCaja, string> = {
 
 export function TopBar({
   usuarioNombre = 'Operador',
+  usuarioEmail = null,
   usuarioRol = 'Recepcionista',
   rolCode,
   searchPlaceholder = 'Buscar habitación...',
@@ -54,6 +58,7 @@ export function TopBar({
 }: TopBarProps) {
   const router = useRouter();
   const [isLoggingOut, startLogoutTransition] = useTransition();
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [currentDateTime, setCurrentDateTime] = useState({
     fecha: '',
     hora: '',
@@ -226,6 +231,14 @@ export function TopBar({
                   </Menu.Item>
                 )}
 
+                <Menu.Item
+                  onClick={() => setAccountModalOpen(true)}
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
+                >
+                  <User className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Mi cuenta</span>
+                </Menu.Item>
+
                 <Menu.Separator className="my-1 h-px bg-border" />
 
                 <Menu.Item
@@ -240,6 +253,14 @@ export function TopBar({
             </Menu.Positioner>
           </Menu.Portal>
         </Menu.Root>
+
+        <MiCuentaModal
+          open={accountModalOpen}
+          onOpenChange={setAccountModalOpen}
+          usuarioNombre={usuarioNombre}
+          usuarioEmail={usuarioEmail}
+          usuarioRol={usuarioRol}
+        />
       </div>
     </header>
   );

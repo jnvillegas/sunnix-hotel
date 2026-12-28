@@ -8,6 +8,7 @@ import type { RolUsuario, TurnoCaja } from '@/types';
 interface DashboardShellProps {
   usuarioRol: RolUsuario;
   usuarioNombre: string;
+  usuarioEmail?: string | null;
   usuarioRolLabel: string;
   cajaAbierta: boolean;
   cajaTurno: TurnoCaja | null;
@@ -19,6 +20,7 @@ interface DashboardShellProps {
 export function DashboardShell({
   usuarioRol,
   usuarioNombre,
+  usuarioEmail,
   usuarioRolLabel,
   cajaAbierta,
   cajaTurno,
@@ -52,6 +54,7 @@ export function DashboardShell({
       <div className="flex-1 flex flex-col min-w-0 min-h-dvh">
         <TopBar
           usuarioNombre={usuarioNombre}
+          usuarioEmail={usuarioEmail}
           usuarioRol={usuarioRolLabel}
           rolCode={usuarioRol}
           cajaAbierta={cajaAbierta}
