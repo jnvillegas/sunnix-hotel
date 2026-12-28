@@ -110,11 +110,19 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
 
   const handleSelectRoom = (room: HabitacionCardData) => {
     setDrawerRoom(room);
-    setMobileDrawerOpen(true);
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      setMobileDrawerOpen(true);
+    }
   };
 
   useEffect(() => {
     if (!mobileDrawerOpen || !drawerRoom) return;
+
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+    if (desktopQuery.matches) {
+      setMobileDrawerOpen(false);
+      return;
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -122,13 +130,21 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
       }
     };
 
+    const handleViewportChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setMobileDrawerOpen(false);
+      }
+    };
+
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
+    desktopQuery.addEventListener('change', handleViewportChange);
 
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      desktopQuery.removeEventListener('change', handleViewportChange);
     };
   }, [mobileDrawerOpen, drawerRoom]);
 
