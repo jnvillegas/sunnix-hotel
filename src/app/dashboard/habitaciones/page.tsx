@@ -1,5 +1,5 @@
 import { getEstadoSesionOperativa } from '@/actions/caja';
-import { getHabitacionesRack } from '@/actions/rack';
+import { getCategoriasHabitacionAction, getHabitacionesRack } from '@/actions/rack';
 import { getConfiguracionAction } from '@/actions/configuracion';
 import { getHomeRouteForRole } from '@/lib/auth/sessionGuard';
 import { RackView } from '@/components/rack/RackView';
@@ -16,14 +16,20 @@ export default async function HabitacionesPage() {
     redirect(getHomeRouteForRole(session.usuario.rol));
   }
 
-  const [initialRooms, configuracion] = await Promise.all([
+  const [initialRooms, configuracion, categorias] = await Promise.all([
     getHabitacionesRack(),
     getConfiguracionAction(),
+    getCategoriasHabitacionAction(),
   ]);
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto">
-      <RackView initialRooms={initialRooms} configuracion={configuracion} />
+      <RackView
+        initialRooms={initialRooms}
+        configuracion={configuracion}
+        categorias={categorias}
+        isAdmin={session.usuario.rol === 'ADMIN'}
+      />
     </div>
   );
 }

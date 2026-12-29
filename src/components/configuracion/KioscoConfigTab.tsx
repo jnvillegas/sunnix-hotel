@@ -2,11 +2,12 @@
 
 import React, { useEffect, useMemo, useState, useTransition } from 'react';
 import type { ProductoKioskoResumen, CategoriaProducto } from '@/types';
-import { upsertProductoAction, toggleProductoActivoAction } from '@/actions/bar';
+import { upsertProductoAction, toggleProductoActivoAction, deleteProductoAction } from '@/actions/bar';
 import {
   ShoppingBag,
   Plus,
   Save,
+  Trash2,
   CheckCircle2,
   AlertCircle,
   Power,
@@ -67,6 +68,7 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
   const [nuevoPrecioCosto, setNuevoPrecioCosto] = useState<number>(0);
   const [nuevoPrecioVenta, setNuevoPrecioVenta] = useState<number>(1500);
   const [nuevoStock, setNuevoStock] = useState<number>(20);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -179,6 +181,23 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
         setFeedback({
           type: 'success',
           text: `Producto "${prod.nombre}" ${nextState ? 'activado' : 'pausado'}.`,
+        });
+      }
+    });
+  };
+
+  const handleDeleteRow = (prod: ProductoKioskoResumen) => {
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await deleteProductoAction(prod.id);
+      if (res.error) {
+        setFeedback({ type: 'error', text: res.error });
+      } else {
+        setProductos((prev) => prev.filter((p) => p.id !== prod.id));
+        setConfirmDeleteId(null);
+        setFeedback({
+          type: 'success',
+          text: `Producto "${prod.nombre}" eliminado del catálogo.`,
         });
       }
     });
@@ -431,24 +450,24 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
         <Table className="text-left text-xs">
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50 border-border text-[11px] font-semibold uppercase tracking-wider">
-              <TableHead className="px-3 py-3 text-muted-foreground">Producto</TableHead>
-              <TableHead className="px-3 py-3 text-center text-muted-foreground">
+              <TableHead className="px-2 py-3 text-muted-foreground min-w-[220px]">Producto</TableHead>
+              <TableHead className="px-2 py-3 text-center text-muted-foreground">
                 <div>Cantidad</div>
                 <div className="text-[10px] font-normal normal-case text-muted-foreground/80">
                   Vendidos
                 </div>
               </TableHead>
-              <TableHead className="px-3 py-3 text-muted-foreground">Precio Costo</TableHead>
-              <TableHead className="px-3 py-3 text-muted-foreground">Precio Venta</TableHead>
-              <TableHead className="px-3 py-3 text-muted-foreground">Stock</TableHead>
-              <TableHead className="px-3 py-3 text-muted-foreground">
+              <TableHead className="px-2 py-3 text-muted-foreground">Precio Costo</TableHead>
+              <TableHead className="px-2 py-3 text-muted-foreground">Precio Venta</TableHead>
+              <TableHead className="px-2 py-3 text-muted-foreground">Stock</TableHead>
+              <TableHead className="px-2 py-3 text-muted-foreground">
                 <div>Ganancia</div>
                 <div className="text-[10px] font-normal normal-case text-muted-foreground/80">
                   Unit. / Acumulada
                 </div>
               </TableHead>
-              <TableHead className="px-3 py-3 text-center text-muted-foreground">Estado</TableHead>
-              <TableHead className="px-3 py-3 text-right text-muted-foreground">Acciones</TableHead>
+              <TableHead className="px-2 py-3 text-center text-muted-foreground">Estado</TableHead>
+              <TableHead className="px-2 py-3 text-right text-muted-foreground">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -464,8 +483,8 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                   key={prod.id}
                   className={`border-border transition-colors ${!prod.activo ? 'opacity-60' : ''}`}
                 >
-                  <TableCell className="px-3 py-3">
-                    <div className="space-y-1.5 min-w-[200px]">
+                  <TableCell className="px-2 py-2.5 min-w-[220px]">
+                    <div className="space-y-1.5">
                       <Input
                         type="text"
                         value={prod.nombre}
@@ -481,7 +500,7 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                             e.target.value as CategoriaProducto
                           )
                         }
-                        className="h-7 w-full rounded-lg border border-input bg-background px-2 text-[11px] text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-input/30"
+                        className="h-7 w-full rounded-lg border border-input bg-background px-2 text-[11px] text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-input/30"
                       >
                         {CATEGORIAS.map((c) => (
                           <option key={c.value} value={c.value}>
@@ -492,13 +511,13 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-3 py-3 text-center whitespace-nowrap">
+                  <TableCell className="px-2 py-2.5 text-center whitespace-nowrap">
                     <span className="inline-flex items-center justify-center min-w-[36px] px-2 py-1 rounded-lg bg-muted border border-border font-mono font-bold text-xs text-foreground">
                       {prod.cantidad_vendida}
                     </span>
                   </TableCell>
 
-                  <TableCell className="px-3 py-3 whitespace-nowrap">
+                  <TableCell className="px-2 py-2.5 whitespace-nowrap">
                     <div className="flex items-center gap-1">
                       <span className="text-muted-foreground font-mono">$</span>
                       <Input
@@ -513,12 +532,12 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                             Math.max(0, Number(e.target.value) || 0)
                           )
                         }
-                        className="w-24 h-8 bg-background px-2 text-xs font-mono"
+                        className="w-20 h-8 bg-background px-2 text-xs font-mono"
                       />
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-3 py-3 whitespace-nowrap">
+                  <TableCell className="px-2 py-2.5 whitespace-nowrap">
                     <div className="flex items-center gap-1">
                       <span className="text-muted-foreground font-mono">$</span>
                       <Input
@@ -533,12 +552,12 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                             Math.max(0, Number(e.target.value) || 0)
                           )
                         }
-                        className="w-24 h-8 bg-background px-2 text-xs font-mono font-bold"
+                        className="w-20 h-8 bg-background px-2 text-xs font-mono font-bold"
                       />
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-3 py-3 whitespace-nowrap">
+                  <TableCell className="px-2 py-2.5 whitespace-nowrap">
                     <Input
                       type="number"
                       min="0"
@@ -550,11 +569,11 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                           Math.max(0, Number(e.target.value) || 0)
                         )
                       }
-                      className="w-20 h-8 bg-background px-2 text-xs font-mono"
+                      className="w-16 h-8 bg-background px-2 text-xs font-mono"
                     />
                   </TableCell>
 
-                  <TableCell className="px-3 py-3 whitespace-nowrap">
+                  <TableCell className="px-2 py-2.5 whitespace-nowrap">
                     <div className="space-y-0.5 font-mono">
                       <div
                         className={`text-xs font-bold ${
@@ -589,12 +608,12 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-3 py-3 text-center whitespace-nowrap">
+                  <TableCell className="px-2 py-2.5 text-center whitespace-nowrap">
                     <button
                       type="button"
                       disabled={isPending}
                       onClick={() => handleToggleActivo(prod)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border cursor-pointer transition-colors ${
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-mono font-bold border cursor-pointer transition-colors ${
                         prod.activo
                           ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
                           : 'bg-muted text-muted-foreground border-border hover:text-foreground'
@@ -605,17 +624,57 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                     </button>
                   </TableCell>
 
-                  <TableCell className="px-3 py-3 text-right whitespace-nowrap">
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={isPending}
-                      onClick={() => handleSaveRow(prod)}
-                      className="gap-1.5 text-xs font-semibold cursor-pointer"
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      <span>Guardar</span>
-                    </Button>
+                  <TableCell className="px-2 py-2.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => handleSaveRow(prod)}
+                        className="gap-1.5 text-xs font-semibold cursor-pointer"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>Guardar</span>
+                      </Button>
+
+                      {confirmDeleteId === prod.id ? (
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            disabled={isPending}
+                            onClick={() => handleDeleteRow(prod)}
+                            className="text-xs font-semibold cursor-pointer px-2"
+                          >
+                            Confirmar
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="text-xs cursor-pointer px-2"
+                          >
+                            No
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isPending}
+                          onClick={() => setConfirmDeleteId(prod.id)}
+                          aria-label={`Eliminar ${prod.nombre}`}
+                          title="Eliminar producto"
+                          className="text-rose-600 hover:text-rose-700 hover:bg-rose-500/10 border-rose-500/30 cursor-pointer px-2"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               );
@@ -623,23 +682,23 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
           </TableBody>
           <TableFooter className="bg-muted/50 border-t border-border text-xs font-mono">
             <TableRow className="hover:bg-transparent">
-              <TableCell className="px-3 py-3 font-bold text-foreground">
+              <TableCell className="px-2 py-3 font-bold text-foreground">
                 Totales ({resumen.activos} activos / {resumen.total})
               </TableCell>
-              <TableCell className="px-3 py-3 text-center font-bold text-amber-600 dark:text-amber-300">
+              <TableCell className="px-2 py-3 text-center font-bold text-amber-600 dark:text-amber-300">
                 {resumen.totalVendidos}
               </TableCell>
-              <TableCell className="px-3 py-3 text-muted-foreground">
+              <TableCell className="px-2 py-3 text-muted-foreground">
                 {formatMoney(resumen.stockValorCosto)}
               </TableCell>
-              <TableCell className="px-3 py-3 font-bold text-foreground">
+              <TableCell className="px-2 py-3 font-bold text-foreground">
                 {formatMoney(resumen.stockValorVenta)}
               </TableCell>
-              <TableCell className="px-3 py-3 font-bold text-foreground">
+              <TableCell className="px-2 py-3 font-bold text-foreground">
                 {resumen.totalStockUnidades}
               </TableCell>
               <TableCell
-                className={`px-3 py-3 font-bold ${
+                className={`px-2 py-3 font-bold ${
                   resumen.gananciaAcumuladaTotal > 0
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : resumen.gananciaAcumuladaTotal < 0
@@ -649,7 +708,7 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
               >
                 {formatMoney(resumen.gananciaAcumuladaTotal)}
               </TableCell>
-              <TableCell colSpan={2} className="px-3 py-3 text-right text-[11px] text-muted-foreground">
+              <TableCell colSpan={2} className="px-2 py-3 text-right text-[11px] text-muted-foreground">
                 Stock valorizado y ganancia neta en ventas
               </TableCell>
             </TableRow>

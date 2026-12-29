@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import type { HabitacionCardData, HotelConfiguracionData } from '@/types';
+import type { CategoriaHabitacionOption } from '@/actions/rack';
 import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
 import { useRackRealtime } from '@/hooks/useRackRealtime';
 import { HabitacionesKPICards } from './HabitacionesKPICards';
@@ -24,6 +26,10 @@ const RoomServiceModal = dynamic(
   () => import('@/components/modals/RoomServiceModal').then((m) => m.RoomServiceModal),
   { ssr: false }
 );
+const EditHabitacionModal = dynamic(
+  () => import('@/components/modals/EditHabitacionModal').then((m) => m.EditHabitacionModal),
+  { ssr: false }
+);
 import {
   Search,
   Plus,
@@ -38,9 +44,17 @@ import {
 interface RackViewProps {
   initialRooms: HabitacionCardData[];
   configuracion?: HotelConfiguracionData;
+  categorias?: CategoriaHabitacionOption[];
+  isAdmin?: boolean;
 }
 
-export function RackView({ initialRooms, configuracion }: RackViewProps) {
+export function RackView({
+  initialRooms,
+  configuracion,
+  categorias = [],
+  isAdmin = false,
+}: RackViewProps) {
+  const router = useRouter();
   const { rooms, kpis, lastEventTime, handleRoomWarning, updateRoom } = useRackRealtime(initialRooms);
 
   // Filtros
@@ -61,6 +75,7 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
   const [checkOutRoom, setCheckOutRoom] = useState<HabitacionCardData | null>(null);
   const [roomServiceRoom, setRoomServiceRoom] = useState<HabitacionCardData | null>(null);
   const [limpiezaRoom, setLimpiezaRoom] = useState<HabitacionCardData | null>(null);
+  const [editRoom, setEditRoom] = useState<HabitacionCardData | null>(null);
 
   // Filtrado reactivo de habitaciones
   const filteredRooms = useMemo(() => {
@@ -324,6 +339,7 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           <div className="hidden lg:block shrink-0 lg:w-96 lg:sticky lg:top-20">
             <RoomDetailDrawer
               room={drawerRoom}
+              isAdmin={isAdmin}
               onClose={() => {
                 setDrawerRoom(null);
                 setMobileDrawerOpen(false);
@@ -331,6 +347,7 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
               onCheckIn={(r) => setCheckInRoom(r)}
               onCheckOut={(r) => setCheckOutRoom(r)}
               onRoomService={(r) => setRoomServiceRoom(r)}
+              onEditRoom={(r) => setEditRoom(r)}
               onFinishCleaning={(r) => {
                 const updatedRoom: HabitacionCardData = {
                   ...r,
@@ -356,6 +373,7 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
           >
             <RoomDetailDrawer
               room={drawerRoom}
+              isAdmin={isAdmin}
               onClose={() => setMobileDrawerOpen(false)}
               onCheckIn={(r) => {
                 setMobileDrawerOpen(false);
@@ -368,6 +386,10 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
               onRoomService={(r) => {
                 setMobileDrawerOpen(false);
                 setRoomServiceRoom(r);
+              }}
+              onEditRoom={(r) => {
+                setMobileDrawerOpen(false);
+                setEditRoom(r);
               }}
               onFinishCleaning={(r) => {
                 const updatedRoom: HabitacionCardData = {
@@ -450,6 +472,25 @@ export function RackView({ initialRooms, configuracion }: RackViewProps) {
               updateRoom(roomServiceRoom.id, () => updatedRoom);
               setDrawerRoom(updatedRoom);
             }
+          }}
+        />
+      )}
+
+      {/* Modal 4: Editar / Eliminar Habitación (ADMIN) */}
+      {isAdmin && editRoom && (
+        <EditHabitacionModal
+          room={editRoom}
+          categorias={categorias}
+          isOpen={!!editRoom}
+          onClose={() => setEditRoom(null)}
+          onUpdated={(updated) => {
+            updateRoom(updated.id, () => updated);
+            setDrawerRoom(updated);
+            router.refresh();
+          }}
+          onDeleted={() => {
+            setDrawerRoom(null);
+            router.refresh();
           }}
         />
       )}

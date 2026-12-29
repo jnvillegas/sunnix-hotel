@@ -17,16 +17,19 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  Pencil,
   PlusCircle,
 } from 'lucide-react';
 
 interface RoomDetailDrawerProps {
   room: HabitacionCardData | null;
+  isAdmin?: boolean;
   onClose: () => void;
   onCheckIn: (room: HabitacionCardData) => void;
   onCheckOut: (room: HabitacionCardData) => void;
   onRoomService: (room: HabitacionCardData) => void;
   onFinishCleaning?: (room: HabitacionCardData) => void;
+  onEditRoom?: (room: HabitacionCardData) => void;
 }
 
 // Room photo gallery for the 26 real hotel rooms (1-29 excluding 13, 17, 25)
@@ -143,11 +146,13 @@ const DEFAULT_PHOTOS = [
 
 export function RoomDetailDrawer({
   room,
+  isAdmin = false,
   onClose,
   onCheckIn,
   onCheckOut,
   onRoomService,
   onFinishCleaning,
+  onEditRoom,
 }: RoomDetailDrawerProps) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [observaciones, setObservaciones] = useState('');
@@ -403,6 +408,18 @@ export function RoomDetailDrawer({
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Marcar como finalizada (Liberar)</span>
+          </Button>
+        )}
+
+        {isAdmin && onEditRoom && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onEditRoom(room)}
+            className="w-full h-9 rounded-xl font-semibold text-xs cursor-pointer gap-1.5"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            <span>Editar / Eliminar habitación</span>
           </Button>
         )}
       </div>

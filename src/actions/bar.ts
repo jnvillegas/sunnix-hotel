@@ -304,6 +304,72 @@ export async function toggleProductoActivoAction(
 }
 
 /**
+ * [ADMIN] Deletes a kiosk product if it has no associated sales.
+ */
+export async function deleteProductoAction(
+  productoId: string
+): Promise<ProductoAdminResult> {
+  let sesion: EstadoSesionOperativa;
+  try {
+    sesion = await requireOperatorSession({ allowedRoles: ['ADMIN'] });
+  } catch (err) {
+    if (err instanceof AuthorizationError) {
+      return { error: err.message };
+    }
+    return { error: 'Acceso denegado: solo el rol ADMIN puede eliminar productos.' };
+  }
+
+  const validId = toUuidOrNull(productoId);
+  if (!validId) {
+    return { error: 'Identificador de producto inválido.' };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('productos')
+      .delete()
+      .eq('id', validId)
+      .select('id, nombre')
+      .maybeSingle();
+
+    if (error) {
+      if (error.code === '23503') {
+        return {
+          error:
+            'No se puede eliminar este producto porque tiene ventas registradas. Podés pausarlo en su lugar.',
+        };
+      }
+      console.error('Error deleting product:', error);
+      return { error: 'No se pudo eliminar el producto en la base de datos.' };
+    }
+
+    if (!data) {
+      return { error: 'El producto no existe o ya fue eliminado.' };
+    }
+
+    await supabase.from('logs_auditoria').insert({
+      usuario_id: sesion.usuario.id,
+      accion: 'BAJA_PRODUCTO_KIOSCO',
+      tabla_afectada: 'productos',
+      registro_id: validId,
+      detalles: {
+        producto_id: validId,
+        nombre: data.nombre,
+        operador: sesion.usuario.nombre_completo,
+      } as unknown as Json,
+    });
+
+    revalidatePath('/dashboard/configuracion');
+    revalidatePath('/dashboard/habitaciones');
+    return { success: true };
+  } catch (err) {
+    console.error('Error deleting product:', err);
+    return { error: 'Ocurrió un error inesperado al eliminar el producto.' };
+  }
+}
+
+/**
  * Returns consumptions registered for a stay.
  */
 export async function getConsumosEstadiaAction(estadiaId: string): Promise<ConsumoDetallado[]> {
