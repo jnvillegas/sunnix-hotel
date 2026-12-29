@@ -5,6 +5,24 @@ const scriptSrc = isDev
   ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
   : "script-src 'self' 'unsafe-inline'";
 
+function getSupabaseConnectSources(): string {
+  const sources = new Set(["https://*.supabase.co", "wss://*.supabase.co"]);
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      sources.add(parsed.origin);
+      const wsProtocol = parsed.protocol === "https:" ? "wss:" : "ws:";
+      sources.add(`${wsProtocol}//${parsed.host}`);
+    } catch {
+      // Ignore invalid URL during config evaluation
+    }
+  }
+  return Array.from(sources).join(" ");
+}
+
+const supabaseConnectSrc = getSupabaseConnectSources();
+
 const securityHeaders = [
   {
     key: "Strict-Transport-Security",
@@ -28,7 +46,7 @@ const securityHeaders = [
   },
   {
     key: "Content-Security-Policy",
-    value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`,
+    value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com; font-src 'self' data:; connect-src 'self' ${supabaseConnectSrc}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`,
   },
 ];
 
