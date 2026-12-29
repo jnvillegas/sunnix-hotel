@@ -6,6 +6,7 @@ import { Clock, AlertTriangle } from 'lucide-react';
 interface RoomTimerProps {
   fechaVencimiento: string;
   nowMs?: number | null;
+  warningMinutes?: number;
   onWarning?: () => void;
   className?: string;
 }
@@ -13,6 +14,7 @@ interface RoomTimerProps {
 export function RoomTimer({
   fechaVencimiento,
   nowMs,
+  warningMinutes = 15,
   onWarning,
   className = '',
 }: RoomTimerProps) {
@@ -49,7 +51,9 @@ export function RoomTimer({
 
   const effectiveNowMs = usesExternalClock ? nowMs : localNowMs;
   const timeLeft =
-    effectiveNowMs !== null ? calculateTime(fechaVencimiento, effectiveNowMs) : null;
+    effectiveNowMs !== null
+      ? calculateTime(fechaVencimiento, effectiveNowMs, warningMinutes)
+      : null;
 
   useEffect(() => {
     if (timeLeft?.isWarning && !hasFiredWarning.current) {
@@ -101,7 +105,7 @@ export function RoomTimer({
   );
 }
 
-function calculateTime(targetDateIso: string, nowMs: number) {
+function calculateTime(targetDateIso: string, nowMs: number, warningMinutes: number) {
   const target = new Date(targetDateIso).getTime();
   const diffMs = target - nowMs;
 
@@ -136,8 +140,8 @@ function calculateTime(targetDateIso: string, nowMs: number) {
     '0'
   )}:${String(seconds).padStart(2, '0')}`;
 
-  // Alerta cuando falten 15 minutos (900 segundos) o menos
-  const isWarning = totalSecs <= 900;
+  // Alerta cuando falten warningMinutes minutos o menos (0 deshabilita la alerta)
+  const isWarning = warningMinutes > 0 && totalSecs <= warningMinutes * 60;
 
   return {
     diffMs,

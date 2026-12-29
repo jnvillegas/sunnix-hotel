@@ -10,6 +10,7 @@ interface RoomGridProps {
   filter: string;
   searchQuery: string;
   nowMs?: number;
+  warningMinutes?: number;
   onSelectRoom?: (room: HabitacionCardData) => void;
   onWarningAlert?: (room: HabitacionCardData) => void;
   onRoomService?: (room: HabitacionCardData) => void;
@@ -20,6 +21,7 @@ export function RoomGrid({
   filter,
   searchQuery,
   nowMs,
+  warningMinutes,
   onSelectRoom,
   onWarningAlert,
   onRoomService,
@@ -91,6 +93,7 @@ export function RoomGrid({
           key={room.id}
           room={room}
           nowMs={sharedNowMs}
+          warningMinutes={warningMinutes}
           onSelect={onSelectRoom}
           onWarningAlert={onWarningAlert}
           onRoomService={onRoomService}

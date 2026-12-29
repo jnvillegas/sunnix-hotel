@@ -110,7 +110,10 @@ export function CheckOutModal({
       room.estadia_activa?.esquema_tarifa ??
       detectEsquemaHoy(Boolean(configuracion?.esFeriadoHoy), fechaIngreso);
 
-    const toleranciaMinutos = configuracion?.operacion.toleranciaGraciaMinutos ?? 15;
+    const toleranciaMinutos =
+      configuracion?.operacion.habilitarToleranciaGracia === false
+        ? 0
+        : (configuracion?.operacion.toleranciaGraciaMinutos ?? 15);
 
     const precioContratadoFallback =
       room.estadia_activa?.monto_tiempo && room.estadia_activa.monto_tiempo > 0

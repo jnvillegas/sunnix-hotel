@@ -562,12 +562,17 @@ export interface HotelGeneralConfig {
 }
 
 export interface OperacionTiemposConfig {
+  habilitarToleranciaGracia: boolean;
   toleranciaGraciaMinutos: number;
+  habilitarAlertaVencimiento: boolean;
   alertaVencimientoMinutos: number;
   turnoBaseMinutos: number;
   turnoExtendidoMinutos: number;
+  habilitarBloqueExtra: boolean;
   bloqueExtraMinutos: number;
+  habilitarInicioPernocte: boolean;
   horarioInicioPernocte: string;
+  habilitarFinPernocte: boolean;
   horarioFinPernocte: string;
   maxPersonasSinRecargo: number;
   recargoPersonaAdicional: number;

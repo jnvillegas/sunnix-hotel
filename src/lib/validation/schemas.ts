@@ -198,12 +198,17 @@ export const configuracionPatchSchema = z
       .optional(),
     operacion: z
       .object({
+        habilitarToleranciaGracia: z.boolean(),
         toleranciaGraciaMinutos: z.number().int().min(0).max(120),
+        habilitarAlertaVencimiento: z.boolean(),
         alertaVencimientoMinutos: z.number().int().min(0).max(120),
         turnoBaseMinutos: z.number().int().min(30).max(720),
         turnoExtendidoMinutos: z.number().int().min(30).max(1440),
+        habilitarBloqueExtra: z.boolean(),
         bloqueExtraMinutos: z.number().int().min(15).max(240),
+        habilitarInicioPernocte: z.boolean(),
         horarioInicioPernocte: z.string().regex(/^\d{2}:\d{2}$/),
+        habilitarFinPernocte: z.boolean(),
         horarioFinPernocte: z.string().regex(/^\d{2}:\d{2}$/),
         maxPersonasSinRecargo: z.number().int().min(1).max(20),
         recargoPersonaAdicional: z.number().finite().min(0).max(1_000_000),
