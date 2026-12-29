@@ -45,93 +45,112 @@ export function useRackRealtime(initialRooms: HabitacionCardData[]) {
       return;
     }
 
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? '';
+    if (
+      typeof window !== 'undefined' &&
+      window.location.protocol === 'https:' &&
+      supabaseUrl.startsWith('http://')
+    ) {
+      console.warn(
+        'Skipping Supabase Realtime subscription: insecure ws:// endpoint cannot be opened from an HTTPS page. Enable HTTPS on Supabase to restore live updates.'
+      );
+      return;
+    }
+
     const supabase = createClient();
 
     // Crear canal WebSocket exclusivo para el rack
-    const channel = supabase
-      .channel('rack-realtime-channel')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'habitaciones' },
-        (payload) => {
-          setLastEventTime(new Date().toLocaleTimeString());
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      channel = supabase
+        .channel('rack-realtime-channel')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'habitaciones' },
+          (payload) => {
+            setLastEventTime(new Date().toLocaleTimeString());
 
-          if (payload.eventType === 'UPDATE') {
-            const updated = payload.new as Habitacion;
-            setRooms((prev) =>
-              prev.map((room) =>
-                room.id === updated.id
-                  ? {
-                      ...room,
-                      numero: updated.numero,
-                      estado_actual: updated.estado,
-                    }
-                  : room
-              )
-            );
+            if (payload.eventType === 'UPDATE') {
+              const updated = payload.new as Habitacion;
+              setRooms((prev) =>
+                prev.map((room) =>
+                  room.id === updated.id
+                    ? {
+                        ...room,
+                        numero: updated.numero,
+                        estado_actual: updated.estado,
+                      }
+                    : room
+                )
+              );
 
-            if (updated.estado === 'POR_VENCER') {
-              alertSound.playWarningBeep();
-            }
-          } else if (payload.eventType === 'INSERT') {
-            const inserted = payload.new as Habitacion;
-            setRooms((prev) => {
-              if (prev.some((r) => r.id === inserted.id)) return prev;
-              return [
-                ...prev,
-                {
-                  id: inserted.id,
-                  numero: inserted.numero,
-                  estado_actual: inserted.estado,
-                  categoria: { id: inserted.categoria_id, nombre: 'Habitación' },
-                  estadia_activa: null,
-                },
-              ].sort((a, b) => Number(a.numero) - Number(b.numero));
-            });
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'estadias' },
-        (payload) => {
-          setLastEventTime(new Date().toLocaleTimeString());
-
-          if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
-            const stay = payload.new as Estadia;
-
-            setRooms((prev) =>
-              prev.map((room) => {
-                if (room.id !== stay.habitacion_id) return room;
-
-                if (stay.estado === 'ACTIVA') {
-                  return {
-                    ...room,
-                    estadia_activa: {
-                      id: stay.id,
-                      fecha_ingreso: stay.fecha_ingreso,
-                      fecha_vencimiento_estimada: stay.fecha_vencimiento_estimada,
-                      es_pernocte: stay.tipo_turno === 'PERNOCTE',
-                      patente_vehiculo: stay.patente_vehiculo,
-                    },
-                  };
-                } else if (stay.estado === 'FINALIZADA' || stay.estado === 'CANCELADA') {
-                  return {
-                    ...room,
+              if (updated.estado === 'POR_VENCER') {
+                alertSound.playWarningBeep();
+              }
+            } else if (payload.eventType === 'INSERT') {
+              const inserted = payload.new as Habitacion;
+              setRooms((prev) => {
+                if (prev.some((r) => r.id === inserted.id)) return prev;
+                return [
+                  ...prev,
+                  {
+                    id: inserted.id,
+                    numero: inserted.numero,
+                    estado_actual: inserted.estado,
+                    categoria: { id: inserted.categoria_id, nombre: 'Habitación' },
                     estadia_activa: null,
-                  };
-                }
-
-                return room;
-              })
-            );
+                  },
+                ].sort((a, b) => Number(a.numero) - Number(b.numero));
+              });
+            }
           }
-        }
-      )
-      .subscribe();
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'estadias' },
+          (payload) => {
+            setLastEventTime(new Date().toLocaleTimeString());
+
+            if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+              const stay = payload.new as Estadia;
+
+              setRooms((prev) =>
+                prev.map((room) => {
+                  if (room.id !== stay.habitacion_id) return room;
+
+                  if (stay.estado === 'ACTIVA') {
+                    return {
+                      ...room,
+                      estadia_activa: {
+                        id: stay.id,
+                        fecha_ingreso: stay.fecha_ingreso,
+                        fecha_vencimiento_estimada: stay.fecha_vencimiento_estimada,
+                        es_pernocte: stay.tipo_turno === 'PERNOCTE',
+                        patente_vehiculo: stay.patente_vehiculo,
+                      },
+                    };
+                  } else if (stay.estado === 'FINALIZADA' || stay.estado === 'CANCELADA') {
+                    return {
+                      ...room,
+                      estadia_activa: null,
+                    };
+                  }
+
+                  return room;
+                })
+              );
+            }
+          }
+        )
+        .subscribe();
+    } catch (err) {
+      console.warn('Unable to initialize Supabase Realtime channel:', err);
+    }
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
     };
   }, []);
 
