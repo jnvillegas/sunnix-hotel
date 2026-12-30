@@ -1,22 +1,50 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Receipt, ArrowRightLeft, BedDouble, CheckCircle2, Clock } from 'lucide-react';
+import React, { useId, useRef, useState } from 'react';
+import {
+  Receipt,
+  ArrowRightLeft,
+  BedDouble,
+  CheckCircle2,
+  Clock,
+  CircleAlert,
+  Coins,
+  Trash2,
+  Loader2,
+} from 'lucide-react';
 import type {
   CajaPorTurnoData,
+  EditarMovimientoManualInput,
   MovimientoCajaItem,
   RegistrarMovimientoManualInput,
 } from '@/types';
 import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 import { CajaTurnoHeroHeader } from './CajaTurnoHeroHeader';
 import { TurnoSelectorCards } from './TurnoSelectorCards';
-import { MovimientosTable } from './MovimientosTable';
+import { MovimientosTable, type FiltroTipoMovimiento } from './MovimientosTable';
 import { EstadoCajaPanel } from './EstadoCajaPanel';
 import { CajaAnalyticsWidgets } from './CajaAnalyticsWidgets';
 import { RegistrarMovimientoModal } from './RegistrarMovimientoModal';
-import { registrarMovimientoManualAction } from '@/actions/cajaTurno';
+import {
+  actualizarObservacionesCajaAction,
+  actualizarSaldoInicialAction,
+  editarMovimientoManualAction,
+  eliminarMovimientoManualAction,
+  getCajaPorTurnoAction,
+  registrarMovimientoManualAction,
+} from '@/actions/cajaTurno';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Table,
   TableHeader,
@@ -44,20 +72,49 @@ function formatCheckInTime(isoDate: string): string {
 }
 
 export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
+  const saldoInputId = useId();
+  const saldoErrorId = useId();
+  const movimientosSectionRef = useRef<HTMLDivElement>(null);
+
   const [data, setData] = useState<CajaPorTurnoData>(initialData);
   const [selectedTurnoId, setSelectedTurnoId] = useState<string>(
     initialData.turnoActivoId
   );
   const [observaciones, setObservaciones] = useState(initialData.observaciones);
+  const [filtroTipo, setFiltroTipo] = useState<FiltroTipoMovimiento>('TODOS');
 
-  const [modalMode, setModalMode] = useState<'NONE' | 'INGRESO' | 'EGRESO'>('NONE');
+  // Create / Edit movement modal
+  const [modalMode, setModalMode] = useState<'NONE' | 'INGRESO' | 'EGRESO' | 'EDIT'>('NONE');
+  const [movimientoToEdit, setMovimientoToEdit] = useState<MovimientoCajaItem | null>(null);
+
+  // Delete confirmation dialog
+  const [movimientoToDelete, setMovimientoToDelete] = useState<MovimientoCajaItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Edit Saldo Inicial dialog (ADMIN only)
+  const [isEditSaldoOpen, setIsEditSaldoOpen] = useState(false);
+  const [saldoInicialInput, setSaldoInicialInput] = useState('');
+  const [saldoError, setSaldoError] = useState<string | null>(null);
+  const [isSavingSaldo, setIsSavingSaldo] = useState(false);
+
+  // Observaciones feedback
+  const [isSavingObs, setIsSavingObs] = useState(false);
+  const [obsFeedback, setObsFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Global action banner
+  const [actionBanner, setActionBanner] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const selectedTurno =
     data.turnos.find((t) => t.id === selectedTurnoId) || data.turnos[0];
 
-  const isCajaAbierta = data.conciliacionTurno
-    ? !data.conciliacionTurno.esTurnoCerrado
-    : selectedTurno.estado === 'ABIERTO';
+  const isCajaAbierta = data.esCajaAbierta;
+  const canManageAdminActions = data.esAdmin && isCajaAbierta;
 
   const conciliacionTurno = data.conciliacionTurno;
   const totalSaldoTraspasado = conciliacionTurno
@@ -77,49 +134,123 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
       }
     : null;
 
+  const showBanner = (type: 'success' | 'error', text: string) => {
+    setActionBanner({ type, text });
+    window.setTimeout(() => {
+      setActionBanner((prev) => (prev?.text === text ? null : prev));
+    }, 4000);
+  };
+
+  const refreshCajaData = async () => {
+    const fresh = await getCajaPorTurnoAction(selectedTurnoId);
+    setData(fresh);
+    setObservaciones(fresh.observaciones);
+  };
+
   const handleConfirmMovimiento = async (input: RegistrarMovimientoManualInput) => {
-    await registrarMovimientoManualAction(input);
+    const res = await registrarMovimientoManualAction(input);
+    if (!res.success) {
+      throw new Error(res.error || 'No se pudo registrar el movimiento.');
+    }
+    await refreshCajaData();
+    showBanner('success', res.message || 'Movimiento registrado correctamente.');
+  };
 
-    const nowStr = new Date().toLocaleTimeString('es-AR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+  const handleConfirmEditMovimiento = async (input: EditarMovimientoManualInput) => {
+    const res = await editarMovimientoManualAction(input);
+    if (!res.success) {
+      throw new Error(res.error || 'No se pudo actualizar el movimiento.');
+    }
+    await refreshCajaData();
+    showBanner('success', res.message || 'Movimiento actualizado correctamente.');
+  };
 
-    const nuevoMovimiento: MovimientoCajaItem = {
-      id: `mov-${Date.now()}`,
-      horaStr: nowStr,
-      tipo: input.tipo,
-      concepto: input.concepto,
-      habitacionNumero: input.habitacionNumero,
-      medioPago: input.medioPago,
-      importe: input.importe,
-      usuarioNombre: data.responsableNombre,
-    };
-
-    setData((prev) => {
-      if (prev.modoArqueoCiegoOculto) {
-        return {
-          ...prev,
-          movimientos: [nuevoMovimiento, ...prev.movimientos],
-        };
+  const handleConfirmDeleteMovimiento = async () => {
+    if (!movimientoToDelete) return;
+    setIsDeleting(true);
+    try {
+      const res = await eliminarMovimientoManualAction(movimientoToDelete.id);
+      if (!res.success) {
+        showBanner('error', res.error || 'No se pudo eliminar el movimiento.');
+        return;
       }
+      setMovimientoToDelete(null);
+      await refreshCajaData();
+      showBanner('success', res.message || 'Movimiento eliminado correctamente.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
-      const isIngreso = input.tipo === 'INGRESO';
-      const newIngresos = isIngreso
-        ? prev.totalIngresos + input.importe
-        : prev.totalIngresos;
-      const newEgresos = !isIngreso
-        ? prev.totalEgresos + input.importe
-        : prev.totalEgresos;
-      const newSaldo = prev.saldoInicial + newIngresos - newEgresos;
+  const handleOpenEditSaldoModal = () => {
+    setSaldoInicialInput(String(data.saldoInicial));
+    setSaldoError(null);
+    setIsEditSaldoOpen(true);
+  };
 
-      return {
-        ...prev,
-        totalIngresos: newIngresos,
-        totalEgresos: newEgresos,
-        saldoActual: newSaldo,
-        movimientos: [nuevoMovimiento, ...prev.movimientos],
-      };
+  const handleSaveSaldoInicial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!data.cajaSesionId) return;
+
+    const parsed = Number(saldoInicialInput.replace(',', '.'));
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      setSaldoError('Ingrese un saldo inicial válido mayor o igual a 0.');
+      return;
+    }
+
+    setSaldoError(null);
+    setIsSavingSaldo(true);
+    try {
+      const res = await actualizarSaldoInicialAction({
+        cajaSesionId: data.cajaSesionId,
+        montoInicial: parsed,
+      });
+      if (!res.success) {
+        setSaldoError(res.error || 'No se pudo actualizar el saldo inicial.');
+        return;
+      }
+      setIsEditSaldoOpen(false);
+      await refreshCajaData();
+      showBanner('success', res.message || 'Saldo inicial actualizado correctamente.');
+    } finally {
+      setIsSavingSaldo(false);
+    }
+  };
+
+  const handleGuardarObservaciones = async () => {
+    if (!data.cajaSesionId || !data.puedeEditarObservaciones) return;
+    setIsSavingObs(true);
+    setObsFeedback(null);
+    try {
+      const res = await actualizarObservacionesCajaAction({
+        cajaSesionId: data.cajaSesionId,
+        observaciones,
+      });
+      if (!res.success) {
+        setObsFeedback({
+          type: 'error',
+          text: res.error || 'No se pudieron guardar las observaciones.',
+        });
+        return;
+      }
+      setData((prev) => ({ ...prev, observaciones: observaciones.trim() }));
+      setObsFeedback({
+        type: 'success',
+        text: res.message || 'Observaciones guardadas correctamente.',
+      });
+      window.setTimeout(() => {
+        setObsFeedback(null);
+      }, 3000);
+    } finally {
+      setIsSavingObs(false);
+    }
+  };
+
+  const scrollToMovimientosWithFilter = (tipo: FiltroTipoMovimiento) => {
+    setFiltroTipo(tipo);
+    movimientosSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
     });
   };
 
@@ -134,7 +265,25 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
       {/* Hero Header with Navigation to History */}
       <CajaTurnoHeroHeader />
 
-      {/* 3 Shifts Selector Cards matching Image 3 */}
+      {actionBanner && (
+        <div
+          role={actionBanner.type === 'error' ? 'alert' : 'status'}
+          className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+            actionBanner.type === 'success'
+              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'
+              : 'bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-400'
+          }`}
+        >
+          {actionBanner.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <CircleAlert className="w-4 h-4 shrink-0" />
+          )}
+          <span>{actionBanner.text}</span>
+        </div>
+      )}
+
+      {/* 3 Shifts Selector Cards */}
       <TurnoSelectorCards
         turnos={data.turnos}
         selectedTurnoId={selectedTurnoId}
@@ -145,16 +294,32 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column (8 cols): Movements Table & Analytics Widgets */}
         <div className="lg:col-span-8 space-y-5">
-          <MovimientosTable
-            movimientos={data.movimientos}
-            aperturaHora={data.aperturaHora}
-            responsableNombre={data.responsableNombre}
-            observaciones={observaciones}
-            turnoNombre={selectedTurno.nombre}
-            cajaAbierta={isCajaAbierta}
-            onOpenIngresoModal={() => setModalMode('INGRESO')}
-            onOpenEgresoModal={() => setModalMode('EGRESO')}
-          />
+          <div ref={movimientosSectionRef} className="scroll-mt-20">
+            <MovimientosTable
+              movimientos={data.movimientos}
+              aperturaHora={data.aperturaHora}
+              responsableNombre={data.responsableNombre}
+              observaciones={data.observaciones}
+              turnoNombre={selectedTurno.nombre}
+              cajaAbierta={isCajaAbierta}
+              filtroTipo={filtroTipo}
+              onFiltroTipoChange={setFiltroTipo}
+              canManageMovements={canManageAdminActions}
+              onOpenIngresoModal={() => {
+                setMovimientoToEdit(null);
+                setModalMode('INGRESO');
+              }}
+              onOpenEgresoModal={() => {
+                setMovimientoToEdit(null);
+                setModalMode('EGRESO');
+              }}
+              onEditMovimiento={(mov) => {
+                setMovimientoToEdit(mov);
+                setModalMode('EDIT');
+              }}
+              onDeleteMovimiento={(mov) => setMovimientoToDelete(mov)}
+            />
+          </div>
 
           <CajaAnalyticsWidgets
             resumenMediosPago={data.resumenMediosPago}
@@ -365,6 +530,8 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
           <EstadoCajaPanel
             turnoNombre={selectedTurno.nombre}
             cajaAbierta={isCajaAbierta}
+            canEditSaldoInicial={canManageAdminActions}
+            puedeEditarObservaciones={data.puedeEditarObservaciones}
             saldoInicial={data.saldoInicial}
             totalIngresos={data.totalIngresos}
             totalEgresos={data.totalEgresos}
@@ -372,20 +539,189 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
             modoArqueoCiegoOculto={data.modoArqueoCiegoOculto}
             habitacionesStats={data.habitacionesStats}
             observaciones={observaciones}
+            isSavingObservaciones={isSavingObs}
+            observacionesFeedback={obsFeedback}
             onObservacionesChange={setObservaciones}
             onPrintResumen={handlePrint}
-            onGuardarObservaciones={() => {}}
+            onGuardarObservaciones={handleGuardarObservaciones}
+            onEditarSaldoInicial={handleOpenEditSaldoModal}
+            onVerDetalleIngresos={() => scrollToMovimientosWithFilter('INGRESO')}
+            onVerDetalleEgresos={() => scrollToMovimientosWithFilter('EGRESO')}
           />
         </div>
       </div>
 
-      {/* Manual Movement Modal */}
+      {/* Create / Edit Manual Movement Modal */}
       <RegistrarMovimientoModal
         isOpen={modalMode !== 'NONE'}
-        onClose={() => setModalMode('NONE')}
+        onClose={() => {
+          setModalMode('NONE');
+          setMovimientoToEdit(null);
+        }}
         tipoDefault={modalMode === 'EGRESO' ? 'EGRESO' : 'INGRESO'}
+        movimientoToEdit={modalMode === 'EDIT' ? movimientoToEdit : null}
         onConfirm={handleConfirmMovimiento}
+        onConfirmEdit={handleConfirmEditMovimiento}
       />
+
+      {/* Edit Saldo Inicial Modal (ADMIN only) */}
+      <Dialog
+        open={isEditSaldoOpen}
+        onOpenChange={(open) => {
+          if (!isSavingSaldo) setIsEditSaldoOpen(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm rounded-2xl border border-border p-5 gap-4">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/25 text-primary flex items-center justify-center shrink-0">
+                <Coins className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold">
+                  Editar saldo inicial
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground">
+                  Ajuste auditado del fondo inicial del turno abierto.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveSaldoInicial} noValidate className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor={saldoInputId} className="text-xs font-semibold text-foreground/90">
+                Nuevo saldo inicial ($ ARS)
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-mono pointer-events-none">
+                  $
+                </span>
+                <Input
+                  id={saldoInputId}
+                  name="montoInicial"
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputMode="decimal"
+                  required
+                  aria-invalid={Boolean(saldoError)}
+                  aria-describedby={saldoError ? saldoErrorId : undefined}
+                  value={saldoInicialInput}
+                  onChange={(e) => setSaldoInicialInput(e.target.value)}
+                  className="h-9 rounded-xl pl-8 pr-3 text-xs font-mono font-bold"
+                />
+              </div>
+              {saldoError && (
+                <p id={saldoErrorId} role="alert" className="text-[11px] text-red-600 dark:text-red-400">
+                  {saldoError}
+                </p>
+              )}
+            </div>
+
+            <DialogFooter className="bg-transparent border-t-0 mx-0 mb-0 p-0 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSavingSaldo}
+                onClick={() => setIsEditSaldoOpen(false)}
+                className="rounded-xl text-xs cursor-pointer"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSavingSaldo}
+                className="rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                {isSavingSaldo ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Guardando...</span>
+                  </>
+                ) : (
+                  <span>Guardar saldo</span>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Manual Movement Confirmation Dialog (ADMIN only) */}
+      <Dialog
+        open={Boolean(movimientoToDelete)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setMovimientoToDelete(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm rounded-2xl border border-red-500/30 p-5 gap-4">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5 text-red-700 dark:text-red-400">
+              <div className="w-9 h-9 rounded-xl bg-red-500/10 border border-red-500/25 flex items-center justify-center shrink-0">
+                <Trash2 className="w-4 h-4" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold text-foreground">
+                  Eliminar movimiento
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground">
+                  Esta acción quedará registrada en auditoría.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          {movimientoToDelete && (
+            <div className="p-3.5 rounded-xl bg-muted/50 border border-border text-xs space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Tipo:</span>
+                <span className="font-semibold">
+                  {movimientoToDelete.tipo === 'INGRESO' ? 'Ingreso' : 'Egreso'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Concepto:</span>
+                <span className="font-semibold text-right">{movimientoToDelete.concepto}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Importe:</span>
+                <span className="font-mono font-bold">
+                  $ {movimientoToDelete.importe.toLocaleString('es-AR')}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="bg-transparent border-t-0 mx-0 mb-0 p-0 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeleting}
+              onClick={() => setMovimientoToDelete(null)}
+              className="rounded-xl text-xs cursor-pointer"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isDeleting}
+              onClick={handleConfirmDeleteMovimiento}
+              className="rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Eliminando...</span>
+                </>
+              ) : (
+                <span>Eliminar movimiento</span>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

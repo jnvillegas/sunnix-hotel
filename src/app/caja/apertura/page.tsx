@@ -1,4 +1,5 @@
 import { getEstadoSesionOperativa, getUltimoPasePostaAction } from '@/actions/caja';
+import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 import { redirect } from 'next/navigation';
 import { AperturaCajaForm } from './form';
 import { BedDouble, CircleAlert, Clock, ShieldCheck } from 'lucide-react';
@@ -65,11 +66,13 @@ export default async function AperturaCajaPage() {
               <p className="text-[11px] font-mono text-muted-foreground">
                 Entregado por <strong className="text-foreground">{ultimoPasePosta.cajeroSaliente}</strong>
                 {ultimoPasePosta.fechaCierre
-                  ? ` el ${new Date(ultimoPasePosta.fechaCierre).toLocaleString([], {
+                  ? ` el ${new Date(ultimoPasePosta.fechaCierre).toLocaleString('es-AR', {
+                      timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
                       day: '2-digit',
                       month: '2-digit',
                       hour: '2-digit',
                       minute: '2-digit',
+                      hour12: false,
                     })} hs`
                   : ''}
                 . Estas habitaciones permanecen activas y su cobro corresponderá a su turno.
@@ -77,13 +80,17 @@ export default async function AperturaCajaPage() {
 
               <div className="space-y-1.5">
                 {ultimoPasePosta.habitaciones.map((hab) => {
-                  const horaIng = new Date(hab.fecha_ingreso).toLocaleTimeString([], {
+                  const horaIng = new Date(hab.fecha_ingreso).toLocaleTimeString('es-AR', {
+                    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
                     hour: '2-digit',
                     minute: '2-digit',
+                    hour12: false,
                   });
-                  const horaVenc = new Date(hab.fecha_vencimiento_estimada).toLocaleTimeString([], {
+                  const horaVenc = new Date(hab.fecha_vencimiento_estimada).toLocaleTimeString('es-AR', {
+                    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
                     hour: '2-digit',
                     minute: '2-digit',
+                    hour12: false,
                   });
                   return (
                     <div
@@ -138,7 +145,11 @@ export default async function AperturaCajaPage() {
               </div>
             </div>
 
-            <AperturaCajaForm />
+            <AperturaCajaForm
+              saldoEsperado={ultimoPasePosta ? ultimoPasePosta.saldoProximoTurno : null}
+              cajeroSaliente={ultimoPasePosta?.cajeroSaliente ?? null}
+              fechaCierreAnterior={ultimoPasePosta?.fechaCierre ?? null}
+            />
           </CardContent>
         </Card>
       </div>

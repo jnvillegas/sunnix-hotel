@@ -91,6 +91,8 @@ export const getAuthenticatedSession = cache(
           monto_declarado_efectivo: cajaData.monto_declarado_efectivo,
           total_sistema_efectivo: null,
           diferencia_efectivo: null,
+          saldo_proximo_turno: 0,
+          total_vouchers_tarjetas: 0,
           estado: cajaData.estado,
           observaciones: cajaData.observaciones,
           pase_posta: cajaData.pase_posta,

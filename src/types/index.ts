@@ -154,17 +154,71 @@ export interface CierreCajaInput {
   billetes: ConteoDenominacion[];
   totalVouchersTarjetas: number;
   totalVouchersQR?: number;
+  saldoProximoTurno?: number;
   observaciones?: string;
+}
+
+export interface VerificacionArqueoCaja {
+  coincide: boolean;
+  modoCiego: boolean;
+  limiteAlcanzado?: boolean;
+  intentosRestantes?: number;
+  montoInicial?: number;
+  cobrosEfectivo?: number;
+  ingresosEfectivo?: number;
+  egresosEfectivo?: number;
+  totalSistemaEfectivo?: number;
+  diferenciaEfectivo?: number;
+  error?: string;
+}
+
+export interface ComprobanteMovimientoItem {
+  horaStr: string;
+  tipo: 'INGRESO' | 'EGRESO';
+  concepto: string;
+  habitacionNumero?: string;
+  medioPago: string;
+  importe: number | null;
+  importeOculto?: boolean;
+}
+
+export interface ComprobanteCierreCaja {
+  hotelNombre: string;
+  cajaSesionId: string;
+  cajeroNombre: string;
+  turnoNombre: string;
+  fechaApertura: string;
+  fechaCierre: string;
+  billetes: ConteoDenominacion[];
+  montoDeclaradoEfectivo: number;
+  saldoProximoTurno: number;
+  efectivoRetiroSobre: number;
+  totalVouchersTarjetas: number;
+  observaciones?: string;
+  movimientos: ComprobanteMovimientoItem[];
+  pasePosta: PasePostaItem[];
+  modoCiego: boolean;
+  tieneDiferencia: boolean;
+  montoSistemaEfectivo?: number;
+  diferenciaEfectivo?: number;
+  montoInicial?: number;
+  totalIngresos?: number;
+  totalEgresos?: number;
 }
 
 export interface ResultadoCierreCaja {
   success?: boolean;
   cajaSesionId?: string;
   montoDeclaradoEfectivo?: number;
+  saldoProximoTurno?: number;
+  efectivoRetiroSobre?: number;
+  totalVouchersTarjetas?: number;
+  tieneDiferencia?: boolean;
   montoSistemaEfectivo?: number;
   diferenciaEfectivo?: number;
   totalSistemaTarjetas?: number;
   diferenciaTarjetas?: number;
+  comprobante?: ComprobanteCierreCaja;
   error?: string;
 }
 
@@ -415,6 +469,8 @@ export interface MovimientoCajaItem {
   medioPago: 'Efectivo' | 'Tarjeta';
   importe: number;
   usuarioNombre: string;
+  esManual?: boolean;
+  observaciones?: string;
 }
 
 export interface MedioPagoResumenItem {
@@ -438,6 +494,10 @@ export interface ConciliacionTurnoResumen {
 }
 
 export interface CajaPorTurnoData {
+  cajaSesionId: string | null;
+  esCajaAbierta: boolean;
+  esAdmin: boolean;
+  puedeEditarObservaciones: boolean;
   turnos: TurnoInfo[];
   turnoActivoId: string;
   aperturaHora: string;
@@ -465,6 +525,16 @@ export interface CajaPorTurnoData {
 }
 
 export interface RegistrarMovimientoManualInput {
+  tipo: 'INGRESO' | 'EGRESO';
+  concepto: string;
+  habitacionNumero?: string;
+  medioPago: 'Efectivo' | 'Tarjeta';
+  importe: number;
+  observaciones?: string;
+}
+
+export interface EditarMovimientoManualInput {
+  movimientoId: string;
   tipo: 'INGRESO' | 'EGRESO';
   concepto: string;
   habitacionNumero?: string;

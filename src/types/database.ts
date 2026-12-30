@@ -226,6 +226,8 @@ export interface Database {
           monto_declarado_efectivo: number | null;
           total_sistema_efectivo: number | null;
           diferencia_efectivo: number | null;
+          saldo_proximo_turno: number;
+          total_vouchers_tarjetas: number;
           estado: EstadoCaja;
           observaciones: string | null;
           pase_posta: Json;
@@ -240,6 +242,8 @@ export interface Database {
           monto_declarado_efectivo?: number | null;
           total_sistema_efectivo?: number | null;
           diferencia_efectivo?: number | null;
+          saldo_proximo_turno?: number;
+          total_vouchers_tarjetas?: number;
           estado?: EstadoCaja;
           observaciones?: string | null;
           pase_posta?: Json;
@@ -254,6 +258,8 @@ export interface Database {
           monto_declarado_efectivo?: number | null;
           total_sistema_efectivo?: number | null;
           diferencia_efectivo?: number | null;
+          saldo_proximo_turno?: number;
+          total_vouchers_tarjetas?: number;
           estado?: EstadoCaja;
           observaciones?: string | null;
           pase_posta?: Json;
@@ -680,6 +686,22 @@ export interface Database {
           p_billetes: Json;
           p_observaciones?: string | null;
           p_pase_posta?: Json;
+          p_saldo_proximo_turno?: number;
+          p_total_vouchers_tarjetas?: number;
+        };
+        Returns: Json;
+      };
+      rpc_verificar_arqueo_caja: {
+        Args: {
+          p_caja_sesion_id: string;
+          p_monto_declarado: number;
+        };
+        Returns: Json;
+      };
+      rpc_actualizar_observaciones_caja: {
+        Args: {
+          p_caja_sesion_id: string;
+          p_observaciones?: string | null;
         };
         Returns: Json;
       };
@@ -719,6 +741,7 @@ export interface Database {
           fecha_cierre: string | null;
           cajero_nombre: string;
           pase_posta: Json;
+          saldo_proximo_turno: number;
         }>;
       };
       rpc_get_historial_cajas: {

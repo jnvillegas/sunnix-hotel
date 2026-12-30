@@ -98,6 +98,8 @@ CREATE TABLE IF NOT EXISTS cajas_sesion (
   monto_declarado_efectivo NUMERIC(10,2),
   total_sistema_efectivo NUMERIC(10,2),
   diferencia_efectivo NUMERIC(10,2),
+  saldo_proximo_turno NUMERIC(10,2) NOT NULL DEFAULT 0 CONSTRAINT cajas_sesion_saldo_proximo_turno_non_negative CHECK (saldo_proximo_turno >= 0),
+  total_vouchers_tarjetas NUMERIC(10,2) NOT NULL DEFAULT 0 CONSTRAINT cajas_sesion_total_vouchers_non_negative CHECK (total_vouchers_tarjetas >= 0),
   estado estado_caja NOT NULL DEFAULT 'ABIERTA',
   observaciones TEXT,
   pase_posta JSONB NOT NULL DEFAULT '[]'::jsonb,

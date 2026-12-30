@@ -6,7 +6,11 @@ import {
   requireOperatorSession,
 } from '@/lib/auth/sessionGuard';
 import { getConfiguracionAction } from '@/actions/configuracion';
-import { movimientoCajaSchema } from '@/lib/validation/schemas';
+import {
+  actualizarSaldoInicialSchema,
+  editarMovimientoCajaSchema,
+  movimientoCajaSchema,
+} from '@/lib/validation/schemas';
 import { toUuidOrNull } from '@/lib/utils/uuid';
 import {
   DEFAULT_WORK_SHIFT_TIMEZONE,
@@ -19,6 +23,7 @@ import {
 import { getHabitacionesOcupadasPasePostaAction } from './caja';
 import type {
   CajaPorTurnoData,
+  EditarMovimientoManualInput,
   EstadoSesionOperativa,
   MovimientoCajaItem,
   PasePostaItem,
@@ -233,6 +238,7 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
 
   const ocultarArqueoCiego =
     config.seguridad.modoArqueoCiego && operatorSession.usuario.rol !== 'ADMIN';
+  const esAdmin = operatorSession.usuario.rol === 'ADMIN';
 
   let sesion: CajaSesionQueryRow | null = openSesion;
   if (!sesion) {
@@ -281,6 +287,10 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
   if (!sesion) {
     const habitacionesEnCurso = await getHabitacionesOcupadasPasePostaAction();
     return {
+      cajaSesionId: null,
+      esCajaAbierta: false,
+      esAdmin,
+      puedeEditarObservaciones: false,
       turnos,
       turnoActivoId,
       aperturaHora,
@@ -384,7 +394,7 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
     try {
       const { data: movRows } = await supabase
         .from('movimientos_caja')
-        .select('id, tipo, concepto, metodo_pago, monto, created_at')
+        .select('id, tipo, concepto, metodo_pago, monto, comprobante_numero, created_at')
         .eq('caja_sesion_id', sesionId)
         .order('created_at', { ascending: false });
       return movRows || [];
@@ -488,6 +498,7 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
         medioPago,
         importe: Number(pago.monto) || 0,
         usuarioNombre: responsableNombre,
+        esManual: false,
       },
     };
   });
@@ -516,6 +527,8 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
         medioPago,
         importe,
         usuarioNombre: responsableNombre,
+        esManual: true,
+        observaciones: mov.comprobante_numero || undefined,
       },
     });
   }
@@ -586,8 +599,16 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
     ? movimientos.map((m) => ({ ...m, importe: 0 }))
     : movimientos;
 
+  const puedeEditarObservaciones =
+    sesion.estado === 'ABIERTA' &&
+    (esAdmin || sesion.usuario_id === operatorSession.usuario.id);
+
   // Arqueo Ciego redaction: hide theoretical balances, initial float, and movement amounts from non-ADMIN roles
   return {
+    cajaSesionId: sesion.id,
+    esCajaAbierta: sesion.estado === 'ABIERTA',
+    esAdmin,
+    puedeEditarObservaciones,
     turnos,
     turnoActivoId,
     aperturaHora,
@@ -682,6 +703,7 @@ export async function registrarMovimientoManualAction(
         concepto: parsed.data.concepto,
         metodo_pago: metodoPagoDb,
         monto: parsed.data.monto,
+        comprobante_numero: parsed.data.observaciones || parsed.data.comprobanteNumero || null,
         es_extraordinario: false,
       })
       .select('id')
@@ -719,5 +741,381 @@ export async function registrarMovimientoManualAction(
   } catch (error) {
     console.error('Error recording manual movement:', error);
     return { success: false, error: 'No se pudo registrar el movimiento.' };
+  }
+}
+
+export async function editarMovimientoManualAction(
+  input: EditarMovimientoManualInput
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  let sesion: EstadoSesionOperativa;
+  try {
+    sesion = await requireOperatorSession({
+      allowedRoles: ['ADMIN'],
+    });
+  } catch (err) {
+    if (err instanceof AuthorizationError) {
+      return { success: false, error: err.message };
+    }
+    return { success: false, error: 'Solo los administradores pueden editar movimientos.' };
+  }
+
+  const parsed = editarMovimientoCajaSchema.safeParse({
+    movimientoId: input.movimientoId,
+    tipo: input.tipo,
+    concepto: input.concepto,
+    monto: Number(input.importe),
+    medioPago: input.medioPago,
+    habitacionNumero: input.habitacionNumero,
+    observaciones: input.observaciones,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || 'Datos del movimiento inválidos.',
+    };
+  }
+
+  const supabase = await createClient();
+
+  try {
+    const { data: existing, error: fetchErr } = await supabase
+      .from('movimientos_caja')
+      .select('id, caja_sesion_id, tipo, concepto, metodo_pago, monto, comprobante_numero')
+      .eq('id', parsed.data.movimientoId)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      return { success: false, error: 'No se encontró el movimiento especificado.' };
+    }
+
+    const { data: parentCaja, error: cajaErr } = await supabase
+      .from('cajas_sesion')
+      .select('id, estado')
+      .eq('id', existing.caja_sesion_id)
+      .maybeSingle();
+
+    if (cajaErr || !parentCaja || parentCaja.estado !== 'ABIERTA') {
+      return {
+        success: false,
+        error: 'Solo se pueden editar movimientos de una caja en estado ABIERTA.',
+      };
+    }
+
+    const metodoPagoDb =
+      parsed.data.medioPago === 'Efectivo' ? 'EFECTIVO' : 'TARJETA_DEBITO';
+
+    const { error: updateErr } = await supabase
+      .from('movimientos_caja')
+      .update({
+        tipo: parsed.data.tipo,
+        concepto: parsed.data.concepto,
+        metodo_pago: metodoPagoDb,
+        monto: parsed.data.monto,
+        comprobante_numero: parsed.data.observaciones || null,
+      })
+      .eq('id', parsed.data.movimientoId);
+
+    if (updateErr) {
+      console.error('Error updating manual movement:', updateErr);
+      return { success: false, error: 'No se pudo actualizar el movimiento.' };
+    }
+
+    await supabase.from('logs_auditoria').insert({
+      usuario_id: sesion.usuario.id,
+      accion: 'EDICION_MOVIMIENTO_CAJA',
+      tabla_afectada: 'movimientos_caja',
+      registro_id: existing.id,
+      detalles: {
+        caja_sesion_id: existing.caja_sesion_id,
+        anterior: {
+          tipo: existing.tipo,
+          concepto: existing.concepto,
+          metodo_pago: existing.metodo_pago,
+          monto: existing.monto,
+          comprobante_numero: existing.comprobante_numero,
+        },
+        nuevo: {
+          tipo: parsed.data.tipo,
+          concepto: parsed.data.concepto,
+          metodo_pago: metodoPagoDb,
+          monto: parsed.data.monto,
+          comprobante_numero: parsed.data.observaciones || null,
+        },
+        operador: sesion.usuario.nombre_completo,
+      },
+    });
+
+    revalidatePath('/dashboard/caja');
+    revalidatePath('/dashboard/ingresos-egresos');
+
+    return {
+      success: true,
+      message: 'Movimiento actualizado correctamente.',
+    };
+  } catch (error) {
+    console.error('Error editing manual movement:', error);
+    return { success: false, error: 'No se pudo actualizar el movimiento.' };
+  }
+}
+
+export async function eliminarMovimientoManualAction(
+  movimientoId: string
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  let sesion: EstadoSesionOperativa;
+  try {
+    sesion = await requireOperatorSession({
+      allowedRoles: ['ADMIN'],
+    });
+  } catch (err) {
+    if (err instanceof AuthorizationError) {
+      return { success: false, error: err.message };
+    }
+    return { success: false, error: 'Solo los administradores pueden eliminar movimientos.' };
+  }
+
+  const safeId = toUuidOrNull(movimientoId);
+  if (!safeId) {
+    return { success: false, error: 'Identificador de movimiento inválido.' };
+  }
+
+  const supabase = await createClient();
+
+  try {
+    const { data: existing, error: fetchErr } = await supabase
+      .from('movimientos_caja')
+      .select('id, caja_sesion_id, tipo, concepto, metodo_pago, monto, comprobante_numero')
+      .eq('id', safeId)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      return { success: false, error: 'No se encontró el movimiento especificado.' };
+    }
+
+    const { data: parentCaja, error: cajaErr } = await supabase
+      .from('cajas_sesion')
+      .select('id, estado')
+      .eq('id', existing.caja_sesion_id)
+      .maybeSingle();
+
+    if (cajaErr || !parentCaja || parentCaja.estado !== 'ABIERTA') {
+      return {
+        success: false,
+        error: 'Solo se pueden eliminar movimientos de una caja en estado ABIERTA.',
+      };
+    }
+
+    const { error: deleteErr } = await supabase
+      .from('movimientos_caja')
+      .delete()
+      .eq('id', safeId);
+
+    if (deleteErr) {
+      console.error('Error deleting manual movement:', deleteErr);
+      return { success: false, error: 'No se pudo eliminar el movimiento.' };
+    }
+
+    await supabase.from('logs_auditoria').insert({
+      usuario_id: sesion.usuario.id,
+      accion: 'ELIMINACION_MOVIMIENTO_CAJA',
+      tabla_afectada: 'movimientos_caja',
+      registro_id: existing.id,
+      detalles: {
+        caja_sesion_id: existing.caja_sesion_id,
+        eliminado: {
+          tipo: existing.tipo,
+          concepto: existing.concepto,
+          metodo_pago: existing.metodo_pago,
+          monto: existing.monto,
+          comprobante_numero: existing.comprobante_numero,
+        },
+        operador: sesion.usuario.nombre_completo,
+      },
+    });
+
+    revalidatePath('/dashboard/caja');
+    revalidatePath('/dashboard/ingresos-egresos');
+
+    return {
+      success: true,
+      message: 'Movimiento eliminado correctamente.',
+    };
+  } catch (error) {
+    console.error('Error deleting manual movement:', error);
+    return { success: false, error: 'No se pudo eliminar el movimiento.' };
+  }
+}
+
+export async function actualizarSaldoInicialAction(input: {
+  cajaSesionId: string;
+  montoInicial: number;
+}): Promise<{ success: boolean; message?: string; error?: string }> {
+  let sesion: EstadoSesionOperativa;
+  try {
+    sesion = await requireOperatorSession({
+      allowedRoles: ['ADMIN'],
+    });
+  } catch (err) {
+    if (err instanceof AuthorizationError) {
+      return { success: false, error: err.message };
+    }
+    return { success: false, error: 'Solo los administradores pueden editar el saldo inicial.' };
+  }
+
+  const parsed = actualizarSaldoInicialSchema.safeParse({
+    cajaSesionId: input.cajaSesionId,
+    montoInicial: Number(input.montoInicial),
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || 'Saldo inicial inválido.',
+    };
+  }
+
+  const supabase = await createClient();
+
+  try {
+    const { data: caja, error: fetchErr } = await supabase
+      .from('cajas_sesion')
+      .select('id, estado, monto_inicial')
+      .eq('id', parsed.data.cajaSesionId)
+      .maybeSingle();
+
+    if (fetchErr || !caja) {
+      return { success: false, error: 'No se encontró la sesión de caja especificada.' };
+    }
+
+    if (caja.estado !== 'ABIERTA') {
+      return {
+        success: false,
+        error: 'Solo se puede editar el saldo inicial de una caja abierta.',
+      };
+    }
+
+    const { data: updatedCaja, error: updateErr } = await supabase
+      .from('cajas_sesion')
+      .update({ monto_inicial: parsed.data.montoInicial })
+      .eq('id', parsed.data.cajaSesionId)
+      .eq('estado', 'ABIERTA')
+      .select('id')
+      .maybeSingle();
+
+    if (updateErr || !updatedCaja) {
+      if (updateErr) {
+        console.error('Error updating initial cash float:', updateErr);
+      }
+      return {
+        success: false,
+        error: 'La caja ya no se encuentra abierta o no se pudo actualizar el saldo inicial.',
+      };
+    }
+
+    await supabase.from('logs_auditoria').insert({
+      usuario_id: sesion.usuario.id,
+      accion: 'EDICION_SALDO_INICIAL_CAJA',
+      tabla_afectada: 'cajas_sesion',
+      registro_id: caja.id,
+      detalles: {
+        caja_sesion_id: caja.id,
+        monto_anterior: Number(caja.monto_inicial) || 0,
+        monto_nuevo: parsed.data.montoInicial,
+        operador: sesion.usuario.nombre_completo,
+      },
+    });
+
+    revalidatePath('/dashboard/caja');
+    revalidatePath('/dashboard');
+
+    return {
+      success: true,
+      message: 'Saldo inicial actualizado correctamente.',
+    };
+  } catch (error) {
+    console.error('Error updating initial cash float:', error);
+    return { success: false, error: 'No se pudo actualizar el saldo inicial.' };
+  }
+}
+
+export async function actualizarObservacionesCajaAction(input: {
+  cajaSesionId: string;
+  observaciones: string;
+}): Promise<{ success: boolean; message?: string; error?: string }> {
+  let sesion: EstadoSesionOperativa;
+  try {
+    sesion = await requireOperatorSession({
+      allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
+    });
+  } catch (err) {
+    if (err instanceof AuthorizationError) {
+      return { success: false, error: err.message };
+    }
+    return { success: false, error: 'Acceso denegado.' };
+  }
+
+  const safeId = toUuidOrNull(input.cajaSesionId);
+  if (!safeId) {
+    return { success: false, error: 'Identificador de sesión de caja inválido.' };
+  }
+
+  const cleanObs = String(input.observaciones ?? '').trim().slice(0, 500) || null;
+  const supabase = await createClient();
+
+  try {
+    const { error: rpcError } = await supabase.rpc('rpc_actualizar_observaciones_caja', {
+      p_caja_sesion_id: safeId,
+      p_observaciones: cleanObs,
+    });
+
+    if (rpcError) {
+      const msg = (rpcError.message || '').toLowerCase();
+      const isMissingRpc =
+        rpcError.code === '42883' ||
+        rpcError.code === 'PGRST202' ||
+        msg.includes('could not find the function') ||
+        msg.includes('rpc_actualizar_observaciones_caja');
+
+      if (!isMissingRpc) {
+        console.error('rpc_actualizar_observaciones_caja error:', rpcError);
+        return {
+          success: false,
+          error: 'No se pudieron guardar las observaciones de caja.',
+        };
+      }
+
+      // Fallback when migration is not yet applied
+      let query = supabase
+        .from('cajas_sesion')
+        .update({ observaciones: cleanObs })
+        .eq('id', safeId)
+        .eq('estado', 'ABIERTA');
+
+      if (sesion.usuario.rol !== 'ADMIN') {
+        query = query.eq('usuario_id', sesion.usuario.id);
+      }
+
+      const { data: updatedRow, error: updateErr } = await query
+        .select('id')
+        .maybeSingle();
+      if (updateErr || !updatedRow) {
+        if (updateErr) {
+          console.error('Fallback update observaciones error:', updateErr);
+        }
+        return {
+          success: false,
+          error: 'No se pudieron guardar las observaciones de caja.',
+        };
+      }
+    }
+
+    revalidatePath('/dashboard/caja');
+    return {
+      success: true,
+      message: 'Observaciones guardadas correctamente.',
+    };
+  } catch (error) {
+    console.error('Error updating cash observations:', error);
+    return { success: false, error: 'No se pudieron guardar las observaciones.' };
   }
 }

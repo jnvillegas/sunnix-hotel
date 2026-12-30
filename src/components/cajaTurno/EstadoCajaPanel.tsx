@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Wallet,
   ArrowUp,
@@ -10,6 +10,7 @@ import {
   Printer,
   Save,
   CheckCircle,
+  Loader2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
@@ -20,6 +21,8 @@ import { Separator } from '@/components/ui/separator';
 interface EstadoCajaPanelProps {
   turnoNombre: string;
   cajaAbierta?: boolean;
+  canEditSaldoInicial?: boolean;
+  puedeEditarObservaciones?: boolean;
   saldoInicial: number;
   totalIngresos: number;
   totalEgresos: number;
@@ -31,14 +34,21 @@ interface EstadoCajaPanelProps {
     salidas: number;
   };
   observaciones: string;
+  isSavingObservaciones?: boolean;
+  observacionesFeedback?: { type: 'success' | 'error'; text: string } | null;
   onObservacionesChange: (val: string) => void;
   onPrintResumen: () => void;
   onGuardarObservaciones: () => void;
+  onEditarSaldoInicial?: () => void;
+  onVerDetalleIngresos?: () => void;
+  onVerDetalleEgresos?: () => void;
 }
 
 export function EstadoCajaPanel({
   turnoNombre,
   cajaAbierta = true,
+  canEditSaldoInicial = false,
+  puedeEditarObservaciones = true,
   saldoInicial,
   totalIngresos,
   totalEgresos,
@@ -46,18 +56,15 @@ export function EstadoCajaPanel({
   modoArqueoCiegoOculto = false,
   habitacionesStats,
   observaciones,
+  isSavingObservaciones = false,
+  observacionesFeedback = null,
   onObservacionesChange,
   onPrintResumen,
   onGuardarObservaciones,
+  onEditarSaldoInicial,
+  onVerDetalleIngresos,
+  onVerDetalleEgresos,
 }: EstadoCajaPanelProps) {
-  const [isSaved, setIsSaved] = useState(false);
-
-  const handleSave = () => {
-    onGuardarObservaciones();
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
-  };
-
   return (
     <Card className="rounded-2xl border border-border ring-0 bg-card p-5 shadow-sm gap-5">
       {/* Header */}
@@ -94,14 +101,17 @@ export function EstadoCajaPanel({
               </div>
             </div>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            className="text-[11px] font-medium"
-          >
-            Editar
-          </Button>
+          {canEditSaldoInicial && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={onEditarSaldoInicial}
+              className="text-[11px] font-medium cursor-pointer"
+            >
+              Editar
+            </Button>
+          )}
         </div>
 
         {/* 2. Total Ingresos */}
@@ -123,7 +133,8 @@ export function EstadoCajaPanel({
             type="button"
             variant="outline"
             size="xs"
-            className="border-emerald-500/30 bg-transparent text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-800 dark:hover:text-emerald-300 text-[11px] font-medium"
+            onClick={onVerDetalleIngresos}
+            className="border-emerald-500/30 bg-transparent text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-800 dark:hover:text-emerald-300 text-[11px] font-medium cursor-pointer"
           >
             Ver detalle
           </Button>
@@ -148,7 +159,8 @@ export function EstadoCajaPanel({
             type="button"
             variant="outline"
             size="xs"
-            className="border-red-500/30 bg-transparent text-red-700 dark:text-red-400 hover:bg-red-500/15 hover:text-red-800 dark:hover:text-red-300 text-[11px] font-medium"
+            onClick={onVerDetalleEgresos}
+            className="border-red-500/30 bg-transparent text-red-700 dark:text-red-400 hover:bg-red-500/15 hover:text-red-800 dark:hover:text-red-300 text-[11px] font-medium cursor-pointer"
           >
             Ver detalle
           </Button>
@@ -187,7 +199,7 @@ export function EstadoCajaPanel({
               {habitacionesStats.ingresos}
             </div>
             <div className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400 mt-0.5">
-              Ingresos
+              Check-ins
             </div>
           </div>
 
@@ -205,7 +217,7 @@ export function EstadoCajaPanel({
               {habitacionesStats.salidas}
             </div>
             <div className="text-[10px] font-medium text-red-700 dark:text-red-400 mt-0.5">
-              Salidas
+              Check-outs
             </div>
           </div>
         </div>
@@ -215,16 +227,34 @@ export function EstadoCajaPanel({
 
       {/* Observaciones del Cierre */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-card-foreground">
+        <label
+          htmlFor="observaciones-cierre-caja"
+          className="text-xs font-bold text-card-foreground"
+        >
           Observaciones del cierre
         </label>
         <textarea
+          id="observaciones-cierre-caja"
+          name="observaciones"
           value={observaciones}
           onChange={(e) => onObservacionesChange(e.target.value)}
+          disabled={!puedeEditarObservaciones}
           rows={3}
-          placeholder="Agregá observaciones..."
-          className="w-full bg-background dark:bg-input/30 border border-input rounded-xl p-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-3 focus:ring-ring/50 transition-colors resize-none"
+          placeholder="Agregue observaciones del turno..."
+          className="w-full bg-background dark:bg-input/30 border border-input rounded-xl p-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-3 focus:ring-ring/50 transition-colors resize-none disabled:opacity-60"
         />
+        {observacionesFeedback && (
+          <p
+            role="status"
+            className={`text-[11px] font-medium ${
+              observacionesFeedback.type === 'success'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-red-600 dark:text-red-400'
+            }`}
+          >
+            {observacionesFeedback.text}
+          </p>
+        )}
       </div>
 
       {/* Action Buttons */}
@@ -243,11 +273,16 @@ export function EstadoCajaPanel({
           <Button
             type="button"
             variant="outline"
-            onClick={handleSave}
+            disabled={!puedeEditarObservaciones || isSavingObservaciones}
+            onClick={onGuardarObservaciones}
             className="w-full h-10 rounded-xl gap-1.5 border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary text-xs font-semibold cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5" />
-            <span>{isSaved ? '¡Guardado!' : 'Guardar'}</span>
+            {isSavingObservaciones ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Save className="w-3.5 h-3.5" />
+            )}
+            <span>{isSavingObservaciones ? 'Guardando...' : 'Guardar'}</span>
           </Button>
         </div>
 

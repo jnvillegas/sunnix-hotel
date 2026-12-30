@@ -277,6 +277,13 @@ export const cerrarCajaCiegaSchema = z.object({
     .min(1, 'Debe informar el conteo de billetes.'),
   totalVouchersTarjetas: z.number().finite().min(0).max(100_000_000).optional().default(0),
   totalVouchersQR: z.number().finite().min(0).max(100_000_000).optional().default(0),
+  saldoProximoTurno: z
+    .number()
+    .finite()
+    .min(0, 'El saldo para el próximo turno no puede ser negativo.')
+    .max(100_000_000)
+    .optional()
+    .default(0),
   observaciones: z.string().trim().max(500).optional(),
 });
 
@@ -289,6 +296,25 @@ export const movimientoCajaSchema = z.object({
   comprobanteNumero: z.string().trim().max(64).optional(),
   habitacionNumero: z.string().trim().max(16).optional(),
   observaciones: z.string().trim().max(300).optional(),
+});
+
+export const editarMovimientoCajaSchema = z.object({
+  movimientoId: pgUuid('Identificador de movimiento inválido.'),
+  tipo: z.enum(['INGRESO', 'EGRESO']),
+  concepto: z.string().trim().min(2, 'El concepto es obligatorio.').max(200),
+  monto: z.number().finite().positive('El monto debe ser mayor a 0.').max(100_000_000),
+  medioPago: z.enum(['Efectivo', 'Tarjeta']),
+  habitacionNumero: z.string().trim().max(16).optional(),
+  observaciones: z.string().trim().max(300).optional(),
+});
+
+export const actualizarSaldoInicialSchema = z.object({
+  cajaSesionId: pgUuid('Identificador de sesión de caja inválido.'),
+  montoInicial: z
+    .number()
+    .finite()
+    .min(0, 'El saldo inicial debe ser mayor o igual a 0.')
+    .max(100_000_000),
 });
 
 export const reservaSchema = z.object({

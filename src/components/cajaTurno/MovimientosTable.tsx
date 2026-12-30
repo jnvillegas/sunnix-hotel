@@ -6,12 +6,13 @@ import {
   ArrowUpRight,
   Plus,
   Minus,
-  MoreHorizontal,
   Calendar,
   User,
   FileText,
   CreditCard,
   Banknote,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import type { MovimientoCajaItem } from '@/types';
 import { Card } from '@/components/ui/card';
@@ -26,6 +27,8 @@ import {
   TableCell,
 } from '@/components/ui/table';
 
+export type FiltroTipoMovimiento = 'TODOS' | 'INGRESO' | 'EGRESO';
+
 interface MovimientosTableProps {
   movimientos: MovimientoCajaItem[];
   aperturaHora: string;
@@ -33,8 +36,13 @@ interface MovimientosTableProps {
   observaciones: string;
   turnoNombre: string;
   cajaAbierta?: boolean;
+  filtroTipo: FiltroTipoMovimiento;
+  onFiltroTipoChange: (filtro: FiltroTipoMovimiento) => void;
+  canManageMovements?: boolean;
   onOpenIngresoModal: () => void;
   onOpenEgresoModal: () => void;
+  onEditMovimiento?: (mov: MovimientoCajaItem) => void;
+  onDeleteMovimiento?: (mov: MovimientoCajaItem) => void;
 }
 
 export function MovimientosTable({
@@ -44,9 +52,22 @@ export function MovimientosTable({
   observaciones,
   turnoNombre,
   cajaAbierta = true,
+  filtroTipo,
+  onFiltroTipoChange,
+  canManageMovements = false,
   onOpenIngresoModal,
   onOpenEgresoModal,
+  onEditMovimiento,
+  onDeleteMovimiento,
 }: MovimientosTableProps) {
+  const ingresosCount = movimientos.filter((m) => m.tipo === 'INGRESO').length;
+  const egresosCount = movimientos.filter((m) => m.tipo === 'EGRESO').length;
+
+  const filteredMovimientos =
+    filtroTipo === 'TODOS'
+      ? movimientos
+      : movimientos.filter((m) => m.tipo === filtroTipo);
+
   return (
     <Card className="rounded-2xl border border-border ring-0 bg-card p-5 shadow-sm gap-4">
       {/* Header and Quick Buttons */}
@@ -73,6 +94,7 @@ export function MovimientosTable({
             type="button"
             variant="outline"
             size="sm"
+            disabled={!cajaAbierta}
             onClick={onOpenIngresoModal}
             className="h-8 gap-1.5 px-3 rounded-xl bg-emerald-500/10 border-emerald-500/25 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 text-xs font-semibold cursor-pointer"
           >
@@ -84,20 +106,12 @@ export function MovimientosTable({
             type="button"
             variant="outline"
             size="sm"
+            disabled={!cajaAbierta}
             onClick={onOpenEgresoModal}
             className="h-8 gap-1.5 px-3 rounded-xl bg-red-500/10 border-red-500/25 hover:bg-red-500/20 text-red-700 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 text-xs font-semibold cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
             <span>Registrar egreso</span>
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className="h-8 w-8 rounded-xl text-muted-foreground hover:text-foreground"
-          >
-            <MoreHorizontal className="w-4 h-4" />
           </Button>
         </div>
       </div>
@@ -121,6 +135,48 @@ export function MovimientosTable({
           <span>Observaciones:</span>
           <span className="text-foreground/80 italic">{observaciones || '—'}</span>
         </div>
+      </div>
+
+      {/* Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar movimientos por tipo">
+        <Button
+          type="button"
+          size="xs"
+          variant={filtroTipo === 'TODOS' ? 'default' : 'outline'}
+          aria-pressed={filtroTipo === 'TODOS'}
+          onClick={() => onFiltroTipoChange('TODOS')}
+          className="rounded-full text-[11px] font-semibold px-3 cursor-pointer"
+        >
+          Todos ({movimientos.length})
+        </Button>
+        <Button
+          type="button"
+          size="xs"
+          variant={filtroTipo === 'INGRESO' ? 'default' : 'outline'}
+          aria-pressed={filtroTipo === 'INGRESO'}
+          onClick={() => onFiltroTipoChange('INGRESO')}
+          className={`rounded-full text-[11px] font-semibold px-3 cursor-pointer ${
+            filtroTipo === 'INGRESO'
+              ? 'bg-emerald-600 hover:bg-emerald-600/90 text-white border-emerald-600'
+              : 'text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10'
+          }`}
+        >
+          Ingresos ({ingresosCount})
+        </Button>
+        <Button
+          type="button"
+          size="xs"
+          variant={filtroTipo === 'EGRESO' ? 'default' : 'outline'}
+          aria-pressed={filtroTipo === 'EGRESO'}
+          onClick={() => onFiltroTipoChange('EGRESO')}
+          className={`rounded-full text-[11px] font-semibold px-3 cursor-pointer ${
+            filtroTipo === 'EGRESO'
+              ? 'bg-red-600 hover:bg-red-600/90 text-white border-red-600'
+              : 'text-red-700 dark:text-red-400 border-red-500/30 hover:bg-red-500/10'
+          }`}
+        >
+          Egresos ({egresosCount})
+        </Button>
       </div>
 
       {/* Transactions Table */}
@@ -154,18 +210,21 @@ export function MovimientosTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {movimientos.length === 0 ? (
+          {filteredMovimientos.length === 0 ? (
             <TableRow className="hover:bg-transparent">
               <TableCell
                 colSpan={8}
                 className="py-8 px-4 text-center text-xs text-muted-foreground"
               >
-                No hay movimientos registrados en este turno.
+                {filtroTipo === 'TODOS'
+                  ? 'No hay movimientos registrados en este turno.'
+                  : `No hay ${filtroTipo === 'INGRESO' ? 'ingresos' : 'egresos'} registrados en este turno.`}
               </TableCell>
             </TableRow>
           ) : (
-            movimientos.map((mov) => {
+            filteredMovimientos.map((mov) => {
               const isIngreso = mov.tipo === 'INGRESO';
+              const canEditRow = canManageMovements && Boolean(mov.esManual);
 
               return (
                 <TableRow
@@ -193,7 +252,12 @@ export function MovimientosTable({
 
                   {/* Concepto */}
                   <TableCell className="py-3 px-3.5 font-medium text-foreground">
-                    {mov.concepto}
+                    <div>{mov.concepto}</div>
+                    {mov.observaciones && (
+                      <div className="text-[11px] text-muted-foreground font-normal">
+                        {mov.observaciones}
+                      </div>
+                    )}
                   </TableCell>
 
                   {/* Habitación */}
@@ -232,14 +296,43 @@ export function MovimientosTable({
 
                   {/* Acciones */}
                   <TableCell className="py-3 px-3.5 text-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      className="text-muted-foreground hover:text-foreground"
-                    >
-                      <MoreHorizontal className="w-4 h-4" />
-                    </Button>
+                    {canEditRow ? (
+                      <div className="inline-flex items-center justify-center gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={`Editar movimiento ${mov.concepto}`}
+                          title="Editar movimiento"
+                          onClick={() => onEditMovimiento?.(mov)}
+                          className="text-muted-foreground hover:text-primary cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={`Eliminar movimiento ${mov.concepto}`}
+                          title="Eliminar movimiento"
+                          onClick={() => onDeleteMovimiento?.(mov)}
+                          className="text-muted-foreground hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <span
+                        className="text-muted-foreground/60 select-none"
+                        title={
+                          mov.esManual
+                            ? 'Solo administradores con caja abierta pueden modificar movimientos'
+                            : 'Cobro de estadía (no editable)'
+                        }
+                      >
+                        —
+                      </span>
+                    )}
                   </TableCell>
                 </TableRow>
               );

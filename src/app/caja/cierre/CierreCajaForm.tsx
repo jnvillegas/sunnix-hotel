@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Banknote,
   BedDouble,
@@ -16,10 +16,24 @@ import {
   Minus,
   MessageSquare,
   Loader2,
+  Printer,
+  LogOut,
+  Wallet,
+  AlertTriangle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { cerrarCajaCiegaAction } from '@/actions/caja';
-import type { ConteoDenominacion, PasePostaItem } from '@/types';
+import {
+  cerrarCajaCiegaAction,
+  finalizarTurnoSignOutAction,
+  verificarArqueoCajaAction,
+} from '@/actions/caja';
+import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
+import type {
+  ComprobanteCierreCaja,
+  ConteoDenominacion,
+  PasePostaItem,
+  VerificacionArqueoCaja,
+} from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,6 +67,24 @@ interface CierreCajaFormProps {
 
 const DENOMINACIONES = [20000, 10000, 2000, 1000, 500, 200, 100];
 
+function formatDateTimeAr(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  return parsed.toLocaleString('es-AR', {
+    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+function formatMoney(val: number): string {
+  return `$ ${val.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+}
+
 export function CierreCajaForm({
   cajaSesionId,
   cajeroNombre,
@@ -60,6 +92,12 @@ export function CierreCajaForm({
   fechaApertura,
   pasePosta = [],
 }: CierreCajaFormProps) {
+  const baseId = useId();
+  const vouchersId = `${baseId}-vouchers`;
+  const observacionesId = `${baseId}-observaciones`;
+  const saldoProximoInputId = `${baseId}-saldo-proximo`;
+  const saldoProximoErrId = `${baseId}-saldo-proximo-error`;
+
   // Estado de conteo por denominación
   const [cantidades, setCantidades] = useState<Record<number, number>>({
     20000: 0,
@@ -72,13 +110,33 @@ export function CierreCajaForm({
   });
 
   // Comprobantes digitales y no efectivos
-  const [vouchersTarjetas, setVouchersTarjetas] = useState<number>(0);
+  const [vouchersInput, setVouchersInput] = useState<string>('');
   const [observaciones, setObservaciones] = useState<string>('');
 
-  // Estados de confirmación y feedback
+  // Saldo dejado para el próximo turno
+  const [modoSaldoProximo, setModoSaldoProximo] = useState<'cero' | 'personalizado'>('cero');
+  const [saldoProximoInput, setSaldoProximoInput] = useState<string>('');
+  const [saldoProximoTouched, setSaldoProximoTouched] = useState<boolean>(false);
+
+  // Estados de verificación, confirmación y comprobante
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verificacion, setVerificacion] = useState<VerificacionArqueoCaja | null>(null);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [comprobanteCierre, setComprobanteCierre] = useState<ComprobanteCierreCaja | null>(null);
+
+  const hasAutoPrintedRef = useRef(false);
+
+  useEffect(() => {
+    if (!comprobanteCierre || hasAutoPrintedRef.current) return;
+    const timer = window.setTimeout(() => {
+      hasAutoPrintedRef.current = true;
+      window.print();
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [comprobanteCierre]);
 
   // Modificar cantidad de una denominación
   const updateCantidad = (denom: number, delta: number) => {
@@ -103,14 +161,91 @@ export function CierreCajaForm({
     0
   );
 
+  const parsedVouchers = Number(vouchersInput.replace(',', '.'));
+  const vouchersTarjetas =
+    vouchersInput.trim() === '' || !Number.isFinite(parsedVouchers) || parsedVouchers < 0
+      ? 0
+      : parsedVouchers;
+
+  const parsedSaldoProximo = Number(saldoProximoInput.replace(',', '.'));
+  const saldoProximoValido =
+    modoSaldoProximo === 'cero' ||
+    (saldoProximoInput.trim() !== '' &&
+      Number.isFinite(parsedSaldoProximo) &&
+      parsedSaldoProximo >= 0 &&
+      parsedSaldoProximo <= totalBilletesDeclarado);
+
+  const saldoProximoTurno =
+    modoSaldoProximo === 'cero'
+      ? 0
+      : Number.isFinite(parsedSaldoProximo) && parsedSaldoProximo >= 0
+        ? parsedSaldoProximo
+        : 0;
+
+  const saldoExcedeEfectivo =
+    modoSaldoProximo === 'personalizado' &&
+    saldoProximoInput.trim() !== '' &&
+    Number.isFinite(parsedSaldoProximo) &&
+    parsedSaldoProximo > totalBilletesDeclarado;
+
+  const saldoProximoError =
+    modoSaldoProximo === 'personalizado'
+      ? saldoExcedeEfectivo
+        ? `El saldo dejado no puede superar el efectivo físico contado (${formatMoney(totalBilletesDeclarado)}).`
+        : saldoProximoTouched && !saldoProximoValido
+          ? 'Ingrese un monto válido mayor o igual a 0.'
+          : null
+      : null;
+
+  const efectivoRetiroSobre = Math.max(0, totalBilletesDeclarado - saldoProximoTurno);
   const totalConsolidado = totalBilletesDeclarado + vouchersTarjetas;
 
-  const fechaFormateada = new Date(fechaApertura).toLocaleTimeString([], {
+  const fechaFormateada = new Date(fechaApertura).toLocaleTimeString('es-AR', {
+    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
     hour: '2-digit',
     minute: '2-digit',
+    hour12: false,
   });
 
-  // Ejecución definitiva del cierre ciego
+  // Paso 1: Verificar arqueo antes de abrir el modal de confirmación
+  const handleIniciarSellado = async () => {
+    setErrorMessage(null);
+
+    if (modoSaldoProximo === 'personalizado') {
+      setSaldoProximoTouched(true);
+      if (!saldoProximoValido) {
+        setErrorMessage(
+          parsedSaldoProximo > totalBilletesDeclarado
+            ? 'El saldo inicial dejado para el próximo turno no puede superar el efectivo físico contado.'
+            : 'Ingrese un monto válido para el saldo del próximo turno.'
+        );
+        return;
+      }
+    }
+
+    setIsVerifying(true);
+    try {
+      const check = await verificarArqueoCajaAction({
+        cajaSesionId,
+        montoDeclaradoEfectivo: totalBilletesDeclarado,
+      });
+
+      if (check.error) {
+        setErrorMessage(check.error);
+        return;
+      }
+
+      setVerificacion(check);
+      setIsConfirmModalOpen(true);
+    } catch (err) {
+      console.error('Error al verificar arqueo:', err);
+      setErrorMessage('No se pudo verificar el arqueo antes de sellar. Intente nuevamente.');
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  // Paso 2: Ejecución definitiva del cierre ciego (sin signOut para permitir impresión)
   const handleConfirmarCierre = async () => {
     setIsSubmitting(true);
     setErrorMessage(null);
@@ -125,6 +260,7 @@ export function CierreCajaForm({
         cajaSesionId,
         billetes: billetesArray,
         totalVouchersTarjetas: vouchersTarjetas,
+        saldoProximoTurno,
         observaciones: observaciones.trim() || undefined,
       });
 
@@ -135,8 +271,15 @@ export function CierreCajaForm({
         return;
       }
 
-      // Deslogueo completado por backend: redirigir a login
-      window.location.href = '/login?cierre=exitoso';
+      setIsConfirmModalOpen(false);
+      setIsSubmitting(false);
+
+      if (result.comprobante) {
+        setComprobanteCierre(result.comprobante);
+      } else {
+        await finalizarTurnoSignOutAction();
+        window.location.href = '/login?cierre=exitoso';
+      }
     } catch (err) {
       console.error('Error al sellar caja:', err);
       setErrorMessage('Ocurrió un error inesperado al procesar el cierre. Por favor reintente.');
@@ -145,6 +288,346 @@ export function CierreCajaForm({
     }
   };
 
+  const handleFinalizarYSalir = async () => {
+    setIsSigningOut(true);
+    try {
+      await finalizarTurnoSignOutAction();
+    } finally {
+      window.location.href = '/login?cierre=exitoso';
+    }
+  };
+
+  // ============================================================================
+  // VISTA POST-CIERRE: COMPROBANTE IMPRIMIBLE DE CIERRE DE CAJA
+  // ============================================================================
+  if (comprobanteCierre) {
+    const billetesConCantidad = comprobanteCierre.billetes.filter((b) => b.cantidad > 0);
+    const totalDeclaradoComprobante =
+      comprobanteCierre.montoDeclaradoEfectivo + comprobanteCierre.totalVouchersTarjetas;
+
+    return (
+      <div className="space-y-6">
+        {/* Barra de acciones solo visible en pantalla */}
+        <div className="no-print flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-sm sm:text-base font-bold text-foreground">
+                Turno cerrado y caja sellada correctamente
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Puede imprimir el comprobante de cierre ahora y luego finalizar su sesión.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.print()}
+              className="flex-1 sm:flex-none h-10 rounded-xl gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              <span>Imprimir cierre</span>
+            </Button>
+            <Button
+              type="button"
+              disabled={isSigningOut}
+              onClick={handleFinalizarYSalir}
+              className="flex-1 sm:flex-none h-10 rounded-xl gap-2 text-xs font-semibold cursor-pointer"
+            >
+              {isSigningOut ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <LogOut className="w-4 h-4" />
+              )}
+              <span>
+                {isSigningOut ? 'Cerrando sesión...' : 'Finalizar y cerrar sesión'}
+              </span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Documento Imprimible */}
+        <Card className="print-receipt max-w-3xl mx-auto rounded-2xl border border-border bg-white text-zinc-950 shadow-xl py-0 print:border-0 print:rounded-none">
+          <CardContent className="p-6 sm:p-8 print:p-2 space-y-6 text-xs">
+            {/* Encabezado del Comprobante */}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b-2 border-zinc-900">
+              <div>
+                <p className="text-base font-black uppercase tracking-tight text-zinc-950">
+                  {comprobanteCierre.hotelNombre}
+                </p>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-700 mt-0.5">
+                  Comprobante de Cierre de Caja
+                </h2>
+              </div>
+              <div className="sm:text-right font-mono text-[11px] text-zinc-700 space-y-0.5">
+                <p>
+                  <span className="font-semibold">Ref. Sesión:</span>{' '}
+                  {comprobanteCierre.cajaSesionId.slice(0, 8).toUpperCase()}
+                </p>
+                <p>
+                  <span className="font-semibold">Turno:</span> {comprobanteCierre.turnoNombre}
+                </p>
+                <p>
+                  <span className="font-semibold">Operador:</span> {comprobanteCierre.cajeroNombre}
+                </p>
+              </div>
+            </div>
+
+            {/* Fechas */}
+            <div className="grid grid-cols-2 gap-4 p-3 rounded-lg bg-zinc-50 border border-zinc-200 font-mono text-[11px]">
+              <div>
+                <span className="text-zinc-500 block uppercase text-[10px]">Apertura</span>
+                <span className="font-semibold text-zinc-900">
+                  {formatDateTimeAr(comprobanteCierre.fechaApertura)} hs
+                </span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block uppercase text-[10px]">Cierre</span>
+                <span className="font-semibold text-zinc-900">
+                  {formatDateTimeAr(comprobanteCierre.fechaCierre)} hs
+                </span>
+              </div>
+            </div>
+
+            {/* Resumen Económico Declarado */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-800 border-b border-zinc-200 pb-1">
+                Resumen de Cierre
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono">
+                <div className="flex justify-between p-2.5 rounded-lg border border-zinc-200">
+                  <span className="text-zinc-600">Efectivo físico contado:</span>
+                  <span className="font-bold text-zinc-950">
+                    {formatMoney(comprobanteCierre.montoDeclaradoEfectivo)}
+                  </span>
+                </div>
+                <div className="flex justify-between p-2.5 rounded-lg border border-zinc-200">
+                  <span className="text-zinc-600">Saldo dejado (próximo turno):</span>
+                  <span className="font-bold text-zinc-950">
+                    {formatMoney(comprobanteCierre.saldoProximoTurno)}
+                  </span>
+                </div>
+                <div className="flex justify-between p-2.5 rounded-lg border border-zinc-900 bg-zinc-100">
+                  <span className="font-semibold text-zinc-900">Efectivo a retirar (sobre):</span>
+                  <span className="font-black text-zinc-950">
+                    {formatMoney(comprobanteCierre.efectivoRetiroSobre)}
+                  </span>
+                </div>
+                <div className="flex justify-between p-2.5 rounded-lg border border-zinc-200">
+                  <span className="text-zinc-600">Vouchers / Tarjeta:</span>
+                  <span className="font-bold text-zinc-950">
+                    {formatMoney(comprobanteCierre.totalVouchersTarjetas)}
+                  </span>
+                </div>
+              </div>
+              <div className="flex justify-between items-center p-3 rounded-lg bg-zinc-900 text-white font-mono">
+                <span className="text-xs font-bold uppercase">Total Declarado:</span>
+                <span className="text-base font-black">
+                  {formatMoney(totalDeclaradoComprobante)}
+                </span>
+              </div>
+            </div>
+
+            {/* Conciliación con Sistema (solo si modo ciego está desactivado o rol ADMIN) */}
+            {!comprobanteCierre.modoCiego &&
+            comprobanteCierre.montoSistemaEfectivo !== undefined ? (
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-800 border-b border-zinc-200 pb-1">
+                  Conciliación del Sistema
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[11px]">
+                  <div className="p-2 rounded border border-zinc-200">
+                    <span className="text-zinc-500 block">Saldo inicial</span>
+                    <span className="font-bold">
+                      {formatMoney(comprobanteCierre.montoInicial ?? 0)}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded border border-zinc-200">
+                    <span className="text-zinc-500 block">Total ingresos</span>
+                    <span className="font-bold">
+                      {formatMoney(comprobanteCierre.totalIngresos ?? 0)}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded border border-zinc-200">
+                    <span className="text-zinc-500 block">Total egresos</span>
+                    <span className="font-bold">
+                      {formatMoney(comprobanteCierre.totalEgresos ?? 0)}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded border border-zinc-200">
+                    <span className="text-zinc-500 block">Efectivo sistema</span>
+                    <span className="font-bold">
+                      {formatMoney(comprobanteCierre.montoSistemaEfectivo)}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded border border-zinc-200 sm:col-span-2">
+                    <span className="text-zinc-500 block">Diferencia de arqueo</span>
+                    <span className="font-bold">
+                      {(comprobanteCierre.diferenciaEfectivo ?? 0) === 0
+                        ? 'Coincide ($ 0)'
+                        : `${(comprobanteCierre.diferenciaEfectivo ?? 0) > 0 ? 'Sobrante +' : 'Faltante '}${formatMoney(comprobanteCierre.diferenciaEfectivo ?? 0)}`}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-2.5 rounded-lg border border-zinc-200 bg-zinc-50 font-mono text-[11px] text-zinc-700">
+                Estado de arqueo: Registrado bajo protocolo de arqueo ciego para revisión administrativa.
+              </div>
+            )}
+
+            {/* Desglose de Billetes */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-800 border-b border-zinc-200 pb-1">
+                Desglose Físico de Billetes
+              </h3>
+              {billetesConCantidad.length === 0 ? (
+                <p className="text-zinc-500 font-mono text-[11px]">
+                  Sin billetes declarados ($ 0).
+                </p>
+              ) : (
+                <table className="w-full text-[11px] font-mono border-collapse">
+                  <thead>
+                    <tr className="border-b border-zinc-300 text-zinc-600">
+                      <th className="py-1.5 text-left font-semibold">Denominación</th>
+                      <th className="py-1.5 text-center font-semibold">Cantidad</th>
+                      <th className="py-1.5 text-right font-semibold">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {billetesConCantidad.map((item) => (
+                      <tr key={item.denominacion} className="border-b border-zinc-100">
+                        <td className="py-1.5">{formatMoney(item.denominacion)}</td>
+                        <td className="py-1.5 text-center">{item.cantidad}</td>
+                        <td className="py-1.5 text-right font-semibold">
+                          {formatMoney(item.denominacion * item.cantidad)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {/* Detalle de Movimientos del Turno */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 border-b border-zinc-200 pb-1">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-800">
+                  Movimientos del Turno ({comprobanteCierre.movimientos.length})
+                </h3>
+                {comprobanteCierre.modoCiego && (
+                  <span className="text-[10px] font-mono text-zinc-500">
+                    Montos ocultos por arqueo ciego
+                  </span>
+                )}
+              </div>
+              {comprobanteCierre.movimientos.length === 0 ? (
+                <p className="text-zinc-500 font-mono text-[11px]">
+                  No se registraron movimientos ni cobros durante este turno.
+                </p>
+              ) : (
+                <table className="w-full text-[11px] font-mono border-collapse">
+                  <thead>
+                    <tr className="border-b border-zinc-300 text-zinc-600">
+                      <th className="py-1.5 text-left font-semibold">Hora</th>
+                      <th className="py-1.5 text-left font-semibold">Tipo</th>
+                      <th className="py-1.5 text-left font-semibold">Concepto</th>
+                      <th className="py-1.5 text-left font-semibold">Hab.</th>
+                      <th className="py-1.5 text-left font-semibold">Medio</th>
+                      <th className="py-1.5 text-right font-semibold">Importe</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comprobanteCierre.movimientos.map((mov, idx) => (
+                      <tr key={`${mov.horaStr}-${idx}`} className="border-b border-zinc-100">
+                        <td className="py-1.5">{mov.horaStr}</td>
+                        <td className="py-1.5">{mov.tipo === 'INGRESO' ? 'Ingreso' : 'Egreso'}</td>
+                        <td className="py-1.5 font-sans">{mov.concepto}</td>
+                        <td className="py-1.5">{mov.habitacionNumero || '—'}</td>
+                        <td className="py-1.5 font-sans">{mov.medioPago}</td>
+                        <td className="py-1.5 text-right font-semibold">
+                          {comprobanteCierre.modoCiego || mov.importeOculto || mov.importe === null ? (
+                            <span className="text-zinc-400">Oculto</span>
+                          ) : (
+                            <>
+                              {mov.tipo === 'EGRESO' ? '- ' : ''}
+                              {formatMoney(mov.importe)}
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {/* Pase de Posta */}
+            {comprobanteCierre.pasePosta.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-800 border-b border-zinc-200 pb-1">
+                  Pase de Posta — Habitaciones Ocupadas ({comprobanteCierre.pasePosta.length})
+                </h3>
+                <table className="w-full text-[11px] font-mono border-collapse">
+                  <thead>
+                    <tr className="border-b border-zinc-300 text-zinc-600">
+                      <th className="py-1.5 text-left font-semibold">Habitación</th>
+                      <th className="py-1.5 text-left font-semibold">Categoría</th>
+                      <th className="py-1.5 text-right font-semibold">Saldo pendiente</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {comprobanteCierre.pasePosta.map((hab) => (
+                      <tr key={hab.estadia_id} className="border-b border-zinc-100">
+                        <td className="py-1.5 font-bold">Hab. {hab.habitacion_numero}</td>
+                        <td className="py-1.5 font-sans">{hab.categoria}</td>
+                        <td className="py-1.5 text-right font-semibold">
+                          {formatMoney(hab.saldo_pendiente)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Observaciones */}
+            {comprobanteCierre.observaciones && (
+              <div className="space-y-1">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-800 border-b border-zinc-200 pb-1">
+                  Observaciones
+                </h3>
+                <p className="text-xs text-zinc-800 whitespace-pre-wrap">
+                  {comprobanteCierre.observaciones}
+                </p>
+              </div>
+            )}
+
+            {/* Firmas */}
+            <div className="grid grid-cols-2 gap-10 pt-10 mt-6 break-inside-avoid">
+              <div className="border-t border-zinc-400 pt-2 text-center text-[11px] text-zinc-700">
+                <p className="font-semibold">Firma operador saliente</p>
+                <p className="text-zinc-500">{comprobanteCierre.cajeroNombre}</p>
+              </div>
+              <div className="border-t border-zinc-400 pt-2 text-center text-[11px] text-zinc-700">
+                <p className="font-semibold">Firma recepción entrante / supervisión</p>
+                <p className="text-zinc-500">Aclaración y DNI</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // VISTA PRINCIPAL: FORMULARIO DE CONTEO Y CIERRE DE CAJA
+  // ============================================================================
   return (
     <div className="space-y-6">
       {/* Top Header & Alert Banner */}
@@ -196,13 +679,16 @@ export function CierreCajaForm({
             Auditoría Ciega Estricta (Anti-Fraude)
           </p>
           <p className="opacity-85 leading-relaxed">
-            Por normativa de seguridad financiera, el sistema <strong>no exhibe el saldo teórico esperado</strong> bajo ninguna circunstancia. Declare el recuento físico exacto de billetes y comprobantes. La validación matemática de diferencias se procesará de forma atómica en el backend al sellar el turno.
+            Declare el recuento físico exacto de billetes, indique cuánto saldo inicial quedará en caja para el turno entrante y el total de comprobantes de tarjeta. Al sellar, el sistema verificará la conciliación y generará el comprobante imprimible de cierre.
           </p>
         </div>
       </div>
 
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-400 text-xs font-mono flex items-center gap-2">
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-400 text-xs font-mono flex items-center gap-2"
+        >
           <CircleAlert className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -238,14 +724,21 @@ export function CierreCajaForm({
               </TableHeader>
               <TableBody>
                 {pasePosta.map((item) => {
-                  const ingresoStr = new Date(item.fecha_ingreso).toLocaleTimeString([], {
+                  const ingresoStr = new Date(item.fecha_ingreso).toLocaleTimeString('es-AR', {
+                    timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
                     hour: '2-digit',
                     minute: '2-digit',
+                    hour12: false,
                   });
-                  const vencStr = new Date(item.fecha_vencimiento_estimada).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  });
+                  const vencStr = new Date(item.fecha_vencimiento_estimada).toLocaleTimeString(
+                    'es-AR',
+                    {
+                      timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hour12: false,
+                    }
+                  );
                   return (
                     <TableRow key={item.estadia_id} className="border-border">
                       <TableCell className="py-2 px-3 font-bold text-foreground">
@@ -271,7 +764,7 @@ export function CierreCajaForm({
         </CardContent>
       </Card>
 
-      {/* Grid: Planilla de Billetes (Izquierda) + Comprobantes y Totales (Derecha) */}
+      {/* Grid: Planilla de Billetes (Izquierda) + Saldo Próximo Turno, Comprobantes y Totales (Derecha) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Planilla de Conteo Físico por Denominación */}
         <Card className="lg:col-span-7 border border-border shadow-xl py-0">
@@ -288,6 +781,7 @@ export function CierreCajaForm({
               {DENOMINACIONES.map((denom) => {
                 const cantidad = cantidades[denom] || 0;
                 const subtotal = cantidad * denom;
+                const inputId = `${baseId}-denom-${denom}`;
 
                 return (
                   <div
@@ -296,9 +790,11 @@ export function CierreCajaForm({
                   >
                     {/* Denominación Badge */}
                     <div className="w-32 flex items-center gap-2">
-                      <Badge className="px-2.5 py-1 h-auto rounded-md bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400 font-mono font-bold text-sm">
-                        ${denom.toLocaleString('es-AR')}
-                      </Badge>
+                      <label htmlFor={inputId} className="cursor-pointer">
+                        <Badge className="px-2.5 py-1 h-auto rounded-md bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400 font-mono font-bold text-sm">
+                          ${denom.toLocaleString('es-AR')}
+                        </Badge>
+                      </label>
                     </div>
 
                     {/* Controles de Cantidad */}
@@ -317,6 +813,7 @@ export function CierreCajaForm({
                         type="button"
                         variant="outline"
                         size="icon"
+                        aria-label={`Restar 1 billete de $${denom}`}
                         onClick={() => updateCantidad(denom, -1)}
                         className="h-8 w-8 cursor-pointer"
                         title="Restar 1"
@@ -325,8 +822,13 @@ export function CierreCajaForm({
                       </Button>
 
                       <Input
+                        id={inputId}
+                        name={`billete_${denom}`}
                         type="number"
                         min="0"
+                        step="1"
+                        inputMode="numeric"
+                        aria-label={`Cantidad de billetes de $${denom}`}
                         value={cantidad === 0 ? '' : cantidad}
                         placeholder="0"
                         onChange={(e) => setCantidadDirecta(denom, e.target.value)}
@@ -337,6 +839,7 @@ export function CierreCajaForm({
                         type="button"
                         variant="outline"
                         size="icon"
+                        aria-label={`Sumar 1 billete de $${denom}`}
                         onClick={() => updateCantidad(denom, 1)}
                         className="h-8 w-8 cursor-pointer"
                         title="Sumar 1"
@@ -372,7 +875,7 @@ export function CierreCajaForm({
             {/* Subtotal Efectivo Bar */}
             <div className="mt-5 p-4 rounded-lg bg-muted/50 border border-border flex items-center justify-between">
               <span className="text-xs font-mono text-muted-foreground uppercase tracking-wide">
-                Subtotal Efectivo Físico:
+                Subtotal Efectivo Físico Contado:
               </span>
               <span className="text-xl font-mono font-bold text-emerald-700 dark:text-emerald-400">
                 ${totalBilletesDeclarado.toLocaleString('es-AR')}
@@ -381,8 +884,120 @@ export function CierreCajaForm({
           </CardContent>
         </Card>
 
-        {/* Right Column: Vouchers, Observaciones & Gran Total */}
+        {/* Right Column: Saldo Próximo Turno, Vouchers, Observaciones & Gran Total */}
         <div className="lg:col-span-5 space-y-6">
+          {/* Card Saldo para el Próximo Turno */}
+          <Card className="border border-border shadow-xl py-0">
+            <CardContent className="p-5 sm:p-6 space-y-4">
+              <div className="flex items-center gap-2 text-foreground font-mono text-sm font-semibold pb-3 border-b border-border">
+                <Wallet className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span>SALDO PARA EL PRÓXIMO TURNO</span>
+              </div>
+
+              <fieldset className="space-y-2.5">
+                <legend className="sr-only">Destino del efectivo físico contado</legend>
+
+                <label
+                  className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                    modoSaldoProximo === 'cero'
+                      ? 'bg-emerald-500/10 border-emerald-500/30'
+                      : 'bg-muted/30 border-border hover:bg-muted/50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="modoSaldoProximo"
+                    value="cero"
+                    checked={modoSaldoProximo === 'cero'}
+                    onChange={() => {
+                      setModoSaldoProximo('cero');
+                      setSaldoProximoTouched(false);
+                    }}
+                    className="mt-0.5 accent-emerald-600"
+                  />
+                  <div className="text-xs">
+                    <div className="font-semibold text-foreground">
+                      Dejar caja en $0 (retirar todo)
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Todo el efectivo contado se guarda en el sobre de retiro.
+                    </p>
+                  </div>
+                </label>
+
+                <label
+                  className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                    modoSaldoProximo === 'personalizado'
+                      ? 'bg-amber-500/10 border-amber-500/30'
+                      : 'bg-muted/30 border-border hover:bg-muted/50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="modoSaldoProximo"
+                    value="personalizado"
+                    checked={modoSaldoProximo === 'personalizado'}
+                    onChange={() => setModoSaldoProximo('personalizado')}
+                    className="mt-0.5 accent-amber-600"
+                  />
+                  <div className="text-xs">
+                    <div className="font-semibold text-foreground">
+                      Dejar saldo inicial para el próximo turno
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Indique cuánto efectivo queda en caja para cambio del turno entrante.
+                    </p>
+                  </div>
+                </label>
+              </fieldset>
+
+              {modoSaldoProximo === 'personalizado' && (
+                <div className="space-y-1.5 pt-1">
+                  <label
+                    htmlFor={saldoProximoInputId}
+                    className="block text-xs font-mono text-foreground/80"
+                  >
+                    Monto que queda en caja ($ ARS):
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-muted-foreground pointer-events-none">
+                      $
+                    </span>
+                    <Input
+                      id={saldoProximoInputId}
+                      name="saldoProximoTurno"
+                      type="number"
+                      min="0"
+                      max={totalBilletesDeclarado}
+                      step="any"
+                      inputMode="decimal"
+                      aria-invalid={Boolean(saldoProximoError)}
+                      aria-describedby={saldoProximoError ? saldoProximoErrId : undefined}
+                      value={saldoProximoInput}
+                      placeholder="0"
+                      onBlur={() => setSaldoProximoTouched(true)}
+                      onChange={(e) => setSaldoProximoInput(e.target.value)}
+                      className="h-9 pl-8 pr-3 bg-background font-mono text-sm font-bold focus-visible:border-amber-500 focus-visible:ring-amber-500/30"
+                    />
+                  </div>
+                  {saldoProximoError ? (
+                    <p
+                      id={saldoProximoErrId}
+                      role="alert"
+                      className="text-[11px] text-red-600 dark:text-red-400"
+                    >
+                      {saldoProximoError}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] font-mono text-muted-foreground">
+                      Máximo disponible: {formatMoney(totalBilletesDeclarado)}.
+                    </p>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Card Comprobantes Digitales */}
           <Card className="border border-border shadow-xl py-0">
             <CardContent className="p-5 sm:p-6 space-y-4">
@@ -393,7 +1008,10 @@ export function CierreCajaForm({
 
               {/* Vouchers Tarjetas */}
               <div>
-                <label className="flex items-center gap-2 text-xs font-mono text-foreground/80 mb-1.5">
+                <label
+                  htmlFor={vouchersId}
+                  className="flex items-center gap-2 text-xs font-mono text-foreground/80 mb-1.5"
+                >
                   <CreditCard className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-400" />
                   <span>Total Vouchers / Tarjeta:</span>
                 </label>
@@ -402,12 +1020,15 @@ export function CierreCajaForm({
                     $
                   </span>
                   <Input
+                    id={vouchersId}
+                    name="totalVouchersTarjetas"
                     type="number"
                     min="0"
-                    step="100"
-                    value={vouchersTarjetas === 0 ? '' : vouchersTarjetas}
+                    step="any"
+                    inputMode="decimal"
+                    value={vouchersInput}
                     placeholder="0"
-                    onChange={(e) => setVouchersTarjetas(Math.max(0, Number(e.target.value) || 0))}
+                    onChange={(e) => setVouchersInput(e.target.value)}
                     className="h-9 pl-8 pr-3 bg-background font-mono text-sm focus-visible:border-cyan-500 focus-visible:ring-cyan-500/30"
                   />
                 </div>
@@ -418,11 +1039,16 @@ export function CierreCajaForm({
 
               {/* Observaciones de Cierre */}
               <div className="pt-2">
-                <label className="flex items-center gap-2 text-xs font-mono text-foreground/80 mb-1.5">
+                <label
+                  htmlFor={observacionesId}
+                  className="flex items-center gap-2 text-xs font-mono text-foreground/80 mb-1.5"
+                >
                   <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
                   <span>Observaciones del Turno (Opcional):</span>
                 </label>
                 <textarea
+                  id={observacionesId}
+                  name="observaciones"
                   rows={3}
                   value={observaciones}
                   placeholder="Indique cualquier incidente, cambio entregado de más o aclaración..."
@@ -444,9 +1070,21 @@ export function CierreCajaForm({
 
               <div className="space-y-2 text-xs font-mono">
                 <div className="flex justify-between text-foreground/80">
-                  <span>Efectivo Físico:</span>
+                  <span>Efectivo Físico Contado:</span>
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                     ${totalBilletesDeclarado.toLocaleString('es-AR')}
+                  </span>
+                </div>
+                <div className="flex justify-between text-foreground/80">
+                  <span>Saldo dejado (próximo turno):</span>
+                  <span className="font-semibold text-amber-700 dark:text-amber-400">
+                    ${saldoProximoTurno.toLocaleString('es-AR')}
+                  </span>
+                </div>
+                <div className="flex justify-between text-foreground font-semibold">
+                  <span>Efectivo a retirar (sobre):</span>
+                  <span className="font-bold text-foreground">
+                    ${efectivoRetiroSobre.toLocaleString('es-AR')}
                   </span>
                 </div>
                 <div className="flex justify-between text-foreground/80">
@@ -470,18 +1108,28 @@ export function CierreCajaForm({
 
               <Button
                 type="button"
-                onClick={() => setIsConfirmModalOpen(true)}
+                disabled={isVerifying || isSubmitting}
+                onClick={handleIniciarSellado}
                 className="w-full h-11 rounded-xl font-mono font-bold text-sm uppercase tracking-wide bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-lg shadow-red-500/20 border border-red-500/40 cursor-pointer"
               >
-                <Lock className="w-4 h-4" />
-                <span>Sellar Caja y Finalizar Turno</span>
+                {isVerifying ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Verificando arqueo...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    <span>Sellar Caja y Finalizar Turno</span>
+                  </>
+                )}
               </Button>
             </CardContent>
           </Card>
         </div>
       </div>
 
-      {/* Modal de Confirmación Irreversible */}
+      {/* Modal de Confirmación Irreversible con Estado de Conciliación */}
       <Dialog
         open={isConfirmModalOpen}
         onOpenChange={(open) => {
@@ -489,7 +1137,7 @@ export function CierreCajaForm({
         }}
       >
         <DialogContent
-          className="sm:max-w-md border border-red-500/30 p-6 gap-5"
+          className="sm:max-w-md border border-red-500/30 p-6 gap-4 max-h-[90dvh] overflow-y-auto"
           showCloseButton={!isSubmitting}
         >
           <DialogHeader>
@@ -508,15 +1156,94 @@ export function CierreCajaForm({
             </div>
           </DialogHeader>
 
+          {/* Estado de Conciliación */}
+          {verificacion && (
+            <div
+              role="status"
+              className={`p-3.5 rounded-xl border text-xs font-mono space-y-2 ${
+                verificacion.limiteAlcanzado
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300'
+                  : verificacion.coincide
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300'
+              }`}
+            >
+              <div className="flex items-center gap-2 font-bold">
+                {verificacion.limiteAlcanzado ? (
+                  <>
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>
+                      Se alcanzó el límite de verificaciones previas para este turno (2/2). Puede revisar su conteo o continuar con el sellado.
+                    </span>
+                  </>
+                ) : verificacion.coincide ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Coincide con sistema ✓</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>
+                      {verificacion.modoCiego
+                        ? 'Hay una diferencia con el saldo del sistema — revise el conteo antes de sellar'
+                        : (verificacion.diferenciaEfectivo ?? 0) < 0
+                          ? `Faltante detectado: ${formatMoney(verificacion.diferenciaEfectivo ?? 0)}`
+                          : `Sobrante detectado: +${formatMoney(verificacion.diferenciaEfectivo ?? 0)}`}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {!verificacion.modoCiego && verificacion.totalSistemaEfectivo !== undefined && (
+                <div className="pt-2 border-t border-current/20 space-y-1 text-[11px]">
+                  <div className="flex justify-between">
+                    <span>Saldo inicial:</span>
+                    <span>{formatMoney(verificacion.montoInicial ?? 0)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Cobros efectivo:</span>
+                    <span>{formatMoney(verificacion.cobrosEfectivo ?? 0)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Ingresos manuales efectivo:</span>
+                    <span>{formatMoney(verificacion.ingresosEfectivo ?? 0)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Egresos manuales efectivo:</span>
+                    <span>- {formatMoney(verificacion.egresosEfectivo ?? 0)}</span>
+                  </div>
+                  <div className="flex justify-between font-bold pt-1 border-t border-current/20">
+                    <span>Total sistema efectivo:</span>
+                    <span>{formatMoney(verificacion.totalSistemaEfectivo)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Resumen de valores declarados */}
           <div className="p-4 rounded-xl bg-muted/50 border border-border space-y-2 text-xs font-mono">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Efectivo declarado:</span>
+              <span className="text-muted-foreground">Efectivo físico contado:</span>
               <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                 ${totalBilletesDeclarado.toLocaleString('es-AR')}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Tarjeta declarada:</span>
+              <span className="text-muted-foreground">Saldo dejado (próximo turno):</span>
+              <span className="text-amber-700 dark:text-amber-400 font-bold">
+                ${saldoProximoTurno.toLocaleString('es-AR')}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Efectivo a retirar (sobre):</span>
+              <span className="text-foreground font-bold">
+                ${efectivoRetiroSobre.toLocaleString('es-AR')}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Vouchers / Tarjeta:</span>
               <span className="text-cyan-700 dark:text-cyan-400 font-bold">
                 ${vouchersTarjetas.toLocaleString('es-AR')}
               </span>
@@ -536,7 +1263,7 @@ export function CierreCajaForm({
           </div>
 
           <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-700 dark:text-red-400 text-xs font-mono leading-relaxed">
-            <strong>ADVERTENCIA:</strong> Esta acción no se puede deshacer. Una vez confirmado el arqueo, la caja pasará a estado <strong>CERRADA</strong>, se registrará el evento en la auditoría inalterable y su sesión de operador se cerrará de forma automática.
+            <strong>ADVERTENCIA:</strong> Esta acción no se puede deshacer. Una vez confirmado el arqueo, la caja pasará a estado <strong>CERRADA</strong>, se registrará en auditoría y se emitirá el comprobante para imprimir antes de finalizar su sesión.
           </div>
 
           <DialogFooter className="bg-transparent border-t-0 mx-0 mb-0 p-0 pt-1">
