@@ -3,6 +3,7 @@
 import React, { useState, useTransition } from 'react';
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { registrarMovimientoExtraordinarioAction } from '@/actions/ingresosEgresos';
+import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 import type { MovimientoFinancieroItem } from '@/types';
 import {
   Dialog,
@@ -62,8 +63,18 @@ export function RegistrarMovimientoFinancieroModal({
 
       if (res.success) {
         const now = new Date();
-        const fechaStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-        const horaStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const fechaStr = now.toLocaleDateString('es-AR', {
+          timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        });
+        const horaStr = now.toLocaleTimeString('es-AR', {
+          timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        });
 
         const getCatNombre = (cat: string) => {
           switch (cat) {
@@ -82,16 +93,20 @@ export function RegistrarMovimientoFinancieroModal({
           fechaStr,
           horaStr,
           tipo,
-          categoria: categoria as any,
+          categoria: categoria as MovimientoFinancieroItem['categoria'],
           categoriaNombre: getCatNombre(categoria),
           concepto: concepto.trim(),
           habitacionNumero: habitacionNumero.trim() || undefined,
           medioPago,
           comprobanteNumero: comprobanteNumero.trim() || 'REC-MANUAL',
           monto: parsedMonto,
-          usuarioNombre: 'Javier Nicolas',
+          usuarioNombre: 'Operador',
         };
 
+        setConcepto('');
+        setMonto('');
+        setComprobanteNumero('');
+        setHabitacionNumero('');
         onSuccess(nuevoItem);
         onClose();
       } else {

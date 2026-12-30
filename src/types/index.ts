@@ -540,16 +540,25 @@ export interface MovimientoFinancieroItem {
   usuarioNombre: string;
 }
 
+export interface IngresosEgresosPeriodo {
+  year: number;
+  month: number; // 1-12
+}
+
 export interface IngresosEgresosKPIData {
   totalIngresos: number;
   totalEgresos: number;
   balanceNeto: number;
   margenOperativo: number;
+  variacionIngresosPct?: number | null;
+  variacionEgresosPct?: number | null;
 }
 
 export interface IngresosEgresosPageData {
+  periodo: IngresosEgresosPeriodo;
   kpis: IngresosEgresosKPIData;
   movimientos: MovimientoFinancieroItem[];
+  error?: string;
 }
 
 // DTOs de Configuración del Hotel

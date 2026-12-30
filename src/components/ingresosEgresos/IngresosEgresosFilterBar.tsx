@@ -1,11 +1,31 @@
 'use client';
 
 import React from 'react';
-import { Calendar, ChevronLeft, ChevronRight, Search, Filter } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Search, Filter, Loader2 } from 'lucide-react';
+import type { IngresosEgresosPeriodo } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
+const MONTH_NAMES_ES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+] as const;
+
 interface IngresosEgresosFilterBarProps {
+  selectedPeriodo: IngresosEgresosPeriodo;
+  onPreviousMonth: () => void;
+  onNextMonth: () => void;
+  isLoadingMonth?: boolean;
   filtroTipo: string;
   onFiltroTipoChange: (val: string) => void;
   filtroCategoria: string;
@@ -17,6 +37,10 @@ interface IngresosEgresosFilterBarProps {
 }
 
 export function IngresosEgresosFilterBar({
+  selectedPeriodo,
+  onPreviousMonth,
+  onNextMonth,
+  isLoadingMonth = false,
   filtroTipo,
   onFiltroTipoChange,
   filtroCategoria,
@@ -26,6 +50,8 @@ export function IngresosEgresosFilterBar({
   searchQuery,
   onSearchChange,
 }: IngresosEgresosFilterBarProps) {
+  const monthLabel = `${MONTH_NAMES_ES[selectedPeriodo.month - 1] ?? ''} ${selectedPeriodo.year}`;
+
   const quickPills = [
     { id: 'TODOS', label: 'Todos', type: 'ALL', cat: 'ALL' },
     { id: 'INGRESO', label: 'Ingresos (+)', type: 'INGRESO', cat: 'ALL' },
@@ -46,18 +72,26 @@ export function IngresosEgresosFilterBar({
             type="button"
             variant="ghost"
             size="icon-xs"
+            onClick={onPreviousMonth}
+            aria-label="Mes anterior"
             className="rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </Button>
-          <div className="flex items-center gap-2 px-2 text-xs font-mono font-semibold text-foreground">
-            <Calendar className="w-3.5 h-3.5 text-primary" />
-            <span>Octubre 2026</span>
+          <div className="flex items-center justify-center gap-2 px-2 min-w-[132px] text-xs font-mono font-semibold text-foreground">
+            {isLoadingMonth ? (
+              <Loader2 className="w-3.5 h-3.5 text-primary animate-spin shrink-0" />
+            ) : (
+              <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
+            )}
+            <span>{monthLabel}</span>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
+            onClick={onNextMonth}
+            aria-label="Mes siguiente"
             className="rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />

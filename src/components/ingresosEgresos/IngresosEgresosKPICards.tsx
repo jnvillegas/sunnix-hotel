@@ -19,11 +19,26 @@ export function IngresosEgresosKPICards({ kpis }: IngresosEgresosKPICardsProps) 
     }).format(val);
   };
 
+  const formatVariacion = (pct: number | null | undefined) => {
+    if (pct === null || pct === undefined) {
+      return 'Sin datos mes ant.';
+    }
+    const sign = pct > 0 ? '+' : '';
+    return `${sign}${pct.toFixed(1)}% vs mes ant.`;
+  };
+
+  const balanceBadge =
+    kpis.balanceNeto > 0
+      ? 'Superávit operativo'
+      : kpis.balanceNeto < 0
+        ? 'Déficit operativo'
+        : 'Equilibrio operativo';
+
   const cards = [
     {
       title: 'Total Ingresos',
       value: formatMonto(kpis.totalIngresos),
-      badge: '+18.4% vs mes ant.',
+      badge: formatVariacion(kpis.variacionIngresosPct),
       badgeColor:
         'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25',
       icon: ArrowDownLeft,
@@ -35,7 +50,7 @@ export function IngresosEgresosKPICards({ kpis }: IngresosEgresosKPICardsProps) 
     {
       title: 'Total Egresos',
       value: formatMonto(kpis.totalEgresos),
-      badge: '-4.2% controlado',
+      badge: formatVariacion(kpis.variacionEgresosPct),
       badgeColor:
         'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25',
       icon: ArrowUpRight,
@@ -47,7 +62,7 @@ export function IngresosEgresosKPICards({ kpis }: IngresosEgresosKPICardsProps) 
     {
       title: 'Balance Neto',
       value: formatMonto(kpis.balanceNeto),
-      badge: 'Superávit operativo',
+      badge: balanceBadge,
       badgeColor:
         'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25',
       icon: Scale,

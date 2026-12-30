@@ -10,6 +10,7 @@ import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 import type {
   EstadoSesionOperativa,
   IngresosEgresosPageData,
+  IngresosEgresosPeriodo,
   MovimientoFinancieroItem,
 } from '@/types';
 import { revalidatePath } from 'next/cache';
@@ -23,6 +24,85 @@ const CATEGORY_LABELS: Record<MovimientoFinancieroItem['categoria'], string> = {
   RETIRO_CAJA: 'Retiros & Remesas',
   OTROS: 'Otros',
 };
+
+const ARGENTINA_YEAR_MONTH_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+  year: 'numeric',
+  month: 'numeric',
+});
+
+function getCurrentPeriodoInArgentina(
+  date: Date = new Date()
+): IngresosEgresosPeriodo {
+  const parts = ARGENTINA_YEAR_MONTH_FORMATTER.formatToParts(date);
+  const year = Number(parts.find((p) => p.type === 'year')?.value);
+  const month = Number(parts.find((p) => p.type === 'month')?.value);
+
+  return {
+    year: Number.isInteger(year) ? year : date.getUTCFullYear(),
+    month: Number.isInteger(month) && month >= 1 && month <= 12
+      ? month
+      : date.getUTCMonth() + 1,
+  };
+}
+
+function resolvePeriodo(
+  periodo?: Partial<IngresosEgresosPeriodo>
+): IngresosEgresosPeriodo {
+  if (
+    periodo &&
+    Number.isInteger(periodo.year) &&
+    Number.isInteger(periodo.month) &&
+    periodo.year! >= 2000 &&
+    periodo.year! <= 2100 &&
+    periodo.month! >= 1 &&
+    periodo.month! <= 12
+  ) {
+    return {
+      year: periodo.year!,
+      month: periodo.month!,
+    };
+  }
+  return getCurrentPeriodoInArgentina();
+}
+
+function getPreviousPeriodo(
+  periodo: IngresosEgresosPeriodo
+): IngresosEgresosPeriodo {
+  if (periodo.month === 1) {
+    return { year: periodo.year - 1, month: 12 };
+  }
+  return { year: periodo.year, month: periodo.month - 1 };
+}
+
+function getMonthRangeInArgentina(periodo: IngresosEgresosPeriodo): {
+  startIso: string;
+  endIso: string;
+} {
+  const paddedMonth = String(periodo.month).padStart(2, '0');
+  const nextYear = periodo.month === 12 ? periodo.year + 1 : periodo.year;
+  const nextMonth = periodo.month === 12 ? 1 : periodo.month + 1;
+  const paddedNextMonth = String(nextMonth).padStart(2, '0');
+
+  const startIso = new Date(
+    `${periodo.year}-${paddedMonth}-01T00:00:00.000-03:00`
+  ).toISOString();
+  const endIso = new Date(
+    `${nextYear}-${paddedNextMonth}-01T00:00:00.000-03:00`
+  ).toISOString();
+
+  return { startIso, endIso };
+}
+
+function calculateVariationPct(
+  current: number,
+  previous: number
+): number | null {
+  if (previous <= 0) {
+    return null;
+  }
+  return Number((((current - previous) / previous) * 100).toFixed(1));
+}
 
 function formatDateAndHour(isoDate: string): { fechaStr: string; horaStr: string } {
   const parsed = new Date(isoDate);
@@ -56,13 +136,41 @@ function normalizeCategory(
   return 'OTROS';
 }
 
-export async function getIngresosEgresosAction(): Promise<IngresosEgresosPageData> {
+export async function getIngresosEgresosAction(
+  periodoInput?: Partial<IngresosEgresosPeriodo>
+): Promise<IngresosEgresosPageData> {
   const sesion = await requireOperatorSession({
     allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
   });
 
+  const periodo = resolvePeriodo(periodoInput);
+  const previousPeriodo = getPreviousPeriodo(periodo);
+  const { startIso, endIso } = getMonthRangeInArgentina(periodo);
+  const { startIso: prevStartIso, endIso: prevEndIso } =
+    getMonthRangeInArgentina(previousPeriodo);
+
   const supabase = await createClient();
   const timedMovimientos: Array<{ timestamp: number; item: MovimientoFinancieroItem }> = [];
+  let prevTotalIngresos = 0;
+  let prevTotalEgresos = 0;
+
+  const isRecepcionista = sesion.usuario.rol === 'RECEPCIONISTA';
+  const shouldSkipPagos = isRecepcionista && !sesion.caja_activa;
+
+  const buildErrorResult = (): IngresosEgresosPageData => ({
+    periodo,
+    kpis: {
+      totalIngresos: 0,
+      totalEgresos: 0,
+      balanceNeto: 0,
+      margenOperativo: 0,
+      variacionIngresosPct: null,
+      variacionEgresosPct: null,
+    },
+    movimientos: [],
+    error:
+      'No se pudieron cargar los movimientos del período seleccionado. Intente nuevamente.',
+  });
 
   try {
     let pagosQuery = supabase
@@ -80,14 +188,72 @@ export async function getIngresosEgresosAction(): Promise<IngresosEgresosPageDat
           )
         )
       `)
-      .order('created_at', { ascending: false })
-      .limit(100);
+      .gte('created_at', startIso)
+      .lt('created_at', endIso)
+      .order('created_at', { ascending: false });
 
-    if (sesion.usuario.rol === 'RECEPCIONISTA' && sesion.caja_activa) {
-      pagosQuery = pagosQuery.eq('caja_sesion_id', sesion.caja_activa.id);
+    let movQuery = supabase
+      .from('movimientos_caja')
+      .select(`
+        id,
+        tipo,
+        categoria,
+        concepto,
+        metodo_pago,
+        monto,
+        comprobante_numero,
+        created_at,
+        usuario_id,
+        perfiles (
+          nombre_completo
+        )
+      `)
+      .gte('created_at', startIso)
+      .lt('created_at', endIso)
+      .order('created_at', { ascending: false });
+
+    let prevPagosQuery = supabase
+      .from('pagos_estadia')
+      .select('monto')
+      .gte('created_at', prevStartIso)
+      .lt('created_at', prevEndIso);
+
+    let prevMovQuery = supabase
+      .from('movimientos_caja')
+      .select('tipo, monto')
+      .gte('created_at', prevStartIso)
+      .lt('created_at', prevEndIso);
+
+    if (isRecepcionista) {
+      if (sesion.caja_activa) {
+        pagosQuery = pagosQuery.eq('caja_sesion_id', sesion.caja_activa.id);
+        prevPagosQuery = prevPagosQuery.eq('caja_sesion_id', sesion.caja_activa.id);
+      }
+      movQuery = movQuery.eq('usuario_id', sesion.usuario.id);
+      prevMovQuery = prevMovQuery.eq('usuario_id', sesion.usuario.id);
     }
 
-    const { data: pagosData } = await pagosQuery;
+    const [
+      { data: pagosData, error: pagosError },
+      { data: movData, error: movError },
+      { data: prevPagosData, error: prevPagosError },
+      { data: prevMovData, error: prevMovError },
+    ] = await Promise.all([
+      shouldSkipPagos ? Promise.resolve({ data: [], error: null }) : pagosQuery,
+      movQuery,
+      shouldSkipPagos ? Promise.resolve({ data: [], error: null }) : prevPagosQuery,
+      prevMovQuery,
+    ]);
+
+    if (pagosError || movError || prevPagosError || prevMovError) {
+      console.error('Error loading treasury movements:', {
+        pagosError,
+        movError,
+        prevPagosError,
+        prevMovError,
+      });
+      return buildErrorResult();
+    }
 
     for (const pago of pagosData || []) {
       const estadiaObj = Array.isArray(pago.estadias) ? pago.estadias[0] : pago.estadias;
@@ -119,31 +285,6 @@ export async function getIngresosEgresosAction(): Promise<IngresosEgresosPageDat
       });
     }
 
-    let movQuery = supabase
-      .from('movimientos_caja')
-      .select(`
-        id,
-        tipo,
-        categoria,
-        concepto,
-        metodo_pago,
-        monto,
-        comprobante_numero,
-        created_at,
-        usuario_id,
-        perfiles (
-          nombre_completo
-        )
-      `)
-      .order('created_at', { ascending: false })
-      .limit(100);
-
-    if (sesion.usuario.rol === 'RECEPCIONISTA') {
-      movQuery = movQuery.eq('usuario_id', sesion.usuario.id);
-    }
-
-    const { data: movData } = await movQuery;
-
     for (const mov of movData || []) {
       const monto = Number(mov.monto) || 0;
       if (monto <= 0) continue;
@@ -169,8 +310,23 @@ export async function getIngresosEgresosAction(): Promise<IngresosEgresosPageDat
         },
       });
     }
+
+    for (const prevPago of prevPagosData || []) {
+      prevTotalIngresos += Number(prevPago.monto) || 0;
+    }
+
+    for (const prevMov of prevMovData || []) {
+      const monto = Number(prevMov.monto) || 0;
+      if (monto <= 0) continue;
+      if (prevMov.tipo === 'EGRESO') {
+        prevTotalEgresos += monto;
+      } else {
+        prevTotalIngresos += monto;
+      }
+    }
   } catch (err) {
     console.error('Error loading treasury movements:', err);
+    return buildErrorResult();
   }
 
   timedMovimientos.sort((a, b) => b.timestamp - a.timestamp);
@@ -187,11 +343,14 @@ export async function getIngresosEgresosAction(): Promise<IngresosEgresosPageDat
     totalIngresos > 0 ? Number(((balanceNeto / totalIngresos) * 100).toFixed(1)) : 0;
 
   return {
+    periodo,
     kpis: {
       totalIngresos,
       totalEgresos,
       balanceNeto,
       margenOperativo,
+      variacionIngresosPct: calculateVariationPct(totalIngresos, prevTotalIngresos),
+      variacionEgresosPct: calculateVariationPct(totalEgresos, prevTotalEgresos),
     },
     movimientos,
   };
