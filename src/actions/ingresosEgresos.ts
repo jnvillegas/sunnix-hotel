@@ -433,6 +433,7 @@ export async function registrarMovimientoExtraordinarioAction(input: {
 
     revalidatePath('/dashboard/ingresos-egresos');
     revalidatePath('/dashboard/caja');
+    revalidatePath('/dashboard');
 
     return { success: true, message: 'Movimiento registrado con éxito' };
   } catch (error) {

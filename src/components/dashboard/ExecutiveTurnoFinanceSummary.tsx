@@ -1,9 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
-import { Wallet, ArrowDownLeft, ArrowUpRight, ArrowRight } from 'lucide-react';
+import { Wallet, ArrowDownLeft, ArrowUpRight, ArrowRight, EyeOff } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardAction, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import type { CajaPorTurnoData } from '@/types';
 import {
   getCurrentShift,
   type WorkShiftDefinition,
@@ -11,22 +12,27 @@ import {
 
 interface ExecutiveTurnoFinanceSummaryProps {
   activeShift?: WorkShiftDefinition;
+  cajaData: CajaPorTurnoData;
+}
+
+function formatCurrency(amount: number): string {
+  return `$ ${amount.toLocaleString('es-AR')}`;
+}
+
+function clampPercentage(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(100, value));
 }
 
 export function ExecutiveTurnoFinanceSummary({
   activeShift,
-}: ExecutiveTurnoFinanceSummaryProps = {}) {
+  cajaData,
+}: ExecutiveTurnoFinanceSummaryProps) {
   const currentShift = activeShift ?? getCurrentShift();
-  const conceptos = [
-    { label: 'Estadías y horas extra', percent: 72, monto: '$ 138.000', color: 'bg-blue-600 dark:bg-blue-500' },
-    { label: 'Bar y Room Service', percent: 18, monto: '$ 34.500', color: 'bg-violet-600 dark:bg-violet-500' },
-    { label: 'Otros ingresos y señas', percent: 10, monto: '$ 18.500', color: 'bg-emerald-600 dark:bg-emerald-500' },
-  ];
+  const isBlindHidden = Boolean(cajaData.modoArqueoCiegoOculto);
 
-  const mediosPago = [
-    { label: 'Efectivo', percent: 58, monto: '$ 111.000', color: 'bg-emerald-600 dark:bg-emerald-500' },
-    { label: 'Tarjeta', percent: 42, monto: '$ 80.500', color: 'bg-blue-600 dark:bg-blue-500' },
-  ];
+  const hasConceptosIngresos = cajaData.resumenConceptos.some((c) => c.monto > 0);
+  const hasMediosPagoIngresos = cajaData.resumenMediosPago.some((m) => m.monto > 0);
 
   return (
     <Card className="rounded-2xl border border-border ring-0 py-0 shadow-sm">
@@ -42,6 +48,14 @@ export function ExecutiveTurnoFinanceSummary({
           >
             Turno {currentShift.nombre}
           </Badge>
+          {!cajaData.esCajaAbierta && (
+            <Badge
+              variant="outline"
+              className="text-[10px] font-mono bg-muted text-muted-foreground border-border"
+            >
+              Caja cerrada
+            </Badge>
+          )}
         </div>
 
         <CardAction className="self-start sm:self-center">
@@ -60,62 +74,119 @@ export function ExecutiveTurnoFinanceSummary({
           {/* Metric Boxes */}
           <div className="p-4 rounded-xl bg-muted/40 dark:bg-background/60 border border-border flex flex-col justify-between">
             <div>
-              <div className="text-xs font-semibold text-muted-foreground">Saldo inicial turno</div>
-              <div className="text-xl font-bold font-mono text-foreground mt-1">$ 50.000</div>
+              <div className="text-xs font-semibold text-muted-foreground">
+                Saldo inicial turno
+              </div>
+              <div className="text-xl font-bold font-mono text-foreground mt-1">
+                {isBlindHidden
+                  ? 'Oculto (Arqueo Ciego)'
+                  : formatCurrency(cajaData.saldoInicial)}
+              </div>
             </div>
             <div>
               <Separator className="my-3.5" />
-              <div className="flex items-center justify-between text-[11px] font-mono font-semibold">
-                <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                  <ArrowDownLeft className="w-3.5 h-3.5" /> +$ 191.500
-                </span>
-                <span className="flex items-center gap-1 text-red-600 dark:text-rose-400">
-                  <ArrowUpRight className="w-3.5 h-3.5" /> -$ 17.000
-                </span>
-              </div>
+              {isBlindHidden ? (
+                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-medium">
+                  <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ingresos y egresos ocultos hasta cierre</span>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between text-[11px] font-mono font-semibold">
+                  <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                    <ArrowDownLeft className="w-3.5 h-3.5" /> +
+                    {formatCurrency(cajaData.totalIngresos)}
+                  </span>
+                  <span className="flex items-center gap-1 text-red-600 dark:text-rose-400">
+                    <ArrowUpRight className="w-3.5 h-3.5" /> -
+                    {formatCurrency(cajaData.totalEgresos)}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Facturación por Concepto */}
           <div className="p-4 rounded-xl bg-muted/40 dark:bg-background/60 border border-border space-y-2.5">
-            <div className="text-xs font-semibold text-foreground">Ingresos por concepto</div>
-            <div className="space-y-2">
-              {conceptos.map((c, i) => (
-                <div key={i} className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground">{c.label}</span>
-                    <span className="font-mono text-foreground font-bold">{c.monto}</span>
-                  </div>
-                  <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${c.color} rounded-full`}
-                      style={{ width: `${c.percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="text-xs font-semibold text-foreground">
+              Ingresos por concepto
             </div>
+            {isBlindHidden ? (
+              <div className="flex items-center gap-2 py-4 text-[11px] text-muted-foreground">
+                <EyeOff className="w-4 h-4 shrink-0" />
+                <span>Desglose oculto por modo Arqueo Ciego.</span>
+              </div>
+            ) : !hasConceptosIngresos ? (
+              <div className="py-4 text-[11px] text-muted-foreground">
+                Sin ingresos registrados en este turno.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {cajaData.resumenConceptos.map((c) => {
+                  const widthPct = clampPercentage(c.porcentaje);
+                  return (
+                    <div key={c.concepto} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-muted-foreground">{c.concepto}</span>
+                        <span className="font-mono text-foreground font-bold">
+                          {formatCurrency(c.monto)}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${widthPct}%`,
+                            backgroundColor: c.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Medios de Pago */}
           <div className="p-4 rounded-xl bg-muted/40 dark:bg-background/60 border border-border space-y-2.5">
-            <div className="text-xs font-semibold text-foreground">Medios de recaudación</div>
-            <div className="space-y-2">
-              {mediosPago.map((m, i) => (
-                <div key={i} className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground">{m.label}</span>
-                    <span className="font-mono text-foreground font-bold">{m.monto}</span>
-                  </div>
-                  <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${m.color} rounded-full`}
-                      style={{ width: `${m.percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="text-xs font-semibold text-foreground">
+              Medios de recaudación
             </div>
+            {isBlindHidden ? (
+              <div className="flex items-center gap-2 py-4 text-[11px] text-muted-foreground">
+                <EyeOff className="w-4 h-4 shrink-0" />
+                <span>Totales por medio de pago ocultos por modo Arqueo Ciego.</span>
+              </div>
+            ) : !hasMediosPagoIngresos ? (
+              <div className="py-4 text-[11px] text-muted-foreground">
+                Sin recaudación registrada en este turno.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {cajaData.resumenMediosPago.map((m) => {
+                  const widthPct = clampPercentage(m.porcentaje);
+                  return (
+                    <div key={m.medio} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-muted-foreground">{m.medio}</span>
+                        <span className="font-mono text-foreground font-bold">
+                          {formatCurrency(m.monto)}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${widthPct}%`,
+                            backgroundColor: m.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </CardContent>

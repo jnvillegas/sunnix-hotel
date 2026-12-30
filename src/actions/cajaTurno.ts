@@ -733,6 +733,7 @@ export async function registrarMovimientoManualAction(
 
     revalidatePath('/dashboard/caja');
     revalidatePath('/dashboard/ingresos-egresos');
+    revalidatePath('/dashboard');
 
     return {
       success: true,
@@ -848,6 +849,7 @@ export async function editarMovimientoManualAction(
 
     revalidatePath('/dashboard/caja');
     revalidatePath('/dashboard/ingresos-egresos');
+    revalidatePath('/dashboard');
 
     return {
       success: true,
@@ -935,6 +937,7 @@ export async function eliminarMovimientoManualAction(
 
     revalidatePath('/dashboard/caja');
     revalidatePath('/dashboard/ingresos-egresos');
+    revalidatePath('/dashboard');
 
     return {
       success: true,
