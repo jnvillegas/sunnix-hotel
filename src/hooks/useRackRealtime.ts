@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import type { HabitacionCardData, RackKPIs, EstadoHabitacion, Estadia, Habitacion } from '@/types';
 import { alertSound } from '@/lib/audio/alertSound';
+import { normalizeRoomFotos } from '@/lib/rooms/roomPhotos';
 
 export function useRackRealtime(initialRooms: HabitacionCardData[]) {
   const [rooms, setRooms] = useState<HabitacionCardData[]>(initialRooms);
@@ -78,6 +79,12 @@ export function useRackRealtime(initialRooms: HabitacionCardData[]) {
                     ? {
                         ...room,
                         numero: updated.numero,
+                        nombre:
+                          updated.nombre !== undefined ? updated.nombre : room.nombre,
+                        fotos:
+                          updated.fotos !== undefined
+                            ? normalizeRoomFotos(updated.fotos)
+                            : room.fotos,
                         estado_actual: updated.estado,
                       }
                     : room

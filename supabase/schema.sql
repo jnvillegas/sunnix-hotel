@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS categorias_habitacion (
 CREATE TABLE IF NOT EXISTS habitaciones (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   numero TEXT NOT NULL UNIQUE,
+  nombre TEXT,
+  fotos JSONB NOT NULL DEFAULT '[]'::jsonb,
   categoria_id UUID NOT NULL REFERENCES categorias_habitacion(id),
   estado estado_habitacion NOT NULL DEFAULT 'LIBRE',
   rele_recorrido_id TEXT,

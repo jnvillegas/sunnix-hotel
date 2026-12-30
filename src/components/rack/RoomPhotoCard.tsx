@@ -3,7 +3,8 @@
 import React from 'react';
 import Image from 'next/image';
 import type { HabitacionCardData } from '@/types';
-import { User, Clock, MoreVertical, DollarSign } from 'lucide-react';
+import { getRoomCoverPhoto } from '@/lib/rooms/roomPhotos';
+import { User, Clock, MoreVertical, DollarSign, Pencil } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -13,48 +14,17 @@ interface RoomPhotoCardProps {
   isSelected?: boolean;
   onSelect: (room: HabitacionCardData) => void;
   onOpenActions?: (room: HabitacionCardData) => void;
+  onEditRoom?: (room: HabitacionCardData) => void;
 }
-
-// Room cover photos for the 26 real hotel rooms (1-29 excluding 13, 17, 25)
-const SUITE_COVERS: Record<string, string> = {
-  '1': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
-  '2': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
-  '3': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=480&q=75',
-  '4': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
-  '5': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75',
-  '6': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=480&q=75',
-  '7': 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=480&q=75',
-  '8': 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=480&q=75',
-  '9': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
-  '10': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
-  '11': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
-  '12': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75',
-  '14': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=480&q=75',
-  '15': 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=480&q=75',
-  '16': 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=480&q=75',
-  '18': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
-  '19': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
-  '20': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=480&q=75',
-  '21': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
-  '22': 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75',
-  '23': 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=480&q=75',
-  '24': 'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=480&q=75',
-  '26': 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=480&q=75',
-  '27': 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=480&q=75',
-  '28': 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=480&q=75',
-  '29': 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=480&q=75',
-};
-
-const DEFAULT_COVER =
-  'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=480&q=75';
 
 export function RoomPhotoCard({
   room,
   isSelected = false,
   onSelect,
   onOpenActions,
+  onEditRoom,
 }: RoomPhotoCardProps) {
-  const coverUrl = SUITE_COVERS[room.numero] || DEFAULT_COVER;
+  const coverUrl = getRoomCoverPhoto(room.numero, room.fotos);
 
   // Estado y Badges (sobre foto con fondo translúcido legible en Light y Dark)
   const statusBadges: Record<string, { label: string; className: string }> = {
@@ -147,28 +117,53 @@ export function RoomPhotoCard({
 
       {/* Card Body */}
       <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
-        {/* Row 1: Room Number & Category */}
-        <div className="flex items-start justify-between">
-          <div>
+        {/* Row 1: Room Number, Optional Name & Category */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
             <h3 className="text-base font-bold text-card-foreground tracking-tight leading-none">
               {room.numero}
             </h3>
-            <p className="text-[11px] text-muted-foreground font-medium mt-1">
+            {room.nombre && (
+              <p className="text-xs font-medium text-card-foreground/85 truncate mt-1">
+                {room.nombre}
+              </p>
+            )}
+            <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
               {room.categoria.nombre}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenActions?.(room);
-            }}
-            className="text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <MoreVertical className="w-4 h-4" />
-          </Button>
+          <div className="flex items-center gap-0.5 shrink-0">
+            {onEditRoom && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                title="Editar habitación"
+                aria-label={`Editar habitación ${room.numero}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditRoom(room);
+                }}
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              title="Acciones rápidas"
+              aria-label={`Acciones rápidas habitación ${room.numero}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenActions?.(room);
+              }}
+              className="text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <MoreVertical className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
 
         {/* Row 2: Occupants */}

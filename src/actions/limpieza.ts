@@ -6,6 +6,7 @@ import {
   requireOperatorSession,
 } from '@/lib/auth/sessionGuard';
 import { toUuidOrNull } from '@/lib/utils/uuid';
+import { getRoomCoverPhoto, normalizeRoomFotos } from '@/lib/rooms/roomPhotos';
 import type {
   ControlLimpiezaData,
   EstadoSesionOperativa,
@@ -18,23 +19,6 @@ import type {
 } from '@/types';
 import { revalidatePath } from 'next/cache';
 
-const CATEGORY_PHOTOS: Record<string, string> = {
-  superior: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80',
-  tematica: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80',
-  premium: 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80',
-  zen: 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80',
-  swinger: 'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80',
-  estandar: 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=800&q=80',
-};
-
-function getPhotoForCategory(categoryName: string): string {
-  const normalized = categoryName
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-  return CATEGORY_PHOTOS[normalized] || CATEGORY_PHOTOS.estandar;
-}
-
 export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
   await requireOperatorSession({
     allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA', 'MUCAMA'],
@@ -43,11 +27,11 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
   try {
     const supabase = await createClient();
 
-    const [{ data: dbRooms }, { data: dbMucamas }] = await Promise.all([
+    const [fullRoomsRes, { data: dbMucamas }] = await Promise.all([
       supabase
         .from('habitaciones')
         .select(
-          'id, numero, estado, updated_at, categorias_habitacion ( nombre, tarifa_base_bloque, duracion_bloque_minutos )'
+          'id, numero, fotos, estado, updated_at, categorias_habitacion ( nombre, tarifa_base_bloque, duracion_bloque_minutos )'
         )
         .order('numero', { ascending: true }),
       supabase
@@ -57,6 +41,30 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
         .eq('activo', true)
         .order('nombre_completo', { ascending: true }),
     ]);
+
+    let dbRooms: Array<{
+      id: string;
+      numero: string;
+      fotos?: unknown;
+      estado: string;
+      updated_at: string;
+      categorias_habitacion:
+        | { nombre: string; tarifa_base_bloque: number; duracion_bloque_minutos: number }
+        | Array<{ nombre: string; tarifa_base_bloque: number; duracion_bloque_minutos: number }>
+        | null;
+    }> = [];
+
+    if (fullRoomsRes.error) {
+      const fallbackRoomsRes = await supabase
+        .from('habitaciones')
+        .select(
+          'id, numero, estado, updated_at, categorias_habitacion ( nombre, tarifa_base_bloque, duracion_bloque_minutos )'
+        )
+        .order('numero', { ascending: true });
+      dbRooms = fallbackRoomsRes.data || [];
+    } else {
+      dbRooms = fullRoomsRes.data || [];
+    }
 
     const personalMucamas: PersonalMucamaItem[] = (dbMucamas || []).map((m) => ({
       id: m.id,
@@ -89,7 +97,7 @@ export async function getControlLimpiezaAction(): Promise<ControlLimpiezaData> {
           numero: room.numero,
           categoria: categoriaNombre,
           estado,
-          fotoUrl: getPhotoForCategory(categoriaNombre),
+          fotoUrl: getRoomCoverPhoto(room.numero, normalizeRoomFotos(room.fotos)),
           tarifaStr:
             tarifaBase > 0 ? `$ ${tarifaBase.toLocaleString('es-AR')}` : '—',
         };

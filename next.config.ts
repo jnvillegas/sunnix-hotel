@@ -21,7 +21,22 @@ function getSupabaseConnectSources(): string {
   return Array.from(sources).join(" ");
 }
 
+function getSupabaseImgSources(): string {
+  const sources = new Set(["https://*.supabase.co"]);
+  const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      sources.add(parsed.origin);
+    } catch {
+      // Ignore invalid URL during config evaluation
+    }
+  }
+  return Array.from(sources).join(" ");
+}
+
 const supabaseConnectSrc = getSupabaseConnectSources();
+const supabaseImgSrc = getSupabaseImgSources();
 
 const securityHeaders = [
   {
@@ -46,7 +61,7 @@ const securityHeaders = [
   },
   {
     key: "Content-Security-Policy",
-    value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com; font-src 'self' data:; connect-src 'self' ${supabaseConnectSrc}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`,
+    value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com ${supabaseImgSrc}; font-src 'self' data:; connect-src 'self' ${supabaseConnectSrc}; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`,
   },
 ];
 
@@ -56,6 +71,10 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "images.unsplash.com",
+      },
+      {
+        protocol: "https",
+        hostname: "**.supabase.co",
       },
     ],
   },

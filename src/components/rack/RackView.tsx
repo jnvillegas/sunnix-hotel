@@ -9,6 +9,7 @@ import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
 import { useRackRealtime } from '@/hooks/useRackRealtime';
 import { HabitacionesKPICards } from './HabitacionesKPICards';
 import { RoomPhotoCard } from './RoomPhotoCard';
+import { RoomListTable } from './RoomListTable';
 import { RoomDetailDrawer } from './RoomDetailDrawer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -110,13 +111,14 @@ export function RackView({
         return false;
       }
 
-      // Búsqueda por texto (número, categoría, patente)
+      // Búsqueda por texto (número, nombre, categoría, patente)
       if (q) {
         const matchNumero = room.numero.toLowerCase().includes(q);
+        const matchNombre = room.nombre?.toLowerCase().includes(q) || false;
         const matchCat = room.categoria.nombre.toLowerCase().includes(q);
         const matchPatente =
           room.estadia_activa?.patente_vehiculo?.toLowerCase().includes(q) || false;
-        if (!matchNumero && !matchCat && !matchPatente) return false;
+        if (!matchNumero && !matchNombre && !matchCat && !matchPatente) return false;
       }
 
       return true;
@@ -308,14 +310,25 @@ export function RackView({
         </div>
       </Card>
 
-      {/* 4. Main Content: Grid + Side Drawer */}
+      {/* 4. Main Content: Grid / List + Side Drawer */}
       <div className="flex flex-col lg:flex-row items-start gap-6">
-        {/* Rooms Grid */}
+        {/* Rooms Grid or List */}
         <div className="flex-1 min-w-0 w-full">
           {filteredRooms.length === 0 ? (
             <Card className="p-12 text-center rounded-2xl bg-card border border-border ring-0 text-muted-foreground font-mono text-xs">
               No hay habitaciones coincidentes con los filtros seleccionados.
             </Card>
+          ) : viewMode === 'list' ? (
+            <RoomListTable
+              rooms={filteredRooms}
+              selectedRoomId={drawerRoom?.id ?? null}
+              onSelect={handleSelectRoom}
+              onOpenActions={(r) => {
+                if (r.estado_actual === 'LIBRE') setCheckInRoom(r);
+                else setCheckOutRoom(r);
+              }}
+              onEditRoom={isAdmin ? (r) => setEditRoom(r) : undefined}
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredRooms.map((room) => (
@@ -328,6 +341,7 @@ export function RackView({
                     if (r.estado_actual === 'LIBRE') setCheckInRoom(r);
                     else setCheckOutRoom(r);
                   }}
+                  onEditRoom={isAdmin ? (r) => setEditRoom(r) : undefined}
                 />
               ))}
             </div>
@@ -479,6 +493,7 @@ export function RackView({
       {/* Modal 4: Editar / Eliminar Habitación (ADMIN) */}
       {isAdmin && editRoom && (
         <EditHabitacionModal
+          key={editRoom.id}
           room={editRoom}
           categorias={categorias}
           isOpen={!!editRoom}

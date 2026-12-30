@@ -69,6 +69,8 @@ export interface EstadoSesionOperativa {
 export interface HabitacionCardData {
   id: string;
   numero: string;
+  nombre?: string | null;
+  fotos?: string[];
   estado_actual: EstadoHabitacion;
   categoria: {
     id: string;

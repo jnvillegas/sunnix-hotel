@@ -111,6 +111,8 @@ export interface Database {
         Row: {
           id: string;
           numero: string;
+          nombre?: string | null;
+          fotos?: string[];
           categoria_id: string;
           estado: EstadoHabitacion;
           rele_recorrido_id: string | null;
@@ -120,6 +122,8 @@ export interface Database {
         Insert: {
           id?: string;
           numero: string;
+          nombre?: string | null;
+          fotos?: string[];
           categoria_id: string;
           estado?: EstadoHabitacion;
           rele_recorrido_id?: string | null;
@@ -129,6 +133,8 @@ export interface Database {
         Update: {
           id?: string;
           numero?: string;
+          nombre?: string | null;
+          fotos?: string[];
           categoria_id?: string;
           estado?: EstadoHabitacion;
           rele_recorrido_id?: string | null;

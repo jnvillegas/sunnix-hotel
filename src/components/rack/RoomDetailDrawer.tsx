@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import type { HabitacionCardData } from '@/types';
+import { getRoomPhotos } from '@/lib/rooms/roomPhotos';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -32,118 +33,6 @@ interface RoomDetailDrawerProps {
   onEditRoom?: (room: HabitacionCardData) => void;
 }
 
-// Room photo gallery for the 26 real hotel rooms (1-29 excluding 13, 17, 25)
-const SUITE_PHOTOS: Record<string, string[]> = {
-  '1': [
-    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-  ],
-  '2': [
-    'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=640&q=75',
-  ],
-  '3': [
-    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-  ],
-  '4': [
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=640&q=75',
-  ],
-  '5': [
-    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=640&q=75',
-  ],
-  '6': [
-    'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=640&q=75',
-  ],
-  '7': [
-    'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-  ],
-  '8': [
-    'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-  ],
-  '9': [
-    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=640&q=75',
-  ],
-  '10': [
-    'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=640&q=75',
-  ],
-  '11': [
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=640&q=75',
-  ],
-  '12': [
-    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=640&q=75',
-  ],
-  '14': [
-    'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=640&q=75',
-  ],
-  '15': [
-    'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-  ],
-  '16': [
-    'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-  ],
-  '18': [
-    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-  ],
-  '19': [
-    'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=640&q=75',
-  ],
-  '20': [
-    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-  ],
-  '21': [
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=640&q=75',
-  ],
-  '22': [
-    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=640&q=75',
-  ],
-  '23': [
-    'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=640&q=75',
-  ],
-  '24': [
-    'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=640&q=75',
-  ],
-  '26': [
-    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=640&q=75',
-  ],
-  '27': [
-    'https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-  ],
-  '28': [
-    'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-  ],
-  '29': [
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=640&q=75',
-    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=640&q=75',
-  ],
-};
-
-const DEFAULT_PHOTOS = [
-  'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=640&q=75',
-];
-
 export function RoomDetailDrawer({
   room,
   isAdmin = false,
@@ -157,9 +46,21 @@ export function RoomDetailDrawer({
   const [photoIndex, setPhotoIndex] = useState(0);
   const [observaciones, setObservaciones] = useState('');
 
+  const photos = room ? getRoomPhotos(room.numero, room.fotos) : [];
+
+  useEffect(() => {
+    setPhotoIndex(0);
+  }, [room?.id]);
+
+  useEffect(() => {
+    if (photos.length > 0 && photoIndex >= photos.length) {
+      setPhotoIndex(0);
+    }
+  }, [photoIndex, photos.length]);
+
   if (!room) return null;
 
-  const photos = SUITE_PHOTOS[room.numero] || DEFAULT_PHOTOS;
+  const safePhotoIndex = photoIndex < photos.length ? photoIndex : 0;
 
   const nextPhoto = () => setPhotoIndex((prev) => (prev + 1) % photos.length);
   const prevPhoto = () => setPhotoIndex((prev) => (prev - 1 + photos.length) % photos.length);
@@ -220,34 +121,55 @@ export function RoomDetailDrawer({
   return (
     <Card className="w-full lg:w-96 bg-card text-card-foreground border border-border ring-0 rounded-2xl p-5 shadow-lg flex flex-col gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-border">
-        <div className="flex items-center gap-2">
-          <h2 className="text-base font-bold text-card-foreground tracking-tight">
-            Habitación {room.numero}
-          </h2>
-          <Badge
-            variant="outline"
-            className={`px-2.5 py-0.5 h-auto text-xs font-semibold ${status.className}`}
-          >
-            {status.label}
-          </Badge>
+      <div className="flex items-start justify-between gap-2 pb-3 border-b border-border">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-base font-bold text-card-foreground tracking-tight">
+              Habitación {room.numero}
+            </h2>
+            <Badge
+              variant="outline"
+              className={`px-2.5 py-0.5 h-auto text-xs font-semibold ${status.className}`}
+            >
+              {status.label}
+            </Badge>
+          </div>
+          {room.nombre && (
+            <p className="text-xs font-medium text-muted-foreground mt-1 truncate">
+              {room.nombre}
+            </p>
+          )}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={onClose}
-          className="text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </Button>
+        <div className="flex items-center gap-1 shrink-0">
+          {isAdmin && onEditRoom && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onEditRoom(room)}
+              className="h-7 px-2.5 rounded-lg text-xs font-semibold gap-1 cursor-pointer"
+            >
+              <Pencil className="w-3 h-3" />
+              <span>Editar</span>
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onClose}
+            className="text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Image Carousel */}
       <div className="relative w-full h-44 rounded-xl overflow-hidden bg-muted border border-border">
         <Image
-          src={photos[photoIndex]}
-          alt={`Suite ${room.numero}`}
+          src={photos[safePhotoIndex]}
+          alt={`Habitación ${room.numero}`}
           fill
           sizes="(max-width: 1024px) 100vw, 384px"
           className="object-cover"
@@ -273,16 +195,18 @@ export function RoomDetailDrawer({
         )}
 
         {/* Carousel indicators */}
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
-          {photos.map((_, i) => (
-            <span
-              key={i}
-              className={`w-1.5 h-1.5 rounded-full transition-all ${
-                i === photoIndex ? 'bg-white w-3' : 'bg-white/50'
-              }`}
-            />
-          ))}
-        </div>
+        {photos.length > 1 && (
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+            {photos.map((_, i) => (
+              <span
+                key={i}
+                className={`w-1.5 h-1.5 rounded-full transition-all ${
+                  i === safePhotoIndex ? 'bg-white w-3' : 'bg-white/50'
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Specs Grid */}
@@ -419,7 +343,7 @@ export function RoomDetailDrawer({
             className="w-full h-9 rounded-xl font-semibold text-xs cursor-pointer gap-1.5"
           >
             <Pencil className="w-3.5 h-3.5" />
-            <span>Editar / Eliminar habitación</span>
+            <span>Editar habitación (nombre, categoría y fotos)</span>
           </Button>
         )}
       </div>
