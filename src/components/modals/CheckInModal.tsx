@@ -35,6 +35,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 export interface CheckInSuccessInfo {
+  estadiaId?: string;
   duracionMinutos: number;
   montoBase: number;
   esquemaTarifa: EsquemaTarifa;
@@ -122,6 +123,7 @@ export function CheckInModal({
         setError(res.error);
       } else {
         onSuccess?.({
+          estadiaId: res.estadiaId,
           duracionMinutos: duracionValida,
           montoBase: totalEstimado,
           esquemaTarifa: esquemaEfectivo,

@@ -28,7 +28,7 @@ interface RoomServiceModalProps {
   room: HabitacionCardData;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (totalConsumosActualizado: number) => void;
 }
 
 interface CartItem {
@@ -60,17 +60,19 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
   const [anulandoConsumo, setAnulandoConsumo] = useState<ConsumoDetallado | null>(null);
   const [motivoAnulacion, setMotivoAnulacion] = useState<string>('');
 
+  const estadiaId = room.estadia_activa?.id ?? null;
+
   useEffect(() => {
     if (!isOpen) return;
 
     getProductosAction().then(setProductos);
 
-    if (room.estadia_activa?.id) {
-      getConsumosEstadiaAction(room.estadia_activa.id).then(setConsumosPrevios);
+    if (estadiaId) {
+      getConsumosEstadiaAction(estadiaId).then(setConsumosPrevios);
+    } else {
+      setConsumosPrevios([]);
     }
-  }, [isOpen, room]);
-
-  const estadiaId = room.estadia_activa?.id || 'demo-estadia';
+  }, [isOpen, estadiaId]);
 
   // Productos filtrados
   const filteredProducts = useMemo(() => {
@@ -88,36 +90,38 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
 
   // Manejo del carrito
   const addToCart = (prod: Producto) => {
+    const existing = cart.find((item) => item.producto.id === prod.id);
+    if (existing && existing.cantidad >= prod.stock) {
+      setError(`No hay más stock disponible para ${prod.nombre}.`);
+      return;
+    }
+
+    setError(null);
     setCart((prev) => {
-      const existing = prev.find((item) => item.producto.id === prod.id);
-      if (existing) {
-        if (existing.cantidad >= prod.stock) {
-          setError(`No hay más stock disponible para ${prod.nombre}.`);
-          return prev;
-        }
+      const current = prev.find((item) => item.producto.id === prod.id);
+      if (current) {
+        if (current.cantidad >= prod.stock) return prev;
         return prev.map((item) =>
           item.producto.id === prod.id ? { ...item, cantidad: item.cantidad + 1 } : item
         );
       }
       return [...prev, { producto: prod, cantidad: 1 }];
     });
-    setError(null);
   };
 
   const updateQuantity = (prodId: string, delta: number) => {
+    const target = cart.find((item) => item.producto.id === prodId);
+    if (target && target.cantidad + delta > target.producto.stock) {
+      setError(`Stock máximo alcanzado para ${target.producto.nombre}.`);
+      return;
+    }
+
+    setError(null);
     setCart((prev) =>
       prev
-        .map((item) => {
-          if (item.producto.id === prodId) {
-            const nextCant = item.cantidad + delta;
-            if (nextCant > item.producto.stock) {
-              setError(`Stock máximo alcanzado para ${item.producto.nombre}.`);
-              return item;
-            }
-            return { ...item, cantidad: nextCant };
-          }
-          return item;
-        })
+        .map((item) =>
+          item.producto.id === prodId ? { ...item, cantidad: item.cantidad + delta } : item
+        )
         .filter((item) => item.cantidad > 0)
     );
   };
@@ -137,6 +141,11 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
   // Enviar comanda
   const handleConfirmarPedido = () => {
     if (cart.length === 0) return;
+    if (!estadiaId) {
+      setError('Esta habitación no tiene una estadía activa válida para imputar consumos.');
+      return;
+    }
+
     setError(null);
     setSuccessMsg(null);
 
@@ -154,18 +163,24 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
         setError(res.error);
       } else {
         setCart([]);
-        setSuccessMsg(`Comanda de $${(res.totalCargado || totalCarrito).toLocaleString()} imputada con éxito.`);
-        // Refrescar consumos previos
-        const updated = await getConsumosEstadiaAction(estadiaId);
-        setConsumosPrevios(updated);
-        onSuccess?.();
+        setSuccessMsg(
+          `Comanda de $${(res.totalCargado || totalCarrito).toLocaleString()} imputada con éxito.`
+        );
+        const [updatedConsumos, updatedProductos] = await Promise.all([
+          getConsumosEstadiaAction(estadiaId),
+          getProductosAction(),
+        ]);
+        setConsumosPrevios(updatedConsumos);
+        setProductos(updatedProductos);
+        const nuevoTotal = updatedConsumos.reduce((sum, item) => sum + item.subtotal, 0);
+        onSuccess?.(nuevoTotal);
       }
     });
   };
 
   // Anulación auditada
   const handleConfirmarAnulacion = () => {
-    if (!anulandoConsumo || !motivoAnulacion.trim()) return;
+    if (!anulandoConsumo || !motivoAnulacion.trim() || !estadiaId) return;
 
     startTransition(async () => {
       const res = await anularConsumoAction({
@@ -182,10 +197,15 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
       } else {
         setAnulandoConsumo(null);
         setMotivoAnulacion('');
-        const updated = await getConsumosEstadiaAction(estadiaId);
-        setConsumosPrevios(updated);
+        const [updatedConsumos, updatedProductos] = await Promise.all([
+          getConsumosEstadiaAction(estadiaId),
+          getProductosAction(),
+        ]);
+        setConsumosPrevios(updatedConsumos);
+        setProductos(updatedProductos);
         setSuccessMsg('Consumo anulado y stock restituido.');
-        onSuccess?.();
+        const nuevoTotal = updatedConsumos.reduce((sum, item) => sum + item.subtotal, 0);
+        onSuccess?.(nuevoTotal);
       }
     });
   };
@@ -234,7 +254,7 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                Catálogo ({cart.length})
+                Catálogo ({filteredProducts.length})
               </button>
               <button
                 type="button"
@@ -262,6 +282,13 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
         </div>
 
         {/* Feedback banners */}
+        {!estadiaId && (
+          <div className="mx-5 mt-3 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs flex items-center gap-2 font-mono">
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            <span>Esta habitación no tiene una estadía activa válida para imputar consumos.</span>
+          </div>
+        )}
+
         {error && (
           <div className="mx-5 mt-3 p-2.5 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-xs flex items-center gap-2 font-mono">
             <ShieldAlert className="w-4 h-4 shrink-0" />
@@ -315,47 +342,68 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
               </div>
 
               {/* Products Tiles Grid */}
-              <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {filteredProducts.map((prod) => (
-                  <button
-                    type="button"
-                    key={prod.id}
-                    onClick={() => addToCart(prod)}
-                    disabled={prod.stock <= 0}
-                    className={`group p-3 rounded-lg border text-left flex flex-col justify-between transition-all select-none cursor-pointer ${
-                      prod.stock > 0
-                        ? 'bg-card border-border hover:border-amber-500/50 hover:bg-accent/50 active:scale-[0.98]'
-                        : 'bg-muted/40 border-border opacity-40 cursor-not-allowed'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mb-1">
-                        <span className="uppercase">{prod.categoria}</span>
-                        <span
-                          className={
-                            prod.stock <= 5
-                              ? 'text-destructive font-bold'
-                              : 'text-muted-foreground'
-                          }
-                        >
-                          Stock: {prod.stock}
+              {filteredProducts.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-6 font-mono text-xs text-muted-foreground gap-2">
+                  <ShoppingBag className="w-8 h-8 text-muted-foreground/50" />
+                  <p>No hay productos disponibles para el filtro seleccionado.</p>
+                  {(categoriaFiltro !== 'TODAS' || searchQuery.trim()) && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => {
+                        setCategoriaFiltro('TODAS');
+                        setSearchQuery('');
+                      }}
+                      className="mt-1 font-mono text-[11px] cursor-pointer"
+                    >
+                      Limpiar filtros
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start auto-rows-max">
+                  {filteredProducts.map((prod) => (
+                    <button
+                      type="button"
+                      key={prod.id}
+                      onClick={() => addToCart(prod)}
+                      disabled={prod.stock <= 0}
+                      className={`group p-3 rounded-lg border text-left flex flex-col justify-between transition-all select-none cursor-pointer ${
+                        prod.stock > 0
+                          ? 'bg-card border-border hover:border-amber-500/50 hover:bg-accent/50 active:scale-[0.98]'
+                          : 'bg-muted/40 border-border opacity-40 cursor-not-allowed'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mb-1">
+                          <span className="uppercase">{prod.categoria}</span>
+                          <span
+                            className={
+                              prod.stock <= 5
+                                ? 'text-destructive font-bold'
+                                : 'text-muted-foreground'
+                            }
+                          >
+                            Stock: {prod.stock}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-card-foreground leading-snug line-clamp-2">
+                          {prod.nombre}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-sm font-bold font-mono text-amber-600 dark:text-amber-400">
+                          ${prod.precio.toLocaleString()}
+                        </span>
+                        <span className="p-1 rounded bg-muted text-foreground group-hover:bg-amber-500 group-hover:text-zinc-950 transition-colors">
+                          <Plus className="w-3.5 h-3.5" />
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-card-foreground leading-snug line-clamp-2">
-                        {prod.nombre}
-                      </p>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between">
-                      <span className="text-sm font-bold font-mono text-amber-600 dark:text-amber-400">
-                        ${prod.precio.toLocaleString()}
-                      </span>
-                      <span className="p-1 rounded bg-muted text-foreground group-hover:bg-amber-500 group-hover:text-zinc-950 transition-colors">
-                        <Plus className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Right Column: Order Cart Panel */}
@@ -440,7 +488,7 @@ export function RoomServiceModal({ room, isOpen, onClose, onSuccess }: RoomServi
                 <Button
                   type="button"
                   onClick={handleConfirmarPedido}
-                  disabled={cart.length === 0 || isPending}
+                  disabled={cart.length === 0 || isPending || !estadiaId}
                   className="w-full h-10 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs tracking-wider cursor-pointer gap-2 shadow-sm"
                 >
                   {isPending ? (

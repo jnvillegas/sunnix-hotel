@@ -430,20 +430,27 @@ export function RackView({
             const updatedRoom: HabitacionCardData = {
               ...checkInRoom,
               estado_actual: 'OCUPADA',
-              estadia_activa: {
-                id: 'temp-estadia',
-                fecha_ingreso: new Date().toISOString(),
-                fecha_vencimiento_estimada: new Date(Date.now() + durMin * 60 * 1000).toISOString(),
-                es_pernocte: false,
-                patente_vehiculo: null,
-                monto_tiempo: info?.montoBase || 11000,
-                monto_consumos: 0,
-                duracion_minutos: durMin,
-                esquema_tarifa: info?.esquemaTarifa || 'L_J',
-              },
+              ...(info?.estadiaId
+                ? {
+                    estadia_activa: {
+                      id: info.estadiaId,
+                      fecha_ingreso: new Date().toISOString(),
+                      fecha_vencimiento_estimada: new Date(
+                        Date.now() + durMin * 60 * 1000
+                      ).toISOString(),
+                      es_pernocte: false,
+                      patente_vehiculo: null,
+                      monto_tiempo: info?.montoBase || 11000,
+                      monto_consumos: 0,
+                      duracion_minutos: durMin,
+                      esquema_tarifa: info?.esquemaTarifa || 'L_J',
+                    },
+                  }
+                : {}),
             };
             updateRoom(checkInRoom.id, () => updatedRoom);
             setDrawerRoom(updatedRoom);
+            router.refresh();
           }}
         />
       )}
@@ -473,19 +480,20 @@ export function RackView({
           room={roomServiceRoom}
           isOpen={!!roomServiceRoom}
           onClose={() => setRoomServiceRoom(null)}
-          onSuccess={() => {
+          onSuccess={(totalConsumosActualizado) => {
             if (roomServiceRoom.estadia_activa) {
               const updatedRoom: HabitacionCardData = {
                 ...roomServiceRoom,
                 estadia_activa: {
                   ...roomServiceRoom.estadia_activa,
-                  monto_consumos:
-                    (roomServiceRoom.estadia_activa.monto_consumos || 0) + 3500,
+                  monto_consumos: totalConsumosActualizado,
                 },
               };
               updateRoom(roomServiceRoom.id, () => updatedRoom);
+              setRoomServiceRoom(updatedRoom);
               setDrawerRoom(updatedRoom);
             }
+            router.refresh();
           }}
         />
       )}
