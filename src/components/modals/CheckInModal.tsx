@@ -23,7 +23,6 @@ import {
 } from '@/lib/tariffs/hotelMatrix';
 import {
   Calendar,
-  Car,
   Clock,
   ShieldAlert,
   Sparkles,
@@ -34,13 +33,11 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
 
 export interface CheckInSuccessInfo {
   duracionMinutos: number;
   montoBase: number;
   esquemaTarifa: EsquemaTarifa;
-  patente?: string;
 }
 
 interface CheckInModalProps {
@@ -94,7 +91,6 @@ export function CheckInModal({
   const esquemaEfectivo: EsquemaTarifa = esSwinger ? swingerTier.esquema : esquemaRegularHoy;
 
   const [duracionMinutos, setDuracionMinutos] = useState<number>(tramos[0]);
-  const [patente, setPatente] = useState<string>('');
   const [personasExtra, setPersonasExtra] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -119,7 +115,6 @@ export function CheckInModal({
         duracionMinutos: duracionValida,
         esquemaTarifa: esquemaEfectivo,
         montoBase: precioBase,
-        patenteVehiculo: patente,
         personasAdicionales: esSwinger ? 0 : personasExtra,
       });
 
@@ -130,7 +125,6 @@ export function CheckInModal({
           duracionMinutos: duracionValida,
           montoBase: totalEstimado,
           esquemaTarifa: esquemaEfectivo,
-          patente: patente.trim().toUpperCase() || undefined,
         });
         onClose();
       }
@@ -266,28 +260,6 @@ export function CheckInModal({
                   </button>
                 );
               })}
-            </div>
-          </div>
-
-          {/* Patente Vehicular (Opcional) */}
-          <div>
-            <label
-              htmlFor="patente"
-              className="block text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1.5"
-            >
-              Patente Vehículo (Opcional)
-            </label>
-            <div className="relative">
-              <Car className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-              <Input
-                id="patente"
-                type="text"
-                value={patente}
-                onChange={(e) => setPatente(e.target.value.toUpperCase())}
-                placeholder="Ej: AB 123 CD"
-                maxLength={9}
-                className="w-full bg-background pl-9 pr-3 h-9 text-xs md:text-xs font-mono uppercase tracking-widest"
-              />
             </div>
           </div>
 

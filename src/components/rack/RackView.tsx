@@ -435,7 +435,7 @@ export function RackView({
                 fecha_ingreso: new Date().toISOString(),
                 fecha_vencimiento_estimada: new Date(Date.now() + durMin * 60 * 1000).toISOString(),
                 es_pernocte: false,
-                patente_vehiculo: info?.patente || null,
+                patente_vehiculo: null,
                 monto_tiempo: info?.montoBase || 11000,
                 monto_consumos: 0,
                 duracion_minutos: durMin,
