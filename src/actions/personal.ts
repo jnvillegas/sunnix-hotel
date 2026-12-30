@@ -19,29 +19,16 @@ import {
   resetPasswordPersonalSchema,
   toggleActivoPersonalSchema,
 } from '@/lib/validation/schemas';
-import {
-  WORK_SHIFTS,
-  getShiftByName,
-  type WorkShiftId,
-} from '@/lib/shifts/workShifts';
 import type {
   PersonalInfoData,
   PersonalInfoItem,
   PersonalKPIData,
   PersonalPorCargoItem,
-  PersonalPorTurnoItem,
   RolColaborador,
   RolUsuario,
-  TurnoLaboral,
 } from '@/types';
 
 const PERMANENT_BAN_DURATION = '876000h';
-
-const SHIFT_COLORS: Record<WorkShiftId, string> = {
-  MANANA: '#10b981',
-  TARDE: '#2563eb',
-  NOCHE: '#a855f7',
-};
 
 const AVATAR_POOL = [
   'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80',
@@ -58,7 +45,6 @@ export type PersonalActionResult<T = undefined> =
 export interface CrearPersonalInput {
   nombre_completo: string;
   rol: RolUsuario;
-  turno: TurnoLaboral;
   dni?: string;
   telefono?: string;
   tiene_acceso?: boolean;
@@ -70,7 +56,6 @@ export interface EditarPersonalInput {
   id: string;
   nombre_completo: string;
   rol: RolUsuario;
-  turno: TurnoLaboral;
   dni?: string;
   telefono?: string;
   habilitar_acceso?: boolean;
@@ -99,13 +84,6 @@ function mapRolUsuarioToCargo(rol: RolUsuario | string): RolColaborador {
     default:
       return 'Recepcionista';
   }
-}
-
-function normalizeTurno(value: string | null | undefined): TurnoLaboral {
-  if (value === 'Mañana' || value === 'Tarde' || value === 'Noche') {
-    return value;
-  }
-  return 'Mañana';
 }
 
 function buildPersonalInfoResponse(empleados: PersonalInfoItem[]): PersonalInfoData {
@@ -144,18 +122,10 @@ function buildPersonalInfoResponse(empleados: PersonalInfoItem[]): PersonalInfoD
     },
   ];
 
-  const personalPorTurno: PersonalPorTurnoItem[] = WORK_SHIFTS.map((shift) => ({
-    turnoNombre: shift.nombre,
-    horario: shift.horario,
-    cantidad: empleados.filter((e) => e.turno === shift.nombre).length,
-    color: SHIFT_COLORS[shift.id],
-  }));
-
   return {
     kpis,
     empleados,
     personalPorCargo,
-    personalPorTurno,
   };
 }
 
@@ -182,7 +152,7 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
     const supabase = await createClient();
     const { data, error } = await supabase
       .from('perfiles')
-      .select('id, nombre_completo, rol, activo, username, dni, telefono, turno, created_at')
+      .select('id, nombre_completo, rol, activo, username, dni, telefono, created_at')
       .order('nombre_completo', { ascending: true });
 
     if (error || !data) {
@@ -190,8 +160,6 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
     }
 
     const empleados: PersonalInfoItem[] = data.map((row, idx) => {
-      const turno = normalizeTurno(row.turno);
-      const shift = getShiftByName(turno);
       const username = row.username ?? null;
       const tieneAcceso = username !== null || row.rol !== 'MUCAMA';
 
@@ -204,8 +172,6 @@ export async function getInformacionPersonalAction(): Promise<PersonalInfoData> 
         telefono: row.telefono?.trim() || '—',
         cargo: mapRolUsuarioToCargo(row.rol),
         rol: row.rol,
-        turno: shift.nombre,
-        horarioProgramado: shift.horario,
         activo: row.activo !== false,
         tieneAcceso,
       };
@@ -241,7 +207,6 @@ export async function crearPersonalAction(
     const {
       nombre_completo,
       rol,
-      turno,
       dni,
       telefono,
       tiene_acceso,
@@ -318,7 +283,7 @@ export async function crearPersonalAction(
           username: normalizedUsername,
           dni: dni?.trim() || null,
           telefono: telefono?.trim() || null,
-          turno,
+          turno: null,
           activo: true,
           updated_at: new Date().toISOString(),
         },
@@ -348,7 +313,6 @@ export async function crearPersonalAction(
       detalles: {
         nombre_completo,
         rol,
-        turno,
         username: normalizedUsername,
         tiene_acceso: hasAccess,
       },
@@ -391,7 +355,6 @@ export async function editarPersonalAction(
       id,
       nombre_completo,
       rol,
-      turno,
       dni,
       telefono,
       habilitar_acceso,
@@ -410,7 +373,7 @@ export async function editarPersonalAction(
 
     const { data: target, error: targetError } = await adminClient
       .from('perfiles')
-      .select('id, nombre_completo, rol, activo, username, turno')
+      .select('id, nombre_completo, rol, activo, username')
       .eq('id', id)
       .maybeSingle();
 
@@ -490,7 +453,6 @@ export async function editarPersonalAction(
       .update({
         nombre_completo,
         rol,
-        turno,
         dni: dni?.trim() || null,
         telefono: telefono?.trim() || null,
         ...(assignedUsername !== undefined ? { username: assignedUsername } : {}),
@@ -526,7 +488,6 @@ export async function editarPersonalAction(
       detalles: {
         nombre_completo,
         rol,
-        turno,
         acceso_habilitado: assignedUsername !== undefined,
         username: assignedUsername ?? target.username,
       },

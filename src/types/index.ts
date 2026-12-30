@@ -21,6 +21,9 @@ export type Producto = Database['public']['Tables']['productos']['Row'];
 export type ConsumoEstadia = Database['public']['Tables']['consumos_estadia']['Row'];
 export type PagoEstadia = Database['public']['Tables']['pagos_estadia']['Row'];
 export type LogAuditoria = Database['public']['Tables']['logs_auditoria']['Row'];
+export type LogAuditoriaConUsuario = LogAuditoria & {
+  usuario_nombre: string | null;
+};
 
 // Tipos de Inserción (Insert)
 export type InsertPerfil = Database['public']['Tables']['perfiles']['Insert'];
@@ -377,8 +380,6 @@ export interface PersonalInfoItem {
   telefono: string;
   cargo: RolColaborador;
   rol: RolUsuario;
-  turno: TurnoLaboral;
-  horarioProgramado: string;
   activo: boolean;
   tieneAcceso: boolean;
 }
@@ -390,18 +391,10 @@ export interface PersonalPorCargoItem {
   color: string;
 }
 
-export interface PersonalPorTurnoItem {
-  turnoNombre: TurnoLaboral;
-  horario: string;
-  cantidad: number;
-  color: string;
-}
-
 export interface PersonalInfoData {
   kpis: PersonalKPIData;
   empleados: PersonalInfoItem[];
   personalPorCargo: PersonalPorCargoItem[];
-  personalPorTurno: PersonalPorTurnoItem[];
 }
 
 // DTOs de Caja por Turno y Movimientos (Fase 11 - SPEC-010)

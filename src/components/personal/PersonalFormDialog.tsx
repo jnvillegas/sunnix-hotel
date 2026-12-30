@@ -16,8 +16,7 @@ import {
   crearPersonalAction,
   editarPersonalAction,
 } from '@/actions/personal';
-import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
-import type { PersonalInfoItem, RolUsuario, TurnoLaboral } from '@/types';
+import type { PersonalInfoItem, RolUsuario } from '@/types';
 
 const ROLE_OPTIONS: Array<{ value: RolUsuario; label: string }> = [
   { value: 'RECEPCIONISTA', label: 'Recepcionista' },
@@ -51,9 +50,6 @@ export function PersonalFormDialog({
   );
   const [rol, setRol] = useState<RolUsuario>(
     isEdit && empleado ? empleado.rol : 'RECEPCIONISTA'
-  );
-  const [turno, setTurno] = useState<TurnoLaboral>(
-    isEdit && empleado ? empleado.turno : 'Mañana'
   );
   const [dni, setDni] = useState(
     isEdit && empleado && empleado.dni !== '—' ? empleado.dni : ''
@@ -94,7 +90,6 @@ export function PersonalFormDialog({
           id: empleado.id,
           nombre_completo: nombreCompleto,
           rol,
-          turno,
           dni,
           telefono,
           habilitar_acceso: showEditAccessFields,
@@ -115,7 +110,6 @@ export function PersonalFormDialog({
       const res = await crearPersonalAction({
         nombre_completo: nombreCompleto,
         rol,
-        turno,
         dni,
         telefono,
         tiene_acceso: rol !== 'MUCAMA' ? true : tieneAcceso,
@@ -143,7 +137,7 @@ export function PersonalFormDialog({
           </DialogTitle>
           <DialogDescription className="text-xs">
             {isEdit
-              ? 'Actualice los datos operativos, el turno asignado o habilite el acceso al sistema.'
+              ? 'Actualice los datos operativos o habilite el acceso al sistema.'
               : 'Registre un nuevo integrante del equipo. Las cuentas con acceso inician sesión con usuario y contraseña sin correo electrónico.'}
           </DialogDescription>
         </DialogHeader>
@@ -177,68 +171,38 @@ export function PersonalFormDialog({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="personal-rol"
-                className="block text-xs font-semibold text-foreground"
+          <div className="space-y-1.5">
+            <label
+              htmlFor="personal-rol"
+              className="block text-xs font-semibold text-foreground"
+            >
+              Puesto / Rol
+            </label>
+            <div className="relative">
+              <select
+                id="personal-rol"
+                value={rol}
+                disabled={isSelf}
+                onChange={(e) => handleRoleChange(e.target.value as RolUsuario)}
+                className="w-full h-9 appearance-none rounded-xl border border-input bg-background dark:bg-input/30 pl-3 pr-8 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:opacity-60 cursor-pointer"
               >
-                Puesto / Rol
-              </label>
-              <div className="relative">
-                <select
-                  id="personal-rol"
-                  value={rol}
-                  disabled={isSelf}
-                  onChange={(e) => handleRoleChange(e.target.value as RolUsuario)}
-                  className="w-full h-9 appearance-none rounded-xl border border-input bg-background dark:bg-input/30 pl-3 pr-8 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:opacity-60 cursor-pointer"
-                >
-                  {ROLE_OPTIONS.map((opt) => (
-                    <option
-                      key={opt.value}
-                      value={opt.value}
-                      className="bg-popover text-popover-foreground"
-                    >
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-              </div>
-              {isSelf && (
-                <p className="text-[11px] text-muted-foreground">
-                  No puede modificar su propio rol de Administrador.
-                </p>
-              )}
+                {ROLE_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.value}
+                    value={opt.value}
+                    className="bg-popover text-popover-foreground"
+                  >
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="personal-turno"
-                className="block text-xs font-semibold text-foreground"
-              >
-                Turno laboral
-              </label>
-              <div className="relative">
-                <select
-                  id="personal-turno"
-                  value={turno}
-                  onChange={(e) => setTurno(e.target.value as TurnoLaboral)}
-                  className="w-full h-9 appearance-none rounded-xl border border-input bg-background dark:bg-input/30 pl-3 pr-8 text-xs text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/30 cursor-pointer"
-                >
-                  {WORK_SHIFTS.map((shift) => (
-                    <option
-                      key={shift.id}
-                      value={shift.nombre}
-                      className="bg-popover text-popover-foreground"
-                    >
-                      {formatShiftOptionLabel(shift)}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-              </div>
-            </div>
+            {isSelf && (
+              <p className="text-[11px] text-muted-foreground">
+                No puede modificar su propio rol de Administrador.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

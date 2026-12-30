@@ -53,7 +53,7 @@ export interface Database {
           username: string | null;
           dni: string | null;
           telefono: string | null;
-          turno: TurnoPersonal;
+          turno: TurnoPersonal | null;
           created_at: string;
           updated_at: string;
         };
@@ -65,7 +65,7 @@ export interface Database {
           username?: string | null;
           dni?: string | null;
           telefono?: string | null;
-          turno?: TurnoPersonal;
+          turno?: TurnoPersonal | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -77,7 +77,7 @@ export interface Database {
           username?: string | null;
           dni?: string | null;
           telefono?: string | null;
-          turno?: TurnoPersonal;
+          turno?: TurnoPersonal | null;
           created_at?: string;
           updated_at?: string;
         };

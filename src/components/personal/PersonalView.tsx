@@ -28,7 +28,6 @@ export function PersonalView({
   const router = useRouter();
   const canManage = usuarioRol === 'ADMIN';
 
-  const [filtroTurno, setFiltroTurno] = useState('TODOS');
   const [filtroCargo, setFiltroCargo] = useState('TODOS');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -77,10 +76,6 @@ export function PersonalView({
       const matchDni = emp.dni.toLowerCase().includes(q);
       const matchUsername = emp.username?.toLowerCase().includes(q) ?? false;
       if (!matchName && !matchDni && !matchUsername) return false;
-    }
-
-    if (filtroTurno !== 'TODOS' && emp.turno !== filtroTurno) {
-      return false;
     }
 
     if (filtroCargo !== 'TODOS' && emp.cargo !== filtroCargo) {
@@ -187,8 +182,6 @@ export function PersonalView({
 
       {/* Filters Bar */}
       <PersonalFilterBar
-        filtroTurno={filtroTurno}
-        onTurnoChange={setFiltroTurno}
         filtroCargo={filtroCargo}
         onCargoChange={setFiltroCargo}
         searchQuery={searchQuery}
@@ -220,10 +213,9 @@ export function PersonalView({
         </div>
       </div>
 
-      {/* Bottom 2 Analytics Widgets */}
+      {/* Bottom Analytics Widget */}
       <PersonalAnalyticsWidgets
         personalPorCargo={initialData.personalPorCargo}
-        personalPorTurno={initialData.personalPorTurno}
       />
 
       {/* Admin Dialogs */}

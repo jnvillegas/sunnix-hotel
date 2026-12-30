@@ -20,7 +20,7 @@ export function PersonalHeroHeader({
           Información del personal
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-          Directorio de legajos, cargos, turnos asignados y credenciales de acceso del personal.
+          Directorio de legajos, cargos y credenciales de acceso del personal.
         </p>
       </div>
 

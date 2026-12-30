@@ -5,8 +5,6 @@ import Image from 'next/image';
 import {
   AtSign,
   Briefcase,
-  Calendar,
-  Clock,
   CreditCard,
   KeyRound,
   Pencil,
@@ -149,20 +147,6 @@ export function PersonalDetailDrawer({
           <Briefcase className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
           <span className="text-muted-foreground">Área:</span>
           <span className="text-foreground font-medium">{empleado.cargo}</span>
-        </div>
-
-        <div className="flex items-center gap-2.5 text-foreground/80">
-          <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span className="text-muted-foreground">Turno asignado:</span>
-          <span className="text-foreground font-medium">{empleado.turno}</span>
-        </div>
-
-        <div className="flex items-center gap-2.5 text-foreground/80">
-          <Clock className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />
-          <span className="text-muted-foreground">Horario:</span>
-          <span className="font-mono text-foreground font-medium">
-            {empleado.horarioProgramado}
-          </span>
         </div>
 
         <div className="flex items-center gap-2.5 text-foreground/80">

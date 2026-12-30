@@ -31,7 +31,7 @@ export function PersonalTable({
   canManage = false,
   onEditEmpleado,
 }: PersonalTableProps) {
-  const columnCount = canManage ? 8 : 7;
+  const columnCount = canManage ? 6 : 5;
 
   return (
     <Card className="rounded-2xl border border-border bg-card overflow-hidden shadow-sm py-0 gap-0 ring-0">
@@ -43,8 +43,6 @@ export function PersonalTable({
               <TableHead className="h-auto py-3.5 px-4 text-muted-foreground">Usuario</TableHead>
               <TableHead className="h-auto py-3.5 px-4 text-muted-foreground">DNI</TableHead>
               <TableHead className="h-auto py-3.5 px-4 text-muted-foreground">Cargo</TableHead>
-              <TableHead className="h-auto py-3.5 px-4 text-muted-foreground">Turno</TableHead>
-              <TableHead className="h-auto py-3.5 px-4 text-muted-foreground">Horario</TableHead>
               <TableHead className="h-auto py-3.5 px-4 text-muted-foreground">Teléfono</TableHead>
               {canManage && (
                 <TableHead className="h-auto py-3.5 px-3 text-right text-muted-foreground">
@@ -154,16 +152,6 @@ export function PersonalTable({
                       >
                         {emp.cargo}
                       </Badge>
-                    </TableCell>
-
-                    {/* Turno */}
-                    <TableCell className="py-3 px-4 text-foreground/80 font-medium">
-                      {emp.turno}
-                    </TableCell>
-
-                    {/* Horario */}
-                    <TableCell className="py-3 px-4 font-mono text-muted-foreground">
-                      {emp.horarioProgramado}
                     </TableCell>
 
                     {/* Teléfono */}

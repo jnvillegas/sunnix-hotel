@@ -45,8 +45,6 @@ const ROLES_USUARIO = [
   'SUPERVISOR',
 ] as const;
 
-const TURNOS_LABORALES = ['Mañana', 'Tarde', 'Noche'] as const;
-
 const emailCheck = z.string().email();
 
 export const loginSchema = z.object({
@@ -73,7 +71,6 @@ export const crearPersonalSchema = z
       .min(2, 'El nombre completo debe tener al menos 2 caracteres.')
       .max(120, 'El nombre completo no puede superar los 120 caracteres.'),
     rol: z.enum(ROLES_USUARIO),
-    turno: z.enum(TURNOS_LABORALES),
     dni: z.string().trim().max(20, 'El DNI no puede superar los 20 caracteres.').optional(),
     telefono: z
       .string()
@@ -131,7 +128,6 @@ export const editarPersonalSchema = z
       .min(2, 'El nombre completo debe tener al menos 2 caracteres.')
       .max(120, 'El nombre completo no puede superar los 120 caracteres.'),
     rol: z.enum(ROLES_USUARIO),
-    turno: z.enum(TURNOS_LABORALES),
     dni: z.string().trim().max(20, 'El DNI no puede superar los 20 caracteres.').optional(),
     telefono: z
       .string()
