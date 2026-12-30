@@ -15,7 +15,7 @@ import type {
   CierreCajaInput,
   ResultadoCierreCaja,
   CierreCajaAuditoriaRow,
-  LogAuditoria,
+  LogAuditoriaConUsuario,
   PasePostaItem,
   Json,
 } from '@/types';
@@ -341,7 +341,7 @@ export async function getHistorialCajasAction(): Promise<CierreCajaAuditoriaRow[
 /**
  * Queries audit logs for the Executive Audit module (ADMIN only).
  */
-export async function getLogsAuditoriaAction(): Promise<LogAuditoria[]> {
+export async function getLogsAuditoriaAction(): Promise<LogAuditoriaConUsuario[]> {
   await requireOperatorSession({ allowedRoles: ['ADMIN'] });
 
   const supabase = await createClient();
@@ -349,7 +349,7 @@ export async function getLogsAuditoriaAction(): Promise<LogAuditoria[]> {
   try {
     const { data, error } = await supabase
       .from('logs_auditoria')
-      .select('id, usuario_id, accion, tabla_afectada, registro_id, detalles, created_at')
+      .select('id, usuario_id, accion, tabla_afectada, registro_id, detalles, created_at, perfiles(nombre_completo)')
       .order('created_at', { ascending: false })
       .limit(100);
 
@@ -357,7 +357,19 @@ export async function getLogsAuditoriaAction(): Promise<LogAuditoria[]> {
       return [];
     }
 
-    return data as LogAuditoria[];
+    return data.map((row) => {
+      const perfil = Array.isArray(row.perfiles) ? row.perfiles[0] : row.perfiles;
+      return {
+        id: row.id,
+        usuario_id: row.usuario_id,
+        accion: row.accion,
+        tabla_afectada: row.tabla_afectada,
+        registro_id: row.registro_id,
+        detalles: row.detalles,
+        created_at: row.created_at,
+        usuario_nombre: perfil?.nombre_completo ?? null,
+      };
+    });
   } catch (err) {
     console.error('Error loading audit logs:', err);
     return [];

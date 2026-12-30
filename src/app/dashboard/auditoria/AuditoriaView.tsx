@@ -18,7 +18,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { CierreCajaAuditoriaRow, LogAuditoria } from '@/types';
+import type { CierreCajaAuditoriaRow, LogAuditoriaConUsuario } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,7 +42,7 @@ import {
 
 interface AuditoriaViewProps {
   cajas: CierreCajaAuditoriaRow[];
-  logs: LogAuditoria[];
+  logs: LogAuditoriaConUsuario[];
   adminNombre: string;
 }
 
@@ -50,7 +50,7 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
   const [activeTab, setActiveTab] = useState<'cajas' | 'logs'>('cajas');
   const [logFilterAction, setLogFilterAction] = useState<string>('TODAS');
   const [logSearchQuery, setLogSearchQuery] = useState<string>('');
-  const [selectedLogDetail, setSelectedLogDetail] = useState<LogAuditoria | null>(null);
+  const [selectedLogDetail, setSelectedLogDetail] = useState<LogAuditoriaConUsuario | null>(null);
 
   // KPIs de Cajas
   const totalCierres = cajas.filter((c) => c.estado === 'CERRADA').length;
@@ -73,6 +73,7 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
       !query ||
       log.accion.toLowerCase().includes(query) ||
       log.tabla_afectada.toLowerCase().includes(query) ||
+      (log.usuario_nombre && log.usuario_nombre.toLowerCase().includes(query)) ||
       (log.registro_id && log.registro_id.toLowerCase().includes(query)) ||
       JSON.stringify(log.detalles || {}).toLowerCase().includes(query);
 
@@ -409,6 +410,7 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
                 <TableHeader className="bg-muted/50 uppercase tracking-wider text-[11px]">
                   <TableRow className="border-border hover:bg-transparent">
                     <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Timestamp</TableHead>
+                    <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Usuario</TableHead>
                     <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Acción Registrada</TableHead>
                     <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Tabla Afectada</TableHead>
                     <TableHead className="py-2.5 px-3 h-auto text-muted-foreground">Registro ID</TableHead>
@@ -418,7 +420,7 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
                 <TableBody>
                   {logsFiltrados.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                      <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                         No se encontraron registros de auditoría coincidentes.
                       </TableCell>
                     </TableRow>
@@ -441,6 +443,10 @@ export function AuditoriaView({ cajas, logs, adminNombre }: AuditoriaViewProps) 
                         <TableRow key={log.id} className="border-border">
                           <TableCell className="py-2.5 px-3 text-muted-foreground">
                             {timestamp}
+                          </TableCell>
+
+                          <TableCell className="py-2.5 px-3 text-foreground">
+                            {log.usuario_nombre || '--'}
                           </TableCell>
 
                           <TableCell className="py-2.5 px-3">
