@@ -92,7 +92,7 @@ function SidebarContent({
       href: '/dashboard/ingresos-egresos',
       icon: ArrowUpDown,
       active: pathname.startsWith('/dashboard/ingresos-egresos'),
-      allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
+      allowedRoles: ['ADMIN'],
     },
     {
       label: 'Limpieza',
@@ -106,7 +106,7 @@ function SidebarContent({
       href: '/dashboard/personal',
       icon: Users,
       active: pathname.startsWith('/dashboard/personal'),
-      allowedRoles: ['ADMIN', 'SUPERVISOR'],
+      allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
     },
     {
       label: 'Reportes',

@@ -228,14 +228,16 @@ export function ExecutiveAlertsTimeline({
                 Actividad reciente del turno
               </CardTitle>
             </div>
-            <CardAction>
-              <Link
-                href="/dashboard/ingresos-egresos"
-                className="text-xs text-primary hover:text-primary/80 font-semibold transition-colors"
-              >
-                Ver libro mayor →
-              </Link>
-            </CardAction>
+            {cajaData.esAdmin && (
+              <CardAction>
+                <Link
+                  href="/dashboard/ingresos-egresos"
+                  className="text-xs text-primary hover:text-primary/80 font-semibold transition-colors"
+                >
+                  Ver libro mayor →
+                </Link>
+              </CardAction>
+            )}
           </CardHeader>
 
           <CardContent className="p-5 pt-4 space-y-3">

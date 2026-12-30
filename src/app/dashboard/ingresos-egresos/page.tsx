@@ -11,7 +11,7 @@ export default async function IngresosEgresosPage() {
     redirect('/login');
   }
 
-  if (session.usuario.rol === 'MUCAMA') {
+  if (session.usuario.rol !== 'ADMIN') {
     redirect(getHomeRouteForRole(session.usuario.rol));
   }
 

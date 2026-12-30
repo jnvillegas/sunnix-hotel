@@ -5,7 +5,13 @@ import { History } from 'lucide-react';
 import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 
-export function CajaTurnoHeroHeader() {
+interface CajaTurnoHeroHeaderProps {
+  showHistorialLink?: boolean;
+}
+
+export function CajaTurnoHeroHeader({
+  showHistorialLink = false,
+}: CajaTurnoHeroHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
       <div>
@@ -17,18 +23,20 @@ export function CajaTurnoHeroHeader() {
         </p>
       </div>
 
-      <Link
-        href="/dashboard/auditoria"
-        className={buttonVariants({
-          variant: 'outline',
-          size: 'lg',
-          className:
-            'h-auto gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm shadow-sm cursor-pointer self-start sm:self-auto',
-        })}
-      >
-        <History className="w-4 h-4 text-muted-foreground" />
-        <span>Historial de cierres</span>
-      </Link>
+      {showHistorialLink && (
+        <Link
+          href="/dashboard/auditoria"
+          className={buttonVariants({
+            variant: 'outline',
+            size: 'lg',
+            className:
+              'h-auto gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs sm:text-sm shadow-sm cursor-pointer self-start sm:self-auto',
+          })}
+        >
+          <History className="w-4 h-4 text-muted-foreground" />
+          <span>Historial de cierres</span>
+        </Link>
+      )}
     </div>
   );
 }

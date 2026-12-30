@@ -114,6 +114,7 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
     data.turnos.find((t) => t.id === selectedTurnoId) || data.turnos[0];
 
   const isCajaAbierta = data.esCajaAbierta;
+  const canEditManualMovements = Boolean(data.puedeEditarMovimientos) && isCajaAbierta;
   const canManageAdminActions = data.esAdmin && isCajaAbierta;
 
   const conciliacionTurno = data.conciliacionTurno;
@@ -263,7 +264,7 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
   return (
     <div className="space-y-6">
       {/* Hero Header with Navigation to History */}
-      <CajaTurnoHeroHeader />
+      <CajaTurnoHeroHeader showHistorialLink={data.esAdmin} />
 
       {actionBanner && (
         <div
@@ -304,7 +305,8 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
               cajaAbierta={isCajaAbierta}
               filtroTipo={filtroTipo}
               onFiltroTipoChange={setFiltroTipo}
-              canManageMovements={canManageAdminActions}
+              canEditMovements={canEditManualMovements}
+              canDeleteMovements={canManageAdminActions}
               onOpenIngresoModal={() => {
                 setMovimientoToEdit(null);
                 setModalMode('INGRESO');

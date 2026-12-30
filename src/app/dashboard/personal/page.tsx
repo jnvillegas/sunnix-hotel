@@ -11,7 +11,11 @@ export default async function PersonalPage() {
     redirect('/login');
   }
 
-  if (session.usuario.rol !== 'ADMIN' && session.usuario.rol !== 'SUPERVISOR') {
+  if (
+    session.usuario.rol !== 'ADMIN' &&
+    session.usuario.rol !== 'SUPERVISOR' &&
+    session.usuario.rol !== 'RECEPCIONISTA'
+  ) {
     redirect(getHomeRouteForRole(session.usuario.rol));
   }
 

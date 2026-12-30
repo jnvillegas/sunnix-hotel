@@ -145,7 +145,7 @@ function getActionErrorMessage(err: unknown, fallback: string): string {
 
 export async function getInformacionPersonalAction(): Promise<PersonalInfoData> {
   await requireOperatorSession({
-    allowedRoles: ['ADMIN', 'SUPERVISOR'],
+    allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
   });
 
   try {

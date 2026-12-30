@@ -497,6 +497,7 @@ export interface CajaPorTurnoData {
   cajaSesionId: string | null;
   esCajaAbierta: boolean;
   esAdmin: boolean;
+  puedeEditarMovimientos?: boolean;
   puedeEditarObservaciones: boolean;
   turnos: TurnoInfo[];
   turnoActivoId: string;

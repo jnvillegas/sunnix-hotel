@@ -38,7 +38,8 @@ interface MovimientosTableProps {
   cajaAbierta?: boolean;
   filtroTipo: FiltroTipoMovimiento;
   onFiltroTipoChange: (filtro: FiltroTipoMovimiento) => void;
-  canManageMovements?: boolean;
+  canEditMovements?: boolean;
+  canDeleteMovements?: boolean;
   onOpenIngresoModal: () => void;
   onOpenEgresoModal: () => void;
   onEditMovimiento?: (mov: MovimientoCajaItem) => void;
@@ -54,7 +55,8 @@ export function MovimientosTable({
   cajaAbierta = true,
   filtroTipo,
   onFiltroTipoChange,
-  canManageMovements = false,
+  canEditMovements = false,
+  canDeleteMovements = false,
   onOpenIngresoModal,
   onOpenEgresoModal,
   onEditMovimiento,
@@ -224,7 +226,8 @@ export function MovimientosTable({
           ) : (
             filteredMovimientos.map((mov) => {
               const isIngreso = mov.tipo === 'INGRESO';
-              const canEditRow = canManageMovements && Boolean(mov.esManual);
+              const canEditRow = canEditMovements && Boolean(mov.esManual);
+              const canDeleteRow = canDeleteMovements && Boolean(mov.esManual);
 
               return (
                 <TableRow
@@ -296,37 +299,41 @@ export function MovimientosTable({
 
                   {/* Acciones */}
                   <TableCell className="py-3 px-3.5 text-center">
-                    {canEditRow ? (
+                    {canEditRow || canDeleteRow ? (
                       <div className="inline-flex items-center justify-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Editar movimiento ${mov.concepto}`}
-                          title="Editar movimiento"
-                          onClick={() => onEditMovimiento?.(mov)}
-                          className="text-muted-foreground hover:text-primary cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Eliminar movimiento ${mov.concepto}`}
-                          title="Eliminar movimiento"
-                          onClick={() => onDeleteMovimiento?.(mov)}
-                          className="text-muted-foreground hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
+                        {canEditRow && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={`Editar movimiento ${mov.concepto}`}
+                            title="Editar movimiento"
+                            onClick={() => onEditMovimiento?.(mov)}
+                            className="text-muted-foreground hover:text-primary cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
+                        {canDeleteRow && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={`Eliminar movimiento ${mov.concepto}`}
+                            title="Eliminar movimiento"
+                            onClick={() => onDeleteMovimiento?.(mov)}
+                            className="text-muted-foreground hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
                       </div>
                     ) : (
                       <span
                         className="text-muted-foreground/60 select-none"
                         title={
                           mov.esManual
-                            ? 'Solo administradores con caja abierta pueden modificar movimientos'
+                            ? 'Solo se pueden modificar movimientos manuales en una caja abierta'
                             : 'Cobro de estadía (no editable)'
                         }
                       >

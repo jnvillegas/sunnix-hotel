@@ -290,6 +290,7 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
       cajaSesionId: null,
       esCajaAbierta: false,
       esAdmin,
+      puedeEditarMovimientos: false,
       puedeEditarObservaciones: false,
       turnos,
       turnoActivoId,
@@ -394,7 +395,9 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
     try {
       const { data: movRows } = await supabase
         .from('movimientos_caja')
-        .select('id, tipo, concepto, metodo_pago, monto, comprobante_numero, created_at')
+        .select(
+          'id, tipo, concepto, metodo_pago, monto, comprobante_numero, es_extraordinario, usuario_id, created_at'
+        )
         .eq('caja_sesion_id', sesionId)
         .order('created_at', { ascending: false });
       return movRows || [];
@@ -527,7 +530,7 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
         medioPago,
         importe,
         usuarioNombre: responsableNombre,
-        esManual: true,
+        esManual: esAdmin || (!mov.es_extraordinario && mov.usuario_id === operatorSession.usuario.id),
         observaciones: mov.comprobante_numero || undefined,
       },
     });
@@ -602,12 +605,14 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
   const puedeEditarObservaciones =
     sesion.estado === 'ABIERTA' &&
     (esAdmin || sesion.usuario_id === operatorSession.usuario.id);
+  const puedeEditarMovimientos = puedeEditarObservaciones;
 
   // Arqueo Ciego redaction: hide theoretical balances, initial float, and movement amounts from non-ADMIN roles
   return {
     cajaSesionId: sesion.id,
     esCajaAbierta: sesion.estado === 'ABIERTA',
     esAdmin,
+    puedeEditarMovimientos,
     puedeEditarObservaciones,
     turnos,
     turnoActivoId,
@@ -751,13 +756,13 @@ export async function editarMovimientoManualAction(
   let sesion: EstadoSesionOperativa;
   try {
     sesion = await requireOperatorSession({
-      allowedRoles: ['ADMIN'],
+      allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
     });
   } catch (err) {
     if (err instanceof AuthorizationError) {
       return { success: false, error: err.message };
     }
-    return { success: false, error: 'Solo los administradores pueden editar movimientos.' };
+    return { success: false, error: 'No tiene permisos para editar movimientos.' };
   }
 
   const parsed = editarMovimientoCajaSchema.safeParse({
@@ -782,7 +787,9 @@ export async function editarMovimientoManualAction(
   try {
     const { data: existing, error: fetchErr } = await supabase
       .from('movimientos_caja')
-      .select('id, caja_sesion_id, tipo, concepto, metodo_pago, monto, comprobante_numero')
+      .select(
+        'id, caja_sesion_id, usuario_id, tipo, concepto, metodo_pago, monto, comprobante_numero, es_extraordinario'
+      )
       .eq('id', parsed.data.movimientoId)
       .maybeSingle();
 
@@ -792,7 +799,7 @@ export async function editarMovimientoManualAction(
 
     const { data: parentCaja, error: cajaErr } = await supabase
       .from('cajas_sesion')
-      .select('id, estado')
+      .select('id, estado, usuario_id')
       .eq('id', existing.caja_sesion_id)
       .maybeSingle();
 
@@ -803,10 +810,26 @@ export async function editarMovimientoManualAction(
       };
     }
 
+    if (sesion.usuario.rol !== 'ADMIN') {
+      const isOwnOpenShift =
+        parentCaja.usuario_id === sesion.usuario.id &&
+        existing.usuario_id === sesion.usuario.id;
+      const isManualShiftMovement =
+        !existing.es_extraordinario &&
+        (existing.tipo === 'INGRESO' || existing.tipo === 'EGRESO');
+
+      if (!isOwnOpenShift || !isManualShiftMovement) {
+        return {
+          success: false,
+          error: 'Solo puede editar movimientos manuales de su propia caja abierta.',
+        };
+      }
+    }
+
     const metodoPagoDb =
       parsed.data.medioPago === 'Efectivo' ? 'EFECTIVO' : 'TARJETA_DEBITO';
 
-    const { error: updateErr } = await supabase
+    const { data: updated, error: updateErr } = await supabase
       .from('movimientos_caja')
       .update({
         tipo: parsed.data.tipo,
@@ -815,10 +838,14 @@ export async function editarMovimientoManualAction(
         monto: parsed.data.monto,
         comprobante_numero: parsed.data.observaciones || null,
       })
-      .eq('id', parsed.data.movimientoId);
+      .eq('id', parsed.data.movimientoId)
+      .select('id')
+      .maybeSingle();
 
-    if (updateErr) {
-      console.error('Error updating manual movement:', updateErr);
+    if (updateErr || !updated) {
+      if (updateErr) {
+        console.error('Error updating manual movement:', updateErr);
+      }
       return { success: false, error: 'No se pudo actualizar el movimiento.' };
     }
 

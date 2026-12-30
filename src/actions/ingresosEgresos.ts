@@ -140,7 +140,7 @@ export async function getIngresosEgresosAction(
   periodoInput?: Partial<IngresosEgresosPeriodo>
 ): Promise<IngresosEgresosPageData> {
   const sesion = await requireOperatorSession({
-    allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
+    allowedRoles: ['ADMIN'],
   });
 
   const periodo = resolvePeriodo(periodoInput);
@@ -153,9 +153,6 @@ export async function getIngresosEgresosAction(
   const timedMovimientos: Array<{ timestamp: number; item: MovimientoFinancieroItem }> = [];
   let prevTotalIngresos = 0;
   let prevTotalEgresos = 0;
-
-  const isRecepcionista = sesion.usuario.rol === 'RECEPCIONISTA';
-  const shouldSkipPagos = isRecepcionista && !sesion.caja_activa;
 
   const buildErrorResult = (): IngresosEgresosPageData => ({
     periodo,
@@ -173,7 +170,7 @@ export async function getIngresosEgresosAction(
   });
 
   try {
-    let pagosQuery = supabase
+    const pagosQuery = supabase
       .from('pagos_estadia')
       .select(`
         id,
@@ -192,7 +189,7 @@ export async function getIngresosEgresosAction(
       .lt('created_at', endIso)
       .order('created_at', { ascending: false });
 
-    let movQuery = supabase
+    const movQuery = supabase
       .from('movimientos_caja')
       .select(`
         id,
@@ -212,26 +209,17 @@ export async function getIngresosEgresosAction(
       .lt('created_at', endIso)
       .order('created_at', { ascending: false });
 
-    let prevPagosQuery = supabase
+    const prevPagosQuery = supabase
       .from('pagos_estadia')
       .select('monto')
       .gte('created_at', prevStartIso)
       .lt('created_at', prevEndIso);
 
-    let prevMovQuery = supabase
+    const prevMovQuery = supabase
       .from('movimientos_caja')
       .select('tipo, monto')
       .gte('created_at', prevStartIso)
       .lt('created_at', prevEndIso);
-
-    if (isRecepcionista) {
-      if (sesion.caja_activa) {
-        pagosQuery = pagosQuery.eq('caja_sesion_id', sesion.caja_activa.id);
-        prevPagosQuery = prevPagosQuery.eq('caja_sesion_id', sesion.caja_activa.id);
-      }
-      movQuery = movQuery.eq('usuario_id', sesion.usuario.id);
-      prevMovQuery = prevMovQuery.eq('usuario_id', sesion.usuario.id);
-    }
 
     const [
       { data: pagosData, error: pagosError },
@@ -239,9 +227,9 @@ export async function getIngresosEgresosAction(
       { data: prevPagosData, error: prevPagosError },
       { data: prevMovData, error: prevMovError },
     ] = await Promise.all([
-      shouldSkipPagos ? Promise.resolve({ data: [], error: null }) : pagosQuery,
+      pagosQuery,
       movQuery,
-      shouldSkipPagos ? Promise.resolve({ data: [], error: null }) : prevPagosQuery,
+      prevPagosQuery,
       prevMovQuery,
     ]);
 
@@ -368,7 +356,7 @@ export async function registrarMovimientoExtraordinarioAction(input: {
   let sesion: EstadoSesionOperativa;
   try {
     sesion = await requireOperatorSession({
-      allowedRoles: ['ADMIN', 'SUPERVISOR', 'RECEPCIONISTA'],
+      allowedRoles: ['ADMIN'],
       requireOpenCaja: true,
     });
   } catch (err) {

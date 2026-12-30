@@ -211,7 +211,9 @@ export function TopBar({
                   </Menu.Item>
                 )}
 
-                {(rolCode === 'ADMIN' || rolCode === 'SUPERVISOR') && (
+                {(rolCode === 'ADMIN' ||
+                  rolCode === 'SUPERVISOR' ||
+                  rolCode === 'RECEPCIONISTA') && (
                   <Menu.Item
                     onClick={() => router.push('/dashboard/personal')}
                     className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground cursor-pointer outline-none"
