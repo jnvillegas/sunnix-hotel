@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { USERNAME_REGEX } from '@/lib/auth/username';
 
 export const ARS_DENOMINATIONS = [
   10, 20, 50, 100, 200, 500, 1000, 2000, 10000, 20000,
@@ -37,9 +38,158 @@ const pgUuid = (message: string) => z.string().regex(PG_UUID_REGEX, message);
 const IPV4_OR_LOCAL_HOST_REGEX =
   /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}|[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)$/;
 
+const ROLES_USUARIO = [
+  'ADMIN',
+  'RECEPCIONISTA',
+  'MUCAMA',
+  'SUPERVISOR',
+] as const;
+
+const TURNOS_LABORALES = ['Mañana', 'Tarde', 'Noche'] as const;
+
+const emailCheck = z.string().email();
+
 export const loginSchema = z.object({
-  email: z.string().trim().email('Ingrese un correo electrónico válido.').max(254),
+  identifier: z
+    .string()
+    .trim()
+    .min(1, 'Ingrese su usuario o correo electrónico.')
+    .max(254)
+    .refine((value) => {
+      const normalized = value.toLowerCase();
+      if (normalized.includes('@')) {
+        return emailCheck.safeParse(normalized).success;
+      }
+      return USERNAME_REGEX.test(normalized);
+    }, 'Ingrese un usuario válido (3 a 32 caracteres: letras, números, ".", "_" o "-") o un correo electrónico válido.'),
   password: z.string().min(1, 'Ingrese su contraseña.').max(256),
+});
+
+export const crearPersonalSchema = z
+  .object({
+    nombre_completo: z
+      .string()
+      .trim()
+      .min(2, 'El nombre completo debe tener al menos 2 caracteres.')
+      .max(120, 'El nombre completo no puede superar los 120 caracteres.'),
+    rol: z.enum(ROLES_USUARIO),
+    turno: z.enum(TURNOS_LABORALES),
+    dni: z.string().trim().max(20, 'El DNI no puede superar los 20 caracteres.').optional(),
+    telefono: z
+      .string()
+      .trim()
+      .max(40, 'El teléfono no puede superar los 40 caracteres.')
+      .optional(),
+    tiene_acceso: z.boolean().default(true),
+    username: z.string().trim().optional(),
+    password: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const requiresAccess = data.rol !== 'MUCAMA' || data.tiene_acceso;
+    if (!requiresAccess) {
+      return;
+    }
+
+    const normalizedUsername = (data.username ?? '').trim().toLowerCase();
+    if (!normalizedUsername) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'El nombre de usuario es obligatorio para habilitar el acceso.',
+        path: ['username'],
+      });
+    } else if (!USERNAME_REGEX.test(normalizedUsername)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          'El usuario debe tener entre 3 y 32 caracteres y solo puede incluir letras minúsculas, números, ".", "_" o "-".',
+        path: ['username'],
+      });
+    }
+
+    const pwd = data.password ?? '';
+    if (pwd.length < 8) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'La contraseña debe tener al menos 8 caracteres.',
+        path: ['password'],
+      });
+    } else if (pwd.length > 128) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'La contraseña no puede superar los 128 caracteres.',
+        path: ['password'],
+      });
+    }
+  });
+
+export const editarPersonalSchema = z
+  .object({
+    id: pgUuid('Identificador de personal inválido.'),
+    nombre_completo: z
+      .string()
+      .trim()
+      .min(2, 'El nombre completo debe tener al menos 2 caracteres.')
+      .max(120, 'El nombre completo no puede superar los 120 caracteres.'),
+    rol: z.enum(ROLES_USUARIO),
+    turno: z.enum(TURNOS_LABORALES),
+    dni: z.string().trim().max(20, 'El DNI no puede superar los 20 caracteres.').optional(),
+    telefono: z
+      .string()
+      .trim()
+      .max(40, 'El teléfono no puede superar los 40 caracteres.')
+      .optional(),
+    habilitar_acceso: z.boolean().optional(),
+    username: z.string().trim().optional(),
+    password: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.habilitar_acceso) {
+      return;
+    }
+
+    const normalizedUsername = (data.username ?? '').trim().toLowerCase();
+    if (!normalizedUsername) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'El nombre de usuario es obligatorio para habilitar el acceso.',
+        path: ['username'],
+      });
+    } else if (!USERNAME_REGEX.test(normalizedUsername)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          'El usuario debe tener entre 3 y 32 caracteres y solo puede incluir letras minúsculas, números, ".", "_" o "-".',
+        path: ['username'],
+      });
+    }
+
+    const pwd = data.password ?? '';
+    if (pwd.length < 8) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'La contraseña debe tener al menos 8 caracteres.',
+        path: ['password'],
+      });
+    } else if (pwd.length > 128) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'La contraseña no puede superar los 128 caracteres.',
+        path: ['password'],
+      });
+    }
+  });
+
+export const resetPasswordPersonalSchema = z.object({
+  id: pgUuid('Identificador de personal inválido.'),
+  password: z
+    .string()
+    .min(8, 'La contraseña debe tener al menos 8 caracteres.')
+    .max(128, 'La contraseña no puede superar los 128 caracteres.'),
+});
+
+export const toggleActivoPersonalSchema = z.object({
+  id: pgUuid('Identificador de personal inválido.'),
+  activo: z.boolean(),
 });
 
 export const cambiarMiPasswordSchema = z

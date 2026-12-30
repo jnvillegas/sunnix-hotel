@@ -370,12 +370,15 @@ export interface PersonalInfoItem {
   id: string;
   nombreCompleto: string;
   avatarUrl: string;
+  username: string | null;
   dni: string;
   telefono: string;
   cargo: RolColaborador;
+  rol: RolUsuario;
   turno: TurnoLaboral;
   horarioProgramado: string;
   activo: boolean;
+  tieneAcceso: boolean;
 }
 
 export interface PersonalPorCargoItem {

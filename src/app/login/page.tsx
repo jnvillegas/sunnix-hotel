@@ -99,18 +99,21 @@ export default function LoginPage() {
             <form action={formAction} className="space-y-5">
               <div className="space-y-2">
                 <label
-                  htmlFor="email"
+                  htmlFor="identifier"
                   className="block text-sm font-medium text-foreground"
                 >
-                  Correo electrónico
+                  Usuario o correo
                 </label>
                 <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
+                  id="identifier"
+                  name="identifier"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   required
-                  placeholder="Ingresá tu correo"
+                  placeholder="Ingrese su usuario o correo"
                   className="h-11 rounded-xl border-border bg-background px-3.5 text-sm transition-colors duration-200"
                 />
               </div>

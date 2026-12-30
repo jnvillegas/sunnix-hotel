@@ -19,7 +19,11 @@ export default async function PersonalPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      <PersonalView initialData={initialData} />
+      <PersonalView
+        initialData={initialData}
+        usuarioRol={session.usuario.rol}
+        currentUserId={session.usuario.id}
+      />
     </div>
   );
 }

@@ -39,6 +39,8 @@ export type TipoTurno = 'TURNO_BASE' | 'PERNOCTE' | 'FRACCION';
 
 export type TurnoCaja = 'MANANA' | 'TARDE' | 'NOCHE';
 
+export type TurnoPersonal = 'Mañana' | 'Tarde' | 'Noche';
+
 export interface Database {
   public: {
     Tables: {
@@ -48,6 +50,10 @@ export interface Database {
           nombre_completo: string;
           rol: RolUsuario;
           activo: boolean;
+          username: string | null;
+          dni: string | null;
+          telefono: string | null;
+          turno: TurnoPersonal;
           created_at: string;
           updated_at: string;
         };
@@ -56,6 +62,10 @@ export interface Database {
           nombre_completo: string;
           rol?: RolUsuario;
           activo?: boolean;
+          username?: string | null;
+          dni?: string | null;
+          telefono?: string | null;
+          turno?: TurnoPersonal;
           created_at?: string;
           updated_at?: string;
         };
@@ -64,6 +74,10 @@ export interface Database {
           nombre_completo?: string;
           rol?: RolUsuario;
           activo?: boolean;
+          username?: string | null;
+          dni?: string | null;
+          telefono?: string | null;
+          turno?: TurnoPersonal;
           created_at?: string;
           updated_at?: string;
         };

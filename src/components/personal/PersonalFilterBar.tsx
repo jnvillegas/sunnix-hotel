@@ -86,7 +86,7 @@ export function PersonalFilterBar({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar por nombre o DNI..."
+          placeholder="Buscar por nombre, usuario o DNI..."
           className="h-8 rounded-xl bg-card pl-9 pr-3 text-xs md:text-xs text-foreground"
         />
       </div>

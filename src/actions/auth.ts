@@ -3,6 +3,7 @@
 import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { getAuthenticatedSession } from '@/lib/auth/sessionGuard';
+import { resolveLoginEmail } from '@/lib/auth/username';
 import {
   cambiarMiPasswordSchema,
   loginSchema,
@@ -37,8 +38,9 @@ async function getClientIp(): Promise<string> {
 }
 
 export async function loginAction(formData: FormData): Promise<AuthActionResult> {
+  const rawIdentifier = formData.get('identifier') ?? formData.get('email') ?? '';
   const parsed = loginSchema.safeParse({
-    email: String(formData.get('email') ?? ''),
+    identifier: String(rawIdentifier),
     password: String(formData.get('password') ?? ''),
   });
 
@@ -46,23 +48,24 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
     return {
       error:
         parsed.error.issues[0]?.message ||
-        'Por favor ingrese correo electrónico y contraseña.',
+        'Por favor ingrese su usuario o correo y contraseña.',
     };
   }
 
-  const email = parsed.data.email.toLowerCase();
+  const normalizedIdentifier = parsed.data.identifier.trim().toLowerCase();
+  const resolvedEmail = resolveLoginEmail(normalizedIdentifier);
   const password = parsed.data.password;
 
   const clientIp = await getClientIp();
-  const emailBucketKey = `email:${email}`;
+  const identifierBucketKey = `email:${resolvedEmail}`;
   const ipBucketKey = `ip:${clientIp}`;
 
-  const emailRateStatus = checkRateLimit(emailBucketKey, 5);
+  const identifierRateStatus = checkRateLimit(identifierBucketKey, 5);
   const ipRateStatus = checkRateLimit(ipBucketKey, 20);
 
-  if (!emailRateStatus.allowed || !ipRateStatus.allowed) {
+  if (!identifierRateStatus.allowed || !ipRateStatus.allowed) {
     const retrySeconds = Math.max(
-      emailRateStatus.retryAfterSeconds,
+      identifierRateStatus.retryAfterSeconds,
       ipRateStatus.retryAfterSeconds
     );
     const minutes = Math.max(1, Math.ceil(retrySeconds / 60));
@@ -75,20 +78,20 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
     const supabase = await createClient();
 
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: resolvedEmail,
       password,
     });
 
     if (error) {
-      recordRateLimitFailure(emailBucketKey);
+      recordRateLimitFailure(identifierBucketKey);
       recordRateLimitFailure(ipBucketKey);
       return { error: 'Credenciales inválidas.' };
     }
 
-    resetRateLimit(emailBucketKey);
+    resetRateLimit(identifierBucketKey);
   } catch (err) {
     console.error('Authentication error:', err);
-    recordRateLimitFailure(emailBucketKey);
+    recordRateLimitFailure(identifierBucketKey);
     recordRateLimitFailure(ipBucketKey);
     return { error: 'Credenciales inválidas.' };
   }
