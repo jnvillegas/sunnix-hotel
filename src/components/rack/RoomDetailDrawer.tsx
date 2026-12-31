@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import type { HabitacionCardData } from '@/types';
 import { getRoomPhotos } from '@/lib/rooms/roomPhotos';
+import { formatDuracionMinutos } from '@/lib/tariffs/hotelMatrix';
+import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,25 +19,56 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   LogOut,
   Pencil,
   PlusCircle,
 } from 'lucide-react';
 
+const WARNING_THRESHOLD_MS = 15 * 60 * 1000;
+
+const TIME_FORMATTER = new Intl.DateTimeFormat('es-AR', {
+  timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+function formatMinutesLabel(totalMinutes: number): string {
+  const safeMinutes = Math.max(0, Math.floor(totalMinutes));
+  const hours = Math.floor(safeMinutes / 60);
+  const minutes = safeMinutes % 60;
+  if (hours === 0) return `${minutes} min`;
+  if (minutes === 0) return `${hours} h`;
+  return `${hours} h ${minutes} min`;
+}
+
+function formatTime(iso?: string | null): string {
+  if (!iso) return '--:--';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '--:--';
+  return TIME_FORMATTER.format(d);
+}
+
 interface RoomDetailDrawerProps {
   room: HabitacionCardData | null;
   isAdmin?: boolean;
+  isFinishingCleaning?: boolean;
   onClose: () => void;
   onCheckIn: (room: HabitacionCardData) => void;
   onCheckOut: (room: HabitacionCardData) => void;
   onRoomService: (room: HabitacionCardData) => void;
-  onFinishCleaning?: (room: HabitacionCardData) => void;
+  onFinishCleaning?: (
+    room: HabitacionCardData,
+    observaciones?: string
+  ) => void | Promise<void>;
   onEditRoom?: (room: HabitacionCardData) => void;
 }
 
 export function RoomDetailDrawer({
   room,
   isAdmin = false,
+  isFinishingCleaning = false,
   onClose,
   onCheckIn,
   onCheckOut,
@@ -45,18 +78,45 @@ export function RoomDetailDrawer({
 }: RoomDetailDrawerProps) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [observaciones, setObservaciones] = useState('');
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   const photos = room ? getRoomPhotos(room.numero, room.fotos) : [];
+  const isOcupada =
+    room?.estado_actual === 'OCUPADA' ||
+    room?.estado_actual === 'POR_VENCER' ||
+    room?.estado_actual === 'EN_COBRO';
+  const hasActiveStay = Boolean(isOcupada && room?.estadia_activa);
 
   useEffect(() => {
     setPhotoIndex(0);
-  }, [room?.id]);
+    setObservaciones('');
+  }, [room?.id, room?.estado_actual]);
 
   useEffect(() => {
     if (photos.length > 0 && photoIndex >= photos.length) {
       setPhotoIndex(0);
     }
   }, [photoIndex, photos.length]);
+
+  useEffect(() => {
+    if (!hasActiveStay) {
+      setNowMs(null);
+      return;
+    }
+
+    const initialTimer = setTimeout(() => {
+      setNowMs(Date.now());
+    }, 0);
+
+    const interval = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [hasActiveStay, room?.estadia_activa?.id]);
 
   if (!room) return null;
 
@@ -65,7 +125,6 @@ export function RoomDetailDrawer({
   const nextPhoto = () => setPhotoIndex((prev) => (prev + 1) % photos.length);
   const prevPhoto = () => setPhotoIndex((prev) => (prev - 1 + photos.length) % photos.length);
 
-  const isOcupada = room.estado_actual === 'OCUPADA' || room.estado_actual === 'POR_VENCER';
   const isLibre = room.estado_actual === 'LIBRE';
   const isLimpieza = room.estado_actual === 'LIMPIEZA';
 
@@ -104,17 +163,48 @@ export function RoomDetailDrawer({
     className: 'bg-muted border-border text-muted-foreground',
   };
 
-  // Cálculos de horarios si está ocupada
-  const formatTime = (iso?: string | null, fallback = '14:30') => {
-    if (!iso) return fallback;
-    const d = new Date(iso);
-    const h = String(d.getHours()).padStart(2, '0');
-    const m = String(d.getMinutes()).padStart(2, '0');
-    return `${h}:${m}`;
-  };
+  const horaIngreso = formatTime(room.estadia_activa?.fecha_ingreso);
+  const horaSalidaPrevista = formatTime(room.estadia_activa?.fecha_vencimiento_estimada);
 
-  const horaIngreso = formatTime(room.estadia_activa?.fecha_ingreso, '14:30');
-  const horaSalidaPrevista = formatTime(room.estadia_activa?.fecha_vencimiento_estimada, '17:30');
+  const ingresoMs = room.estadia_activa?.fecha_ingreso
+    ? new Date(room.estadia_activa.fecha_ingreso).getTime()
+    : Number.NaN;
+  const vencimientoMs = room.estadia_activa?.fecha_vencimiento_estimada
+    ? new Date(room.estadia_activa.fecha_vencimiento_estimada).getTime()
+    : Number.NaN;
+
+  const hasValidElapsed = nowMs !== null && !Number.isNaN(ingresoMs);
+  const hasValidRemaining = nowMs !== null && !Number.isNaN(vencimientoMs);
+
+  const elapsedMs = hasValidElapsed ? Math.max(0, nowMs - ingresoMs) : null;
+  const remainingMs = hasValidRemaining ? vencimientoMs - nowMs : null;
+
+  const isOverdue = remainingMs !== null && remainingMs <= 0;
+  const isNearExpiry =
+    remainingMs !== null && remainingMs > 0 && remainingMs <= WARNING_THRESHOLD_MS;
+
+  const tiempoTranscurridoStr =
+    elapsedMs !== null ? formatMinutesLabel(Math.floor(elapsedMs / 60000)) : '--';
+
+  const tiempoRestanteStr = (() => {
+    if (remainingMs === null) return '--';
+    if (remainingMs <= 0) {
+      const overdueMinutes = Math.floor(Math.abs(remainingMs) / 60000);
+      return overdueMinutes > 0
+        ? `Vencida (+${formatMinutesLabel(overdueMinutes)})`
+        : '0 min (Vencida)';
+    }
+    return formatMinutesLabel(Math.ceil(remainingMs / 60000));
+  })();
+
+  const tarifaBaseBloque = room.categoria.tarifa_base_bloque ?? 0;
+  const duracionBloqueMin = room.categoria.duracion_bloque_minutos ?? 0;
+  const tarifaBaseStr =
+    tarifaBaseBloque > 0
+      ? duracionBloqueMin > 0
+        ? `$ ${tarifaBaseBloque.toLocaleString('es-AR')} / ${formatDuracionMinutos(duracionBloqueMin)}`
+        : `$ ${tarifaBaseBloque.toLocaleString('es-AR')}`
+      : '—';
 
   const consumosMonto = room.estadia_activa?.monto_consumos || 0;
 
@@ -218,7 +308,7 @@ export function RoomDetailDrawer({
         <div className="text-right">
           <span className="text-[11px] text-muted-foreground block">Tarifa Base</span>
           <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-            $ 6.000 / hora
+            {tarifaBaseStr}
           </span>
         </div>
       </div>
@@ -248,18 +338,64 @@ export function RoomDetailDrawer({
             <span className="font-mono text-card-foreground">{horaSalidaPrevista} hs</span>
           </div>
 
-          <div className="flex items-center justify-between py-1 px-2 rounded-lg bg-red-500/10 border border-red-500/25">
-            <span className="text-red-700 dark:text-red-400 font-medium">
+          <div
+            className={`flex items-center justify-between ${
+              isOverdue
+                ? 'py-1 px-2 rounded-lg bg-red-500/10 border border-red-500/25'
+                : 'text-foreground'
+            }`}
+          >
+            <span
+              className={
+                isOverdue
+                  ? 'text-red-700 dark:text-red-400 font-medium'
+                  : 'text-muted-foreground'
+              }
+            >
               Tiempo transcurrido:
             </span>
-            <span className="font-mono font-bold text-red-700 dark:text-red-400">
-              2 h 15 min
+            <span
+              className={`font-mono ${
+                isOverdue
+                  ? 'font-bold text-red-700 dark:text-red-400'
+                  : 'font-semibold text-card-foreground'
+              }`}
+            >
+              {tiempoTranscurridoStr}
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-foreground">
-            <span className="text-muted-foreground">Tiempo restante:</span>
-            <span className="font-mono text-card-foreground">1 h 15 min</span>
+          <div
+            className={`flex items-center justify-between ${
+              isOverdue
+                ? 'py-1 px-2 rounded-lg bg-red-500/10 border border-red-500/25'
+                : isNearExpiry
+                  ? 'py-1 px-2 rounded-lg bg-amber-500/10 border border-amber-500/25'
+                  : 'text-foreground'
+            }`}
+          >
+            <span
+              className={
+                isOverdue
+                  ? 'text-red-700 dark:text-red-400 font-medium'
+                  : isNearExpiry
+                    ? 'text-amber-700 dark:text-amber-400 font-medium'
+                    : 'text-muted-foreground'
+              }
+            >
+              Tiempo restante:
+            </span>
+            <span
+              className={`font-mono ${
+                isOverdue
+                  ? 'font-bold text-red-700 dark:text-red-400'
+                  : isNearExpiry
+                    ? 'font-bold text-amber-700 dark:text-amber-400'
+                    : 'text-card-foreground'
+              }`}
+            >
+              {tiempoRestanteStr}
+            </span>
           </div>
 
           <div className="flex items-center justify-between text-foreground pt-1">
@@ -327,11 +463,21 @@ export function RoomDetailDrawer({
         {isLimpieza && onFinishCleaning && (
           <Button
             type="button"
-            onClick={() => onFinishCleaning(room)}
+            disabled={isFinishingCleaning}
+            onClick={() => onFinishCleaning(room, observaciones)}
             className="w-full h-10 rounded-xl font-bold text-xs uppercase tracking-wide bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm cursor-pointer gap-2"
           >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Marcar como finalizada (Liberar)</span>
+            {isFinishingCleaning ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Finalizando...</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Marcar como finalizada (Liberar)</span>
+              </>
+            )}
           </Button>
         )}
 

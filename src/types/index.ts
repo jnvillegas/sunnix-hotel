@@ -75,9 +75,12 @@ export interface HabitacionCardData {
   nombre?: string | null;
   fotos?: string[];
   estado_actual: EstadoHabitacion;
+  updated_at?: string | null;
   categoria: {
     id: string;
     nombre: string;
+    tarifa_base_bloque?: number | null;
+    duracion_bloque_minutos?: number | null;
   };
   estadia_activa: {
     id: string;

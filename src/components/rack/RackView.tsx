@@ -7,6 +7,7 @@ import type { HabitacionCardData, HotelConfiguracionData } from '@/types';
 import type { CategoriaHabitacionOption } from '@/actions/rack';
 import { WORK_SHIFTS, formatShiftOptionLabel } from '@/lib/shifts/workShifts';
 import { useRackRealtime } from '@/hooks/useRackRealtime';
+import { finalizarLimpiezaAction } from '@/actions/limpieza';
 import { HabitacionesKPICards } from './HabitacionesKPICards';
 import { RoomPhotoCard } from './RoomPhotoCard';
 import { RoomListTable } from './RoomListTable';
@@ -36,10 +37,8 @@ import {
   Plus,
   LayoutGrid,
   List,
-  Sparkles,
   X,
-  Radio,
-  SlidersHorizontal,
+  AlertCircle,
 } from 'lucide-react';
 
 interface RackViewProps {
@@ -75,8 +74,9 @@ export function RackView({
   const [checkInRoom, setCheckInRoom] = useState<HabitacionCardData | null>(null);
   const [checkOutRoom, setCheckOutRoom] = useState<HabitacionCardData | null>(null);
   const [roomServiceRoom, setRoomServiceRoom] = useState<HabitacionCardData | null>(null);
-  const [limpiezaRoom, setLimpiezaRoom] = useState<HabitacionCardData | null>(null);
   const [editRoom, setEditRoom] = useState<HabitacionCardData | null>(null);
+  const [isFinishingCleaning, setIsFinishingCleaning] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Filtrado reactivo de habitaciones
   const filteredRooms = useMemo(() => {
@@ -175,6 +175,42 @@ export function RackView({
     }
   };
 
+  const handleFinishCleaning = async (
+    room: HabitacionCardData,
+    observaciones?: string
+  ) => {
+    if (isFinishingCleaning) return;
+    setActionError(null);
+    setIsFinishingCleaning(true);
+
+    try {
+      const res = await finalizarLimpiezaAction({
+        habitacionId: room.id,
+        observaciones: observaciones?.trim() || undefined,
+      });
+
+      if (!res.success) {
+        setActionError(
+          res.error || 'No se pudo finalizar la limpieza de la habitación.'
+        );
+        return;
+      }
+
+      const updatedRoom: HabitacionCardData = {
+        ...room,
+        estado_actual: 'LIBRE',
+        updated_at: new Date().toISOString(),
+      };
+      updateRoom(room.id, () => updatedRoom);
+      setDrawerRoom((prev) => (prev?.id === room.id ? updatedRoom : prev));
+      router.refresh();
+    } catch {
+      setActionError('Ocurrió un error inesperado al finalizar la limpieza.');
+    } finally {
+      setIsFinishingCleaning(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* 1. Hero Header */}
@@ -197,6 +233,27 @@ export function RackView({
           <span>Registrar estadía</span>
         </Button>
       </div>
+
+      {/* Error Alert Banner */}
+      {actionError && (
+        <div
+          role="alert"
+          className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Cerrar alerta"
+            className="text-destructive/80 hover:text-destructive shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* 2. Top 5 KPI Cards Row */}
       <HabitacionesKPICards
@@ -354,6 +411,7 @@ export function RackView({
             <RoomDetailDrawer
               room={drawerRoom}
               isAdmin={isAdmin}
+              isFinishingCleaning={isFinishingCleaning}
               onClose={() => {
                 setDrawerRoom(null);
                 setMobileDrawerOpen(false);
@@ -362,14 +420,7 @@ export function RackView({
               onCheckOut={(r) => setCheckOutRoom(r)}
               onRoomService={(r) => setRoomServiceRoom(r)}
               onEditRoom={(r) => setEditRoom(r)}
-              onFinishCleaning={(r) => {
-                const updatedRoom: HabitacionCardData = {
-                  ...r,
-                  estado_actual: 'LIBRE',
-                };
-                updateRoom(r.id, () => updatedRoom);
-                setDrawerRoom(updatedRoom);
-              }}
+              onFinishCleaning={handleFinishCleaning}
             />
           </div>
         )}
@@ -388,6 +439,7 @@ export function RackView({
             <RoomDetailDrawer
               room={drawerRoom}
               isAdmin={isAdmin}
+              isFinishingCleaning={isFinishingCleaning}
               onClose={() => setMobileDrawerOpen(false)}
               onCheckIn={(r) => {
                 setMobileDrawerOpen(false);
@@ -405,14 +457,7 @@ export function RackView({
                 setMobileDrawerOpen(false);
                 setEditRoom(r);
               }}
-              onFinishCleaning={(r) => {
-                const updatedRoom: HabitacionCardData = {
-                  ...r,
-                  estado_actual: 'LIBRE',
-                };
-                updateRoom(r.id, () => updatedRoom);
-                setDrawerRoom(updatedRoom);
-              }}
+              onFinishCleaning={handleFinishCleaning}
             />
           </div>
         </div>
@@ -466,6 +511,7 @@ export function RackView({
             const updatedRoom: HabitacionCardData = {
               ...checkOutRoom,
               estado_actual: 'LIMPIEZA',
+              updated_at: new Date().toISOString(),
               estadia_activa: null,
             };
             updateRoom(checkOutRoom.id, () => updatedRoom);

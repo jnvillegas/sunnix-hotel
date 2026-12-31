@@ -136,6 +136,7 @@ export function EditHabitacionModal({
           nombre: res.habitacion.nombre ?? null,
           fotos: res.habitacion.fotos ?? [],
           estado_actual: res.habitacion.estado_actual,
+          updated_at: res.habitacion.updated_at ?? room.updated_at,
           categoria: res.habitacion.categoria,
         });
       }

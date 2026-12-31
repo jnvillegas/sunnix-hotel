@@ -4,10 +4,19 @@ import React from 'react';
 import Image from 'next/image';
 import type { HabitacionCardData } from '@/types';
 import { getRoomCoverPhoto } from '@/lib/rooms/roomPhotos';
+import { formatDuracionMinutos } from '@/lib/tariffs/hotelMatrix';
+import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 import { User, Clock, MoreVertical, DollarSign, Pencil } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+
+const TIME_FORMATTER = new Intl.DateTimeFormat('es-AR', {
+  timeZone: DEFAULT_WORK_SHIFT_TIMEZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
 
 interface RoomPhotoCardProps {
   room: HabitacionCardData;
@@ -65,22 +74,61 @@ export function RoomPhotoCard({
     className: 'bg-background/85 dark:bg-zinc-950/80 text-foreground border-border',
   };
 
-  const isOcupada = room.estado_actual === 'OCUPADA' || room.estado_actual === 'POR_VENCER';
+  const isOcupada =
+    room.estado_actual === 'OCUPADA' ||
+    room.estado_actual === 'POR_VENCER' ||
+    room.estado_actual === 'EN_COBRO';
   const isLimpieza = room.estado_actual === 'LIMPIEZA';
 
-  // Horarios de estadía deterministas
-  const formatTime = (iso?: string | null, fallback = '14:30') => {
-    if (!iso) return `${fallback} hs`;
+  const formatTime = (iso?: string | null): string | null => {
+    if (!iso) return null;
     const d = new Date(iso);
-    const h = String(d.getHours()).padStart(2, '0');
-    const m = String(d.getMinutes()).padStart(2, '0');
-    return `${h}:${m} hs`;
+    if (Number.isNaN(d.getTime())) return null;
+    return TIME_FORMATTER.format(d);
   };
 
-  const horaIngreso = formatTime(room.estadia_activa?.fecha_ingreso, '14:30');
-  const horaSalida = formatTime(room.estadia_activa?.fecha_vencimiento_estimada, '17:30');
+  const horaIngreso = formatTime(room.estadia_activa?.fecha_ingreso) ?? '--:--';
+  const horaSalida = formatTime(room.estadia_activa?.fecha_vencimiento_estimada) ?? '--:--';
+  const horaInicioRotacion = formatTime(room.updated_at);
 
-  const precioStr = isOcupada ? '$ 18.000 (3 horas)' : '$ 8.000 / hora';
+  const tarifaBaseBloque = room.categoria.tarifa_base_bloque ?? 0;
+  const duracionBloqueMin = room.categoria.duracion_bloque_minutos ?? 0;
+  const tarifaBaseDisplay =
+    tarifaBaseBloque > 0
+      ? duracionBloqueMin > 0
+        ? `${tarifaBaseBloque.toLocaleString('es-AR')} / ${formatDuracionMinutos(duracionBloqueMin)}`
+        : tarifaBaseBloque.toLocaleString('es-AR')
+      : null;
+
+  const precioDisplay = (() => {
+    if (isOcupada && room.estadia_activa) {
+      const montoTiempo = room.estadia_activa.monto_tiempo ?? 0;
+      if (montoTiempo > 0) {
+        if (room.estadia_activa.es_pernocte) {
+          return `${montoTiempo.toLocaleString('es-AR')} (Pernocte)`;
+        }
+        let duracionMin = room.estadia_activa.duracion_minutos ?? 0;
+        if (
+          duracionMin <= 0 &&
+          room.estadia_activa.fecha_ingreso &&
+          room.estadia_activa.fecha_vencimiento_estimada
+        ) {
+          const diffMin = Math.round(
+            (new Date(room.estadia_activa.fecha_vencimiento_estimada).getTime() -
+              new Date(room.estadia_activa.fecha_ingreso).getTime()) /
+              60000
+          );
+          if (Number.isFinite(diffMin) && diffMin > 0) {
+            duracionMin = diffMin;
+          }
+        }
+        return duracionMin > 0
+          ? `${montoTiempo.toLocaleString('es-AR')} (${formatDuracionMinutos(duracionMin)})`
+          : montoTiempo.toLocaleString('es-AR');
+      }
+    }
+    return tarifaBaseDisplay;
+  })();
 
   return (
     <div
@@ -177,11 +225,13 @@ export function RoomPhotoCard({
           <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
           {isOcupada ? (
             <span className="font-mono text-[11px]">
-              Ingreso {horaIngreso} | Salida {horaSalida}
+              Ingreso {horaIngreso} hs | Salida {horaSalida} hs
             </span>
           ) : isLimpieza ? (
             <span className="font-mono text-[11px] text-amber-700 dark:text-amber-300">
-              Salida 16:10 (En rotación)
+              {horaInicioRotacion
+                ? `Desde ${horaInicioRotacion} hs (En rotación)`
+                : 'En rotación'}
             </span>
           ) : (
             <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
@@ -195,8 +245,14 @@ export function RoomPhotoCard({
           <Separator />
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-1 font-mono font-semibold text-card-foreground">
-              <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>{precioStr}</span>
+              {precioDisplay ? (
+                <>
+                  <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>{precioDisplay}</span>
+                </>
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              )}
             </div>
           </div>
         </div>

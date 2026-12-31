@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { AlertCircle, X } from 'lucide-react';
 import type {
   ControlLimpiezaData,
   HabitacionLimpiezaCardData,
@@ -38,6 +39,7 @@ export function LimpiezaView({ initialData }: LimpiezaViewProps) {
   const [isAsignarModalOpen, setIsAsignarModalOpen] = useState(false);
   const [isReasignarModalOpen, setIsReasignarModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Filtrado de habitaciones
   const filteredHabitaciones = data.habitaciones.filter((hab) => {
@@ -81,11 +83,19 @@ export function LimpiezaView({ initialData }: LimpiezaViewProps) {
     habitacionId: string,
     observaciones?: string
   ) => {
+    if (isSubmitting) return;
+    setErrorMsg(null);
     setIsSubmitting(true);
     try {
-      await finalizarLimpiezaAction({ habitacionId, observaciones });
+      const res = await finalizarLimpiezaAction({ habitacionId, observaciones });
 
-      // Actualización optimista del estado
+      if (!res.success) {
+        setErrorMsg(
+          res.error || 'No se pudo registrar la finalización de limpieza.'
+        );
+        return;
+      }
+
       setData((prev) => {
         const updatedHabitaciones = prev.habitaciones.map((h) => {
           if (h.id === habitacionId) {
@@ -128,6 +138,8 @@ export function LimpiezaView({ initialData }: LimpiezaViewProps) {
       });
 
       setSelectedHabitacion(null);
+    } catch {
+      setErrorMsg('Ocurrió un error inesperado al finalizar la limpieza.');
     } finally {
       setIsSubmitting(false);
     }
@@ -140,7 +152,12 @@ export function LimpiezaView({ initialData }: LimpiezaViewProps) {
     tiempoEstimadoMinutos: number;
     observaciones: string;
   }) => {
-    await iniciarLimpiezaAction(input);
+    setErrorMsg(null);
+    const res = await iniciarLimpiezaAction(input);
+    if (!res.success) {
+      setErrorMsg(res.error || 'No se pudo iniciar la limpieza.');
+      return;
+    }
 
     const personalMatch = data.personalMucamas.find(
       (p) => p.id === input.personalId
@@ -219,11 +236,16 @@ export function LimpiezaView({ initialData }: LimpiezaViewProps) {
     tiempoEstimadoMinutos: number;
     observaciones: string;
   }) => {
-    await reasignarLimpiezaAction({
+    setErrorMsg(null);
+    const res = await reasignarLimpiezaAction({
       habitacionId: input.habitacionId,
       personalId: input.personalId,
       motivo: input.observaciones,
     });
+    if (!res.success) {
+      setErrorMsg(res.error || 'No se pudo reasignar el personal.');
+      return;
+    }
 
     const personalMatch = data.personalMucamas.find(
       (p) => p.id === input.personalId
@@ -278,6 +300,26 @@ export function LimpiezaView({ initialData }: LimpiezaViewProps) {
       <LimpiezaHeroHeader
         onOpenAsignarModal={() => setIsAsignarModalOpen(true)}
       />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-3 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-xs font-medium flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorMsg(null)}
+            aria-label="Cerrar alerta"
+            className="text-destructive/80 hover:text-destructive shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* 5 KPI Cards */}
       <LimpiezaKPICards kpis={data.kpis} />

@@ -3,7 +3,13 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
-import type { HabitacionCardData, RackKPIs, EstadoHabitacion, Estadia, Habitacion } from '@/types';
+import type {
+  HabitacionCardData,
+  RackKPIs,
+  EsquemaTarifa,
+  Estadia,
+  Habitacion,
+} from '@/types';
 import { alertSound } from '@/lib/audio/alertSound';
 import { normalizeRoomFotos } from '@/lib/rooms/roomPhotos';
 
@@ -86,6 +92,7 @@ export function useRackRealtime(initialRooms: HabitacionCardData[]) {
                             ? normalizeRoomFotos(updated.fotos)
                             : room.fotos,
                         estado_actual: updated.estado,
+                        updated_at: updated.updated_at ?? room.updated_at,
                       }
                     : room
                 )
@@ -134,6 +141,10 @@ export function useRackRealtime(initialRooms: HabitacionCardData[]) {
                         fecha_vencimiento_estimada: stay.fecha_vencimiento_estimada,
                         es_pernocte: stay.tipo_turno === 'PERNOCTE',
                         patente_vehiculo: stay.patente_vehiculo,
+                        monto_tiempo: Number(stay.monto_tiempo) || 0,
+                        monto_consumos: Number(stay.monto_consumos) || 0,
+                        duracion_minutos: stay.duracion_minutos ?? null,
+                        esquema_tarifa: (stay.esquema_tarifa as EsquemaTarifa | null) ?? null,
                       },
                     };
                   } else if (stay.estado === 'FINALIZADA' || stay.estado === 'CANCELADA') {

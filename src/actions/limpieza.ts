@@ -183,6 +183,7 @@ export async function finalizarLimpiezaAction(input: FinalizarLimpiezaInput) {
     }
 
     revalidatePath('/dashboard/limpieza');
+    revalidatePath('/dashboard/habitaciones');
     revalidatePath('/dashboard');
 
     return { success: true, message: 'Habitación higienizada y habilitada como DISPONIBLE' };
@@ -223,6 +224,7 @@ export async function iniciarLimpiezaAction(input: IniciarLimpiezaInput) {
     }
 
     revalidatePath('/dashboard/limpieza');
+    revalidatePath('/dashboard/habitaciones');
     revalidatePath('/dashboard');
 
     return { success: true, message: 'Limpieza iniciada con éxito' };

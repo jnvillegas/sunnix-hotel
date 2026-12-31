@@ -31,10 +31,13 @@ const getHabitacionesRackCached = cache(async (): Promise<HabitacionCardData[]> 
           nombre,
           fotos,
           estado,
+          updated_at,
           categoria_id,
           categorias_habitacion (
             id,
-            nombre
+            nombre,
+            tarifa_base_bloque,
+            duracion_bloque_minutos
           )
         `)
         .order('numero', { ascending: true }),
@@ -52,10 +55,21 @@ const getHabitacionesRackCached = cache(async (): Promise<HabitacionCardData[]> 
       nombre?: string | null;
       fotos?: unknown;
       estado: EstadoHabitacion;
+      updated_at?: string | null;
       categoria_id: string;
       categorias_habitacion:
-        | { id: string; nombre: string }
-        | Array<{ id: string; nombre: string }>
+        | {
+            id: string;
+            nombre: string;
+            tarifa_base_bloque?: number | null;
+            duracion_bloque_minutos?: number | null;
+          }
+        | Array<{
+            id: string;
+            nombre: string;
+            tarifa_base_bloque?: number | null;
+            duracion_bloque_minutos?: number | null;
+          }>
         | null;
     }> = [];
 
@@ -67,10 +81,13 @@ const getHabitacionesRackCached = cache(async (): Promise<HabitacionCardData[]> 
           id,
           numero,
           estado,
+          updated_at,
           categoria_id,
           categorias_habitacion (
             id,
-            nombre
+            nombre,
+            tarifa_base_bloque,
+            duracion_bloque_minutos
           )
         `)
         .order('numero', { ascending: true });
@@ -126,9 +143,18 @@ const getHabitacionesRackCached = cache(async (): Promise<HabitacionCardData[]> 
           nombre: h.nombre ?? null,
           fotos: normalizeRoomFotos(h.fotos),
           estado_actual: h.estado,
+          updated_at: h.updated_at ?? null,
           categoria: {
             id: h.categoria_id,
             nombre: categoriaData?.nombre || 'Estándar',
+            tarifa_base_bloque:
+              categoriaData?.tarifa_base_bloque != null
+                ? Number(categoriaData.tarifa_base_bloque)
+                : null,
+            duracion_bloque_minutos:
+              categoriaData?.duracion_bloque_minutos != null
+                ? Number(categoriaData.duracion_bloque_minutos)
+                : null,
           },
           estadia_activa: estadia
             ? {
@@ -203,7 +229,13 @@ export interface HabitacionAdminResult {
     nombre?: string | null;
     fotos?: string[];
     estado_actual: EstadoHabitacion;
-    categoria: { id: string; nombre: string };
+    updated_at?: string | null;
+    categoria: {
+      id: string;
+      nombre: string;
+      tarifa_base_bloque?: number | null;
+      duracion_bloque_minutos?: number | null;
+    };
   };
 }
 
@@ -298,10 +330,21 @@ export async function updateHabitacionAction(
       nombre?: string | null;
       fotos?: unknown;
       estado: EstadoHabitacion;
+      updated_at?: string | null;
       categoria_id: string;
       categorias_habitacion:
-        | { id: string; nombre: string }
-        | Array<{ id: string; nombre: string }>
+        | {
+            id: string;
+            nombre: string;
+            tarifa_base_bloque?: number | null;
+            duracion_bloque_minutos?: number | null;
+          }
+        | Array<{
+            id: string;
+            nombre: string;
+            tarifa_base_bloque?: number | null;
+            duracion_bloque_minutos?: number | null;
+          }>
         | null;
     } | null = null;
 
@@ -310,7 +353,7 @@ export async function updateHabitacionAction(
       .update(updatePayload)
       .eq('id', validId)
       .select(
-        'id, numero, nombre, fotos, estado, categoria_id, categorias_habitacion ( id, nombre )'
+        'id, numero, nombre, fotos, estado, updated_at, categoria_id, categorias_habitacion ( id, nombre, tarifa_base_bloque, duracion_bloque_minutos )'
       )
       .maybeSingle();
 
@@ -342,7 +385,9 @@ export async function updateHabitacionAction(
             estado: input.estado,
           })
           .eq('id', validId)
-          .select('id, numero, estado, categoria_id, categorias_habitacion ( id, nombre )')
+          .select(
+            'id, numero, estado, updated_at, categoria_id, categorias_habitacion ( id, nombre, tarifa_base_bloque, duracion_bloque_minutos )'
+          )
           .maybeSingle();
 
         if (fallbackUpdate.error) {
@@ -397,9 +442,18 @@ export async function updateHabitacionAction(
         nombre: finalNombre,
         fotos: finalFotos,
         estado_actual: updatedRow.estado,
+        updated_at: updatedRow.updated_at ?? null,
         categoria: {
           id: updatedRow.categoria_id,
           nombre: categoriaData?.nombre || 'Estándar',
+          tarifa_base_bloque:
+            categoriaData?.tarifa_base_bloque != null
+              ? Number(categoriaData.tarifa_base_bloque)
+              : null,
+          duracion_bloque_minutos:
+            categoriaData?.duracion_bloque_minutos != null
+              ? Number(categoriaData.duracion_bloque_minutos)
+              : null,
         },
       },
     };
