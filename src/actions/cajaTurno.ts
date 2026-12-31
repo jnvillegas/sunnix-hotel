@@ -23,6 +23,8 @@ import {
 import { getHabitacionesOcupadasPasePostaAction } from './caja';
 import type {
   CajaPorTurnoData,
+  CierreCajaPdfResumen,
+  ComprobanteMovimientoItem,
   EditarMovimientoManualInput,
   EstadoSesionOperativa,
   MovimientoCajaItem,
@@ -35,6 +37,9 @@ interface CajaSesionQueryRow {
   id: string;
   usuario_id: string;
   monto_inicial: number;
+  monto_declarado_efectivo?: number | null;
+  saldo_proximo_turno?: number | null;
+  total_vouchers_tarjetas?: number | null;
   fecha_apertura: string;
   fecha_cierre: string | null;
   estado: 'ABIERTA' | 'CERRADA';
@@ -149,13 +154,15 @@ async function fetchSessionByStatus(
 ): Promise<CajaSesionQueryRow | null> {
   const orderCol = estado === 'ABIERTA' ? 'fecha_apertura' : 'fecha_cierre';
 
-  let fullQuery = supabase
-    .from('cajas_sesion')
-    .select(
-      `
+  // Never select total_sistema_efectivo / diferencia_efectivo (column-level REVOKE SELECT)
+  const selectTiers = [
+    `
       id,
       usuario_id,
       monto_inicial,
+      monto_declarado_efectivo,
+      saldo_proximo_turno,
+      total_vouchers_tarjetas,
       fecha_apertura,
       fecha_cierre,
       estado,
@@ -165,52 +172,59 @@ async function fetchSessionByStatus(
       perfiles (
         nombre_completo
       )
+    `,
     `
-    )
-    .eq('estado', estado);
-
-  if (scopedUserId) {
-    fullQuery = fullQuery.eq('usuario_id', scopedUserId);
-  }
-
-  const fullResult = await fullQuery
-    .order(orderCol, { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (!fullResult.error) {
-    return (fullResult.data as unknown as CajaSesionQueryRow | null) ?? null;
-  }
-
-  if (isMissingColumnError(fullResult.error)) {
-    let fallbackQuery = supabase
-      .from('cajas_sesion')
-      .select(
-        `
-        id,
-        usuario_id,
-        monto_inicial,
-        fecha_apertura,
-        fecha_cierre,
-        estado,
-        observaciones,
-        perfiles (
-          nombre_completo
-        )
-      `
+      id,
+      usuario_id,
+      monto_inicial,
+      monto_declarado_efectivo,
+      fecha_apertura,
+      fecha_cierre,
+      estado,
+      observaciones,
+      turno,
+      pase_posta,
+      perfiles (
+        nombre_completo
       )
+    `,
+    `
+      id,
+      usuario_id,
+      monto_inicial,
+      monto_declarado_efectivo,
+      fecha_apertura,
+      fecha_cierre,
+      estado,
+      observaciones,
+      perfiles (
+        nombre_completo
+      )
+    `,
+  ];
+
+  for (const selectColumns of selectTiers) {
+    let query = supabase
+      .from('cajas_sesion')
+      .select(selectColumns)
       .eq('estado', estado);
 
     if (scopedUserId) {
-      fallbackQuery = fallbackQuery.eq('usuario_id', scopedUserId);
+      query = query.eq('usuario_id', scopedUserId);
     }
 
-    const fallbackResult = await fallbackQuery
+    const result = await query
       .order(orderCol, { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    return (fallbackResult.data as unknown as CajaSesionQueryRow | null) ?? null;
+    if (!result.error) {
+      return (result.data as unknown as CajaSesionQueryRow | null) ?? null;
+    }
+
+    if (!isMissingColumnError(result.error)) {
+      return null;
+    }
   }
 
   return null;
@@ -289,6 +303,7 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
     return {
       cajaSesionId: null,
       esCajaAbierta: false,
+      esCajaCerrada: false,
       esAdmin,
       puedeEditarMovimientos: false,
       puedeEditarObservaciones: false,
@@ -553,8 +568,16 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
     .filter((m) => m.tipo === 'INGRESO' && m.medioPago === 'Efectivo')
     .reduce((sum, m) => sum + m.importe, 0);
 
+  const egresosEfectivoMonto = movimientos
+    .filter((m) => m.tipo === 'EGRESO' && m.medioPago === 'Efectivo')
+    .reduce((sum, m) => sum + m.importe, 0);
+
   const tarjetaMonto = movimientos
     .filter((m) => m.tipo === 'INGRESO' && m.medioPago === 'Tarjeta')
+    .reduce((sum, m) => sum + m.importe, 0);
+
+  const egresosTarjetaMonto = movimientos
+    .filter((m) => m.tipo === 'EGRESO' && m.medioPago === 'Tarjeta')
     .reduce((sum, m) => sum + m.importe, 0);
 
   const efectivoPct =
@@ -606,11 +629,82 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
     sesion.estado === 'ABIERTA' &&
     (esAdmin || sesion.usuario_id === operatorSession.usuario.id);
   const puedeEditarMovimientos = puedeEditarObservaciones;
+  const esCajaCerrada = sesion.estado === 'CERRADA';
+
+  let cierrePdfResumen: CierreCajaPdfResumen | undefined;
+  if (esCajaCerrada) {
+    const montoDeclaradoEfectivo =
+      sesion.monto_declarado_efectivo !== null && sesion.monto_declarado_efectivo !== undefined
+        ? Number(sesion.monto_declarado_efectivo)
+        : undefined;
+    const saldoProximoTurno =
+      sesion.saldo_proximo_turno !== null && sesion.saldo_proximo_turno !== undefined
+        ? Number(sesion.saldo_proximo_turno)
+        : undefined;
+    const efectivoRetiroSobre =
+      montoDeclaradoEfectivo !== undefined
+        ? Math.max(0, montoDeclaradoEfectivo - (saldoProximoTurno ?? 0))
+        : undefined;
+    const totalVouchersTarjetas =
+      sesion.total_vouchers_tarjetas !== null && sesion.total_vouchers_tarjetas !== undefined
+        ? Number(sesion.total_vouchers_tarjetas)
+        : undefined;
+
+    const mostrarConciliacionSistema = !ocultarArqueoCiego;
+    const montoSistemaEfectivo = mostrarConciliacionSistema
+      ? saldoInicial + efectivoMonto - egresosEfectivoMonto
+      : undefined;
+    const diferenciaEfectivo =
+      mostrarConciliacionSistema &&
+      montoSistemaEfectivo !== undefined &&
+      montoDeclaradoEfectivo !== undefined
+        ? montoDeclaradoEfectivo - montoSistemaEfectivo
+        : undefined;
+
+    const movimientosCronologicos: ComprobanteMovimientoItem[] = [...timedMovimientos]
+      .sort((a, b) => a.timestamp - b.timestamp)
+      .map(({ item }) => ({
+        horaStr: item.horaStr,
+        tipo: item.tipo,
+        concepto: item.concepto,
+        habitacionNumero: item.habitacionNumero,
+        medioPago: item.medioPago,
+        importe: item.importe,
+        importeOculto: false,
+      }));
+
+    cierrePdfResumen = {
+      hotelNombre: config.general.nombreHotel || 'Hotel',
+      cajaSesionId: sesion.id,
+      cajeroNombre: responsableNombre,
+      turnoNombre: getShiftById(sessionShiftId).nombre,
+      fechaAperturaIso: sesion.fecha_apertura,
+      fechaCierreIso: sesion.fecha_cierre || sesion.fecha_apertura,
+      saldoInicial,
+      montoDeclaradoEfectivo,
+      saldoProximoTurno,
+      efectivoRetiroSobre,
+      totalVouchersTarjetas,
+      totalIngresosEfectivo: efectivoMonto,
+      totalEgresosEfectivo: egresosEfectivoMonto,
+      totalIngresosTarjeta: tarjetaMonto,
+      totalEgresosTarjeta: egresosTarjetaMonto,
+      totalIngresos,
+      totalEgresos,
+      mostrarConciliacionSistema,
+      montoSistemaEfectivo,
+      diferenciaEfectivo,
+      observaciones: observaciones || undefined,
+      movimientos: movimientosCronologicos,
+      pasePosta: habitacionesEnCurso,
+    };
+  }
 
   // Arqueo Ciego redaction: hide theoretical balances, initial float, and movement amounts from non-ADMIN roles
   return {
     cajaSesionId: sesion.id,
     esCajaAbierta: sesion.estado === 'ABIERTA',
+    esCajaCerrada,
     esAdmin,
     puedeEditarMovimientos,
     puedeEditarObservaciones,
@@ -656,6 +750,7 @@ export async function getCajaPorTurnoAction(turnoId?: string): Promise<CajaPorTu
       esTurnoCerrado,
     },
     modoArqueoCiegoOculto: ocultarArqueoCiego,
+    cierrePdfResumen,
   };
 }
 

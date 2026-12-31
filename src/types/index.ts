@@ -202,8 +202,13 @@ export interface ComprobanteCierreCaja {
   montoSistemaEfectivo?: number;
   diferenciaEfectivo?: number;
   montoInicial?: number;
-  totalIngresos?: number;
-  totalEgresos?: number;
+  saldoInicial: number;
+  totalIngresosEfectivo: number;
+  totalEgresosEfectivo: number;
+  totalIngresosTarjeta: number;
+  totalEgresosTarjeta: number;
+  totalIngresos: number;
+  totalEgresos: number;
 }
 
 export interface ResultadoCierreCaja {
@@ -493,9 +498,36 @@ export interface ConciliacionTurnoResumen {
   esTurnoCerrado: boolean;
 }
 
+export interface CierreCajaPdfResumen {
+  hotelNombre: string;
+  cajaSesionId: string;
+  cajeroNombre: string;
+  turnoNombre: string;
+  fechaAperturaIso: string;
+  fechaCierreIso: string;
+  saldoInicial: number;
+  montoDeclaradoEfectivo?: number;
+  saldoProximoTurno?: number;
+  efectivoRetiroSobre?: number;
+  totalVouchersTarjetas?: number;
+  totalIngresosEfectivo: number;
+  totalEgresosEfectivo: number;
+  totalIngresosTarjeta: number;
+  totalEgresosTarjeta: number;
+  totalIngresos: number;
+  totalEgresos: number;
+  mostrarConciliacionSistema: boolean;
+  montoSistemaEfectivo?: number;
+  diferenciaEfectivo?: number;
+  observaciones?: string;
+  movimientos: ComprobanteMovimientoItem[];
+  pasePosta: PasePostaItem[];
+}
+
 export interface CajaPorTurnoData {
   cajaSesionId: string | null;
   esCajaAbierta: boolean;
+  esCajaCerrada: boolean;
   esAdmin: boolean;
   puedeEditarMovimientos?: boolean;
   puedeEditarObservaciones: boolean;
@@ -523,6 +555,7 @@ export interface CajaPorTurnoData {
   };
   conciliacionTurno?: ConciliacionTurnoResumen;
   modoArqueoCiegoOculto?: boolean;
+  cierrePdfResumen?: CierreCajaPdfResumen;
 }
 
 export interface RegistrarMovimientoManualInput {

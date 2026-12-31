@@ -7,7 +7,8 @@ import {
   ArrowDown,
   Coins,
   BedDouble,
-  Printer,
+  FileText,
+  Download,
   Save,
   CheckCircle,
   Loader2,
@@ -21,6 +22,7 @@ import { Separator } from '@/components/ui/separator';
 interface EstadoCajaPanelProps {
   turnoNombre: string;
   cajaAbierta?: boolean;
+  esCajaCerrada?: boolean;
   canEditSaldoInicial?: boolean;
   puedeEditarObservaciones?: boolean;
   saldoInicial: number;
@@ -35,9 +37,11 @@ interface EstadoCajaPanelProps {
   };
   observaciones: string;
   isSavingObservaciones?: boolean;
+  isGeneratingPdf?: boolean;
   observacionesFeedback?: { type: 'success' | 'error'; text: string } | null;
   onObservacionesChange: (val: string) => void;
-  onPrintResumen: () => void;
+  onAbrirPdfCierre?: () => void;
+  onDescargarPdfCierre?: () => void;
   onGuardarObservaciones: () => void;
   onEditarSaldoInicial?: () => void;
   onVerDetalleIngresos?: () => void;
@@ -47,6 +51,7 @@ interface EstadoCajaPanelProps {
 export function EstadoCajaPanel({
   turnoNombre,
   cajaAbierta = true,
+  esCajaCerrada = false,
   canEditSaldoInicial = false,
   puedeEditarObservaciones = true,
   saldoInicial,
@@ -57,9 +62,11 @@ export function EstadoCajaPanel({
   habitacionesStats,
   observaciones,
   isSavingObservaciones = false,
+  isGeneratingPdf = false,
   observacionesFeedback = null,
   onObservacionesChange,
-  onPrintResumen,
+  onAbrirPdfCierre,
+  onDescargarPdfCierre,
   onGuardarObservaciones,
   onEditarSaldoInicial,
   onVerDetalleIngresos,
@@ -259,46 +266,74 @@ export function EstadoCajaPanel({
 
       {/* Action Buttons */}
       <div className="space-y-2.5 pt-1">
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onPrintResumen}
-            className="w-full h-10 rounded-xl gap-1.5 text-xs font-semibold cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Imprimir resumen</span>
-          </Button>
+        {esCajaCerrada ? (
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="default"
+              disabled={isGeneratingPdf || !onAbrirPdfCierre}
+              onClick={onAbrirPdfCierre}
+              className="flex-1 h-10 rounded-xl gap-2 text-xs font-semibold cursor-pointer"
+            >
+              {isGeneratingPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <FileText className="w-4 h-4" />
+              )}
+              <span>{isGeneratingPdf ? 'Generando PDF...' : 'Abrir PDF de cierre'}</span>
+            </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!puedeEditarObservaciones || isSavingObservaciones}
-            onClick={onGuardarObservaciones}
-            className="w-full h-10 rounded-xl gap-1.5 border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary text-xs font-semibold cursor-pointer"
-          >
-            {isSavingObservaciones ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Save className="w-3.5 h-3.5" />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              disabled={isGeneratingPdf || !onDescargarPdfCierre}
+              onClick={onDescargarPdfCierre}
+              aria-label="Descargar PDF"
+              title="Descargar PDF"
+              className="h-10 w-10 rounded-xl shrink-0 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+            </Button>
+          </div>
+        ) : (
+          <>
+            {puedeEditarObservaciones && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSavingObservaciones}
+                onClick={onGuardarObservaciones}
+                className="w-full h-10 rounded-xl gap-1.5 border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary text-xs font-semibold cursor-pointer"
+              >
+                {isSavingObservaciones ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {isSavingObservaciones ? 'Guardando...' : 'Guardar observaciones'}
+                </span>
+              </Button>
             )}
-            <span>{isSavingObservaciones ? 'Guardando...' : 'Guardar'}</span>
-          </Button>
-        </div>
 
-        {/* Primary Closing Button */}
-        <Link
-          href="/caja/cierre"
-          className={buttonVariants({
-            variant: 'default',
-            size: 'lg',
-            className:
-              'w-full h-11 rounded-xl gap-2 font-semibold text-xs sm:text-sm shadow-sm cursor-pointer',
-          })}
-        >
-          <CheckCircle className="w-4 h-4" />
-          <span>Finalizar y cerrar turno</span>
-        </Link>
+            {/* Primary Closing Button */}
+            {cajaAbierta && (
+              <Link
+                href="/caja/cierre"
+                className={buttonVariants({
+                  variant: 'default',
+                  size: 'lg',
+                  className:
+                    'w-full h-11 rounded-xl gap-2 font-semibold text-xs sm:text-sm shadow-sm cursor-pointer',
+                })}
+              >
+                <CheckCircle className="w-4 h-4" />
+                <span>Finalizar y cerrar turno</span>
+              </Link>
+            )}
+          </>
+        )}
       </div>
     </Card>
   );

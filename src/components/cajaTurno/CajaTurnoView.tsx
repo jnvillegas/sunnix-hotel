@@ -14,10 +14,12 @@ import {
 } from 'lucide-react';
 import type {
   CajaPorTurnoData,
+  CierreCajaPdfResumen,
   EditarMovimientoManualInput,
   MovimientoCajaItem,
   RegistrarMovimientoManualInput,
 } from '@/types';
+import type { CierreCajaPdfData } from '@/lib/pdf/cierreCajaPdf';
 import { DEFAULT_WORK_SHIFT_TIMEZONE } from '@/lib/shifts/workShifts';
 import { CajaTurnoHeroHeader } from './CajaTurnoHeroHeader';
 import { TurnoSelectorCards } from './TurnoSelectorCards';
@@ -71,6 +73,41 @@ function formatCheckInTime(isoDate: string): string {
   return CHECK_IN_TIME_FORMATTER.format(parsed);
 }
 
+function buildPdfDataFromResumen(resumen: CierreCajaPdfResumen): CierreCajaPdfData {
+  return {
+    hotelNombre: resumen.hotelNombre,
+    cajaSesionId: resumen.cajaSesionId,
+    cajeroNombre: resumen.cajeroNombre,
+    turnoNombre: resumen.turnoNombre,
+    fechaApertura: resumen.fechaAperturaIso,
+    fechaCierre: resumen.fechaCierreIso,
+    saldoInicial: resumen.saldoInicial,
+    totalIngresosEfectivo: resumen.totalIngresosEfectivo,
+    totalEgresosEfectivo: resumen.totalEgresosEfectivo,
+    totalIngresosTarjeta: resumen.totalIngresosTarjeta,
+    totalEgresosTarjeta: resumen.totalEgresosTarjeta,
+    totalIngresos: resumen.totalIngresos,
+    totalEgresos: resumen.totalEgresos,
+    montoDeclaradoEfectivo: resumen.montoDeclaradoEfectivo,
+    saldoProximoTurno: resumen.saldoProximoTurno,
+    efectivoRetiroSobre: resumen.efectivoRetiroSobre,
+    totalVouchersTarjetas: resumen.totalVouchersTarjetas,
+    mostrarConciliacionSistema: resumen.mostrarConciliacionSistema,
+    montoSistemaEfectivo: resumen.montoSistemaEfectivo,
+    diferenciaEfectivo: resumen.diferenciaEfectivo,
+    movimientos: resumen.movimientos.map((m) => ({
+      horaStr: m.horaStr,
+      tipo: m.tipo,
+      concepto: m.concepto,
+      habitacionNumero: m.habitacionNumero,
+      medioPago: m.medioPago,
+      importe: m.importe ?? 0,
+    })),
+    pasePosta: resumen.pasePosta,
+    observaciones: resumen.observaciones,
+  };
+}
+
 export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
   const saldoInputId = useId();
   const saldoErrorId = useId();
@@ -109,6 +146,7 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   const selectedTurno =
     data.turnos.find((t) => t.id === selectedTurnoId) || data.turnos[0];
@@ -255,9 +293,38 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
     });
   };
 
-  const handlePrint = () => {
-    if (typeof window !== 'undefined') {
-      window.print();
+  const handleAbrirPdfCierre = async () => {
+    if (!data.esCajaCerrada || !data.cierrePdfResumen) return;
+    setIsGeneratingPdf(true);
+    try {
+      const { openCierreCajaPdf } = await import('@/lib/pdf/cierreCajaPdf');
+      const result = openCierreCajaPdf(buildPdfDataFromResumen(data.cierrePdfResumen));
+      if (!result.opened && result.downloaded) {
+        showBanner(
+          'success',
+          `El navegador bloqueó la nueva pestaña. El PDF (${result.filename}) se descargó automáticamente.`
+        );
+      }
+    } catch (err) {
+      console.error('Error generating closing PDF:', err);
+      showBanner('error', 'No se pudo generar el PDF de cierre. Intente nuevamente.');
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
+  const handleDescargarPdfCierre = async () => {
+    if (!data.esCajaCerrada || !data.cierrePdfResumen) return;
+    setIsGeneratingPdf(true);
+    try {
+      const { downloadCierreCajaPdf } = await import('@/lib/pdf/cierreCajaPdf');
+      const filename = downloadCierreCajaPdf(buildPdfDataFromResumen(data.cierrePdfResumen));
+      showBanner('success', `Comprobante descargado: ${filename}`);
+    } catch (err) {
+      console.error('Error downloading closing PDF:', err);
+      showBanner('error', 'No se pudo descargar el PDF de cierre. Intente nuevamente.');
+    } finally {
+      setIsGeneratingPdf(false);
     }
   };
 
@@ -531,7 +598,12 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
         <div className="lg:col-span-4 sticky top-20">
           <EstadoCajaPanel
             turnoNombre={selectedTurno.nombre}
-            cajaAbierta={isCajaAbierta}
+            cajaAbierta={selectedTurnoId === data.turnoActivoId && isCajaAbierta}
+            esCajaCerrada={
+              selectedTurnoId === data.turnoActivoId &&
+              data.esCajaCerrada &&
+              Boolean(data.cierrePdfResumen)
+            }
             canEditSaldoInicial={canManageAdminActions}
             puedeEditarObservaciones={data.puedeEditarObservaciones}
             saldoInicial={data.saldoInicial}
@@ -542,9 +614,11 @@ export function CajaTurnoView({ initialData }: CajaTurnoViewProps) {
             habitacionesStats={data.habitacionesStats}
             observaciones={observaciones}
             isSavingObservaciones={isSavingObs}
+            isGeneratingPdf={isGeneratingPdf}
             observacionesFeedback={obsFeedback}
             onObservacionesChange={setObservaciones}
-            onPrintResumen={handlePrint}
+            onAbrirPdfCierre={handleAbrirPdfCierre}
+            onDescargarPdfCierre={handleDescargarPdfCierre}
             onGuardarObservaciones={handleGuardarObservaciones}
             onEditarSaldoInicial={handleOpenEditSaldoModal}
             onVerDetalleIngresos={() => scrollToMovimientosWithFilter('INGRESO')}

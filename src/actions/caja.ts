@@ -511,33 +511,9 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
   try {
     const supabase = await createClient();
 
-    const [config, pasePosta, pagosRes, movsRes] = await Promise.all([
+    const [config, pasePosta] = await Promise.all([
       getConfiguracionAction(),
       buildPasePostaSnapshot(),
-      supabase
-        .from('pagos_estadia')
-        .select(
-          `
-          id,
-          metodo,
-          monto,
-          created_at,
-          estadias (
-            tipo_turno,
-            duracion_minutos,
-            habitaciones (
-              numero
-            )
-          )
-        `
-        )
-        .eq('caja_sesion_id', cajaSesionId)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('movimientos_caja')
-        .select('id, tipo, concepto, metodo_pago, monto, created_at')
-        .eq('caja_sesion_id', cajaSesionId)
-        .order('created_at', { ascending: true }),
     ]);
 
     const pasePostaJson = JSON.parse(JSON.stringify(pasePosta)) as Json;
@@ -565,6 +541,34 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       console.error('rpc_cerrar_caja_ciega error:', rpcResult.error);
       return { error: rpcResult.error.message || 'No se pudo completar el cierre de caja.' };
     }
+
+    // Fetch sealed shift movements AFTER rpc_cerrar_caja_ciega commits to avoid TOCTOU drift
+    const [pagosRes, movsRes] = await Promise.all([
+      supabase
+        .from('pagos_estadia')
+        .select(
+          `
+          id,
+          metodo,
+          monto,
+          created_at,
+          estadias (
+            tipo_turno,
+            duracion_minutos,
+            habitaciones (
+              numero
+            )
+          )
+        `
+        )
+        .eq('caja_sesion_id', cajaSesionId)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('movimientos_caja')
+        .select('id, tipo, concepto, metodo_pago, monto, created_at')
+        .eq('caja_sesion_id', cajaSesionId)
+        .order('created_at', { ascending: true }),
+    ]);
 
     const resultObj =
       rpcResult.data && typeof rpcResult.data === 'object' && !Array.isArray(rpcResult.data)
@@ -595,10 +599,11 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       sesion.usuario.rol !== 'ADMIN' && config.seguridad.modoArqueoCiego;
     const puedeVerTotalesSistema = !modoCiegoEfectivo;
 
-    // Build printable movements list (redact individual amounts under blind mode)
+    // Build printable movements list after the shift is atomically sealed in DB
     interface TimedComprobanteItem {
       ts: number;
       rawImporte: number;
+      esEfectivo: boolean;
       item: ComprobanteMovimientoItem;
     }
 
@@ -623,14 +628,15 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       timedItems.push({
         ts: new Date(pago.created_at).getTime() || 0,
         rawImporte: rawMonto,
+        esEfectivo: pago.metodo === 'EFECTIVO',
         item: {
           horaStr: formatHourAr(pago.created_at),
           tipo: 'INGRESO',
           concepto,
           habitacionNumero: hab?.numero ?? undefined,
           medioPago: formatMetodoLabel(pago.metodo),
-          importe: modoCiegoEfectivo ? null : rawMonto,
-          importeOculto: modoCiegoEfectivo,
+          importe: rawMonto,
+          importeOculto: false,
         },
       });
     }
@@ -640,13 +646,14 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       timedItems.push({
         ts: new Date(mov.created_at).getTime() || 0,
         rawImporte: rawMonto,
+        esEfectivo: mov.metodo_pago === 'EFECTIVO',
         item: {
           horaStr: formatHourAr(mov.created_at),
           tipo: mov.tipo === 'EGRESO' ? 'EGRESO' : 'INGRESO',
           concepto: mov.concepto,
           medioPago: formatMetodoLabel(mov.metodo_pago),
-          importe: modoCiegoEfectivo ? null : rawMonto,
-          importeOculto: modoCiegoEfectivo,
+          importe: rawMonto,
+          importeOculto: false,
         },
       });
     }
@@ -654,12 +661,26 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
     timedItems.sort((a, b) => a.ts - b.ts);
     const movimientosComprobante = timedItems.map((entry) => entry.item);
 
-    const totalIngresosCalculado = timedItems
-      .filter((entry) => entry.item.tipo === 'INGRESO')
+    const saldoInicialFinal =
+      resultObj?.monto_inicial !== undefined
+        ? Number(resultObj.monto_inicial) || 0
+        : Number(sesion.caja_activa.monto_inicial) || 0;
+
+    const totalIngresosEfectivo = timedItems
+      .filter((entry) => entry.item.tipo === 'INGRESO' && entry.esEfectivo)
       .reduce((sum, entry) => sum + entry.rawImporte, 0);
-    const totalEgresosCalculado = timedItems
-      .filter((entry) => entry.item.tipo === 'EGRESO')
+    const totalEgresosEfectivo = timedItems
+      .filter((entry) => entry.item.tipo === 'EGRESO' && entry.esEfectivo)
       .reduce((sum, entry) => sum + entry.rawImporte, 0);
+    const totalIngresosTarjeta = timedItems
+      .filter((entry) => entry.item.tipo === 'INGRESO' && !entry.esEfectivo)
+      .reduce((sum, entry) => sum + entry.rawImporte, 0);
+    const totalEgresosTarjeta = timedItems
+      .filter((entry) => entry.item.tipo === 'EGRESO' && !entry.esEfectivo)
+      .reduce((sum, entry) => sum + entry.rawImporte, 0);
+
+    const totalIngresosCalculado = totalIngresosEfectivo + totalIngresosTarjeta;
+    const totalEgresosCalculado = totalEgresosEfectivo + totalEgresosTarjeta;
 
     const shiftId =
       sesion.caja_activa.turno && isWorkShiftId(sesion.caja_activa.turno)
@@ -685,6 +706,14 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
       pasePosta,
       modoCiego: modoCiegoEfectivo,
       tieneDiferencia: Boolean(resultObj?.tiene_diferencia),
+      montoInicial: saldoInicialFinal,
+      saldoInicial: saldoInicialFinal,
+      totalIngresosEfectivo,
+      totalEgresosEfectivo,
+      totalIngresosTarjeta,
+      totalEgresosTarjeta,
+      totalIngresos: totalIngresosCalculado,
+      totalEgresos: totalEgresosCalculado,
     };
 
     const baseResponse: ResultadoCierreCaja = {
@@ -713,12 +742,6 @@ export async function cerrarCajaCiegaAction(input: CierreCajaInput): Promise<Res
 
       comprobante.montoSistemaEfectivo = montoSistemaEfectivo;
       comprobante.diferenciaEfectivo = diferenciaEfectivo;
-      comprobante.montoInicial =
-        resultObj.monto_inicial !== undefined
-          ? Number(resultObj.monto_inicial) || 0
-          : Number(sesion.caja_activa.monto_inicial) || 0;
-      comprobante.totalIngresos = totalIngresosCalculado;
-      comprobante.totalEgresos = totalEgresosCalculado;
     }
 
     return baseResponse;
