@@ -450,7 +450,7 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
         <Table className="text-left text-xs">
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50 border-border text-[11px] font-semibold uppercase tracking-wider">
-              <TableHead className="px-2 py-3 text-muted-foreground min-w-[220px]">Producto</TableHead>
+              <TableHead className="px-2 py-3 text-muted-foreground min-w-[230px]">Producto</TableHead>
               <TableHead className="px-2 py-3 text-center text-muted-foreground">
                 <div>Cantidad</div>
                 <div className="text-[10px] font-normal normal-case text-muted-foreground/80">
@@ -483,13 +483,13 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                   key={prod.id}
                   className={`border-border transition-colors ${!prod.activo ? 'opacity-60' : ''}`}
                 >
-                  <TableCell className="px-2 py-2.5 min-w-[220px]">
-                    <div className="space-y-1.5">
+                  <TableCell className="px-2 py-2.5 min-w-[230px] whitespace-normal">
+                    <div className="flex flex-col gap-1.5">
                       <Input
                         type="text"
                         value={prod.nombre}
                         onChange={(e) => handleFieldChange(prod.id, 'nombre', e.target.value)}
-                        className="h-8 bg-background px-2.5 text-xs font-semibold"
+                        className="block w-full h-8 bg-background px-2.5 text-xs font-semibold"
                       />
                       <select
                         value={prod.categoria}
@@ -500,7 +500,7 @@ export function KioscoConfigTab({ initialProductos }: KioscoConfigTabProps) {
                             e.target.value as CategoriaProducto
                           )
                         }
-                        className="h-7 w-full rounded-lg border border-input bg-background px-2 text-[11px] text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-input/30"
+                        className="block h-7 w-full rounded-lg border border-input bg-background px-2 text-[11px] text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 dark:bg-input/30"
                       >
                         {CATEGORIAS.map((c) => (
                           <option key={c.value} value={c.value}>
